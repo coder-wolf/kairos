@@ -127,6 +127,7 @@ export function PreferencesForm({ user }: { user: UserSummary }) {
   const { pending, save } = useSaver();
   const [timezone, setTimezone] = React.useState(user.timezone);
   const [weekStartsOn, setWeekStartsOn] = React.useState(String(user.weekStartsOn));
+  const [weekendDays, setWeekendDays] = React.useState<number[]>(user.weekendDays);
   const [theme, setTheme] = React.useState(user.theme);
 
   const zones = React.useMemo(() => {
@@ -156,6 +157,7 @@ export function PreferencesForm({ user }: { user: UserSummary }) {
             updatePreferences({
               timezone,
               weekStartsOn: Number(weekStartsOn),
+              weekendDays,
               theme: theme as "light" | "dark" | "system",
             }),
           "Preferences saved",
@@ -181,6 +183,44 @@ export function PreferencesForm({ user }: { user: UserSummary }) {
           </Select>
         </Field>
       </div>
+
+      <Field label="Weekend days" hint="Shaded differently on the calendar and goals grid.">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Weekend days">
+          {[
+            { value: 0, label: "Sun" },
+            { value: 1, label: "Mon" },
+            { value: 2, label: "Tue" },
+            { value: 3, label: "Wed" },
+            { value: 4, label: "Thu" },
+            { value: 5, label: "Fri" },
+            { value: 6, label: "Sat" },
+          ].map((day) => {
+            const active = weekendDays.includes(day.value);
+            return (
+              <button
+                key={day.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  setWeekendDays((current) =>
+                    current.includes(day.value)
+                      ? current.filter((value) => value !== day.value)
+                      : [...current, day.value],
+                  )
+                }
+                className={cn(
+                  "h-9 min-w-11 rounded-lg border px-2 text-[11px] font-bold transition-colors",
+                  active
+                    ? "border-primary bg-primary-soft text-primary"
+                    : "border-border bg-surface text-muted hover:bg-surface-2 hover:text-text",
+                )}
+              >
+                {day.label}
+              </button>
+            );
+          })}
+        </div>
+      </Field>
 
       <Field label="Appearance">
         <div className="grid grid-cols-3 gap-2">

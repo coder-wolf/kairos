@@ -87,12 +87,17 @@ export async function updatePreferences(input: PreferencesInput): Promise<Action
   if (!["light", "dark", "system"].includes(input.theme)) {
     return { ok: false, error: "Choose a valid theme." };
   }
+  if (!Array.isArray(input.weekendDays) || input.weekendDays.some((day) => !Number.isInteger(day) || day < 0 || day > 6)) {
+    return { ok: false, error: "Choose valid weekend days." };
+  }
+  const weekendDays = Array.from(new Set(input.weekendDays)).sort((a, b) => a - b);
 
   await db.user.update({
     where: { id: user.id },
     data: {
       timezone: input.timezone,
       weekStartsOn: input.weekStartsOn,
+      weekendDays,
       theme: input.theme,
     },
   });

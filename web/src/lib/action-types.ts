@@ -59,5 +59,6 @@ export type WorkspaceInput = {
 export type PreferencesInput = {
   timezone: string;
   weekStartsOn: number;
+  weekendDays: number[];
   theme: "light" | "dark" | "system";
 };
