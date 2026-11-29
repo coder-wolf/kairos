@@ -300,7 +300,7 @@ export function GoalsSpreadsheet({
             <table className="w-full border-separate border-spacing-0 text-[11px]">
               <thead>
                 <tr className="text-[9px] font-bold uppercase tracking-[0.1em] text-muted-2">
-                  <th className="sticky left-0 z-20 min-w-[230px] border-b border-border bg-surface-2/80 px-3 py-2 text-left backdrop-blur">
+                  <th className="sticky left-0 z-20 w-[180px] min-w-[180px] max-w-[180px] border-b border-border bg-surface-2/80 px-3 py-2 text-left backdrop-blur">
                     Goal
                   </th>
                   <th className="border-b border-border bg-surface-2/80 px-2 py-2 text-left">Period</th>
@@ -342,7 +342,7 @@ export function GoalsSpreadsheet({
                     <tr className="group">
                       <td
                         className={cn(
-                          "sticky left-0 z-10 border-b border-border bg-surface px-3 py-2.5 group-hover:bg-surface-2/60",
+                          "sticky left-0 z-10 w-[180px] min-w-[180px] max-w-[180px] border-b border-border bg-surface px-3 py-2.5 group-hover:bg-surface-2/60",
                           isPaused && "opacity-70",
                         )}
                       >
