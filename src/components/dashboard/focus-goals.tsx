@@ -72,7 +72,8 @@ export function FocusGoals({ items }: { items: FocusGoalItem[] }) {
           </thead>
           <tbody>
             {visible.map((item) => {
-              const color = STATUS_COLOR[item.status] ?? "var(--primary)";
+              const finished = item.percent >= 100 || item.status === "completed" || item.status === "exceeded";
+              const color = finished ? "var(--success)" : (STATUS_COLOR[item.status] ?? "var(--primary)");
               const meta = GOAL_STATUS_META[item.status as keyof typeof GOAL_STATUS_META];
               return (
                 <tr
