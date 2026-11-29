@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { DashboardAreas } from "@/components/dashboard/dashboard-areas";
 import { AddProjectButton } from "@/components/dashboard/add-project-button";
+import { AddGoalButton } from "@/components/dashboard/add-goal-button";
 import { FocusGoals } from "@/components/dashboard/focus-goals";
 import { HabitHistoryGrid } from "@/components/dashboard/habit-history-grid";
 import { DashboardQuickActions } from "@/components/dashboard/dashboard-quick-actions";
@@ -373,9 +374,7 @@ export default async function DashboardPage() {
                       {activeGoals.length} active · {onTrackCount} on track
                     </p>
                   </div>
-                  <Link href="/goals" className="text-[11px] font-bold text-muted hover:text-primary">
-                    All goals
-                  </Link>
+                  <AddGoalButton />
                 </div>
                 <FocusGoals items={focusGoalItems} />
               </section>
