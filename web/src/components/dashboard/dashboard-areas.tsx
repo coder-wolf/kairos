@@ -161,7 +161,7 @@ export function DashboardAreas({ nodes }: { nodes: AreaNode[] }) {
             aria-expanded={children.length > 0 ? open : undefined}
             aria-label={children.length > 0 ? `${open ? "Collapse" : "Expand"} ${node.name}` : undefined}
             className={cn(
-              "grid h-5 w-5 shrink-0 place-items-center rounded text-muted-2",
+              "-ml-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-2",
               children.length > 0 ? "hover:bg-surface-3 hover:text-text" : "opacity-30",
             )}
           >
@@ -173,7 +173,7 @@ export function DashboardAreas({ nodes }: { nodes: AreaNode[] }) {
           >
             {node.icon ?? "•"}
           </span>
-          <button type="button" onClick={() => children.length > 0 && toggle(node.id)} className="min-w-0 flex-1 text-left">
+          <Link href={`/items/${node.id}`} className="min-w-0 flex-1 text-left">
             <span className="flex items-center justify-between gap-2">
               <span className="truncate text-[12px] font-semibold">{node.name}</span>
               <span className="shrink-0 text-[12px] font-semibold tabular-nums">
@@ -202,7 +202,7 @@ export function DashboardAreas({ nodes }: { nodes: AreaNode[] }) {
                 </span>
               ) : null}
             </span>
-          </button>
+          </Link>
           {timer?.itemId === node.id ? (
             <LiveTimer itemId={node.id} name={node.name} />
           ) : (
