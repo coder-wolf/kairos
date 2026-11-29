@@ -25,6 +25,7 @@ export function SettingsTimezoneSync({ user }: { user: UserSummary }) {
       void updatePreferences({
         timezone: detected,
         weekStartsOn: user.weekStartsOn,
+        weekendDays: user.weekendDays,
         theme: user.theme as "light" | "dark" | "system",
       }).then((result) => {
         if (result.ok) router.refresh();
@@ -32,7 +33,7 @@ export function SettingsTimezoneSync({ user }: { user: UserSummary }) {
     } catch {
       // Keep the saved timezone if detection is unavailable.
     }
-  }, [user.timezone, user.weekStartsOn, user.theme, router]);
+  }, [user.timezone, user.weekStartsOn, user.weekendDays, user.theme, router]);
 
   return null;
 }

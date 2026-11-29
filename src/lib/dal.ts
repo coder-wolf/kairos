@@ -38,6 +38,7 @@ export function toUserSummary(user: {
   email: string;
   timezone: string;
   weekStartsOn: number;
+  weekendDays: number[];
   theme: string;
   billing?: { status: string; endsAt: Date | null; currentPeriodEnd: Date | null; renewsAt: Date | null } | null;
   workspace: { id: string; name: string; icon: string | null };
@@ -49,6 +50,7 @@ export function toUserSummary(user: {
     email: user.email,
     timezone: user.timezone,
     weekStartsOn: user.weekStartsOn,
+    weekendDays: user.weekendDays,
     theme: user.theme,
     plan: plan.plan,
     isPro: plan.isPro,

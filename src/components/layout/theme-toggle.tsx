@@ -29,7 +29,7 @@ export function ThemeToggle({ user }: { user: UserSummary }) {
   const apply = (next: "light" | "dark" | "system") => {
     setTheme(next);
     applyTheme(next);
-    updatePreferences({ timezone: user.timezone, weekStartsOn: user.weekStartsOn, theme: next })
+    updatePreferences({ timezone: user.timezone, weekStartsOn: user.weekStartsOn, weekendDays: user.weekendDays, theme: next })
       .then((result) => {
         if (!result.ok) toast.error(result.error);
         else router.refresh();

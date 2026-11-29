@@ -81,7 +81,7 @@ export default async function SettingsPage() {
             title="Preferences"
             description="Timezone and calendar boundaries affect every goal period and streak."
           >
-            <PreferencesForm key={`${user.timezone}-${user.weekStartsOn}-${user.theme}`} user={user} />
+            <PreferencesForm key={`${user.timezone}-${user.weekStartsOn}-${user.weekendDays.join("")}-${user.theme}`} user={user} />
           </Section>
 
           <Section
@@ -122,6 +122,14 @@ export default async function SettingsPage() {
                 <dt className="text-muted">Week starts</dt>
                 <dd className="font-semibold">
                   {user.weekStartsOn === 1 ? "Monday" : user.weekStartsOn === 6 ? "Saturday" : "Sunday"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between px-5 py-3">
+                <dt className="text-muted">Weekend days</dt>
+                <dd className="max-w-[180px] truncate text-right font-semibold">
+                  {user.weekendDays.length === 0
+                    ? "None"
+                    : user.weekendDays.map((day) => ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][day]).join(", ")}
                 </dd>
               </div>
               <div className="flex items-center justify-between px-5 py-3">

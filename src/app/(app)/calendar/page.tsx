@@ -74,7 +74,7 @@ export default async function TimerPage({
     ),
     dayNumber: Number(key.slice(8)),
     isToday: key === todayKey,
-    isWeekend: [0, 6].includes(weekdayOfKey(key)),
+    isWeekend: user.weekendDays.includes(weekdayOfKey(key)),
   }));
 
   const weekTotal = totalSeconds(sessions, start, end);

@@ -6,6 +6,7 @@ export type UserSummary = {
   email: string;
   timezone: string;
   weekStartsOn: number;
+  weekendDays: number[];
   theme: string;
   plan: "free" | "pro";
   isPro: boolean;

@@ -41,7 +41,7 @@ export default async function GoalsPage({
       day: index + 1,
       weekday,
       isToday: key === todayKey,
-      isWeekend: weekday === 0 || weekday === 6,
+      isWeekend: user.weekendDays.includes(weekday),
       isFuture: key > todayKey,
     };
   });
