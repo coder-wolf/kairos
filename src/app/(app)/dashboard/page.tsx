@@ -129,7 +129,7 @@ export default async function DashboardPage() {
       streak: computeStreaks(goal, items, sessions, tz, weekStartsOn, now),
       days: computeHabitDays(goal, items, sessions, tz, weekStartsOn, now, 24),
     }))
-    .sort((a, b) => b.streak.current - a.streak.current || b.streak.consistency - a.streak.consistency);
+    .sort((a, b) => a.goal.name.localeCompare(b.goal.name, undefined, { sensitivity: "base" }));
 
   const focusGoalItems = [...progresses]
     .sort((a, b) => a.goal.name.localeCompare(b.goal.name, undefined, { sensitivity: "base" }))
