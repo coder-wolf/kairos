@@ -21,6 +21,7 @@ import { HabitHistoryGrid } from "@/components/dashboard/habit-history-grid";
 import { DashboardQuickActions } from "@/components/dashboard/dashboard-quick-actions";
 import { RhythmCard } from "@/components/dashboard/rhythm-card";
 import { RecentSessionsCard } from "@/components/dashboard/recent-sessions-card";
+import { TodaySchedule } from "@/components/dashboard/today-schedule";
 import { EmptyWorkspace } from "@/components/dashboard/empty-workspace";
 import { buildStackedSeries, totalSeconds } from "@/lib/analytics";
 import { getAppContext, toGoalSummaries, toSessionRows } from "@/lib/dal";
@@ -28,7 +29,7 @@ import { aggregateDirectByItem, getSubtreeIds } from "@/lib/items";
 import { computeGoalProgress, computeHabitDays, computeStreaks, goalItemIds, goalTouchesSubtree } from "@/lib/goals";
 import { getRecentSessions, getSessionsWindow } from "@/lib/queries";
 import { db } from "@/lib/db";
-import { getDateRange } from "@/lib/time";
+import { getDateRange, toDateKey } from "@/lib/time";
 import { formatDuration, pluralize } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Home" };
@@ -253,6 +254,11 @@ export default async function DashboardPage() {
   }));
 
   const recentRows = toSessionRows(recent, items);
+  const todayKey = toDateKey(now, tz);
+  const todayRows = toSessionRows(
+    sessions.filter((session) => session.startTime < today.end && session.endTime > today.start),
+    items,
+  );
   const hour = Number(formatInTimeZone(now, tz, "H"));
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const dateLabel = new Intl.DateTimeFormat("en-US", {
@@ -365,7 +371,7 @@ export default async function DashboardPage() {
                 monthLabel={month.label}
               />
             </div>
-            <div className="order-3 min-w-0 xl:order-none">
+            <div className="order-4 min-w-0 xl:order-none">
               <section className="card overflow-hidden">
                 <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
                   <div>
@@ -379,13 +385,16 @@ export default async function DashboardPage() {
                 <FocusGoals items={focusGoalItems} />
               </section>
             </div>
-            <div className="order-5 min-w-0 xl:order-none">
+            <div className="order-6 min-w-0 xl:order-none">
               <RecentSessionsCard sessions={recentRows} timezone={tz} />
             </div>
             </div>
 
             <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-5">
             <div className="order-2 min-w-0 xl:order-none">
+              <TodaySchedule initialSessions={todayRows} timezone={tz} todayKey={todayKey} />
+            </div>
+            <div className="order-3 min-w-0 xl:order-none">
               <section className="card overflow-hidden">
                 <div className="flex items-center justify-between border-b border-border px-5 py-4">
                   <div className="flex items-center gap-2">
@@ -400,7 +409,7 @@ export default async function DashboardPage() {
                 <DashboardAreas nodes={areaNodes} />
               </section>
             </div>
-            <div className="order-4 min-w-0 xl:order-none">
+            <div className="order-5 min-w-0 xl:order-none">
               <section className="card overflow-hidden">
                 <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
                   <div className="flex items-center gap-2">
@@ -414,7 +423,7 @@ export default async function DashboardPage() {
                 <HabitHistoryGrid entries={habitGoals} />
               </section>
             </div>
-            <div className="order-6 min-w-0 xl:order-none">
+            <div className="order-7 min-w-0 xl:order-none">
               <section className="card p-4">
                 <h2 className="text-sm font-bold tracking-tight">Quick actions</h2>
                 <div className="mt-3 grid grid-cols-2 gap-2">
