@@ -254,10 +254,10 @@ export function TodaySchedule({
               >
                 {columns[index].map((segment) => {
                   const top = (segment.startMin / 60) * ROW_HEIGHT;
-                  const height = Math.max(10, ((segment.endMin - segment.startMin) / 60) * ROW_HEIGHT);
+                  const height = Math.max(12, ((segment.endMin - segment.startMin) / 60) * ROW_HEIGHT);
                   const width = 100 / segment.lanes;
                   const live = segment.session.id.startsWith("live-");
-                  const showName = height >= 16;
+                  const compact = height < 18;
                   const showTime = height >= 32;
                   return (
                     <button
@@ -283,22 +283,22 @@ export function TodaySchedule({
                         borderLeft: `3px solid ${segment.color}`,
                       }}
                     >
-                      {showName ? (
-                        <span className="flex items-baseline justify-between gap-1">
-                          <span
-                            className="truncate text-[8px] font-bold leading-[10px]"
-                            style={{ color: `color-mix(in srgb, ${segment.color} 22%, var(--text))` }}
-                          >
-                            {segment.session.itemName}
-                          </span>
+                      <span className="flex items-baseline justify-between gap-1">
+                        <span
+                          className={cn("truncate font-bold", compact ? "text-[7px] leading-[9px]" : "text-[8px] leading-[10px]")}
+                          style={{ color: `color-mix(in srgb, ${segment.color} 22%, var(--text))` }}
+                        >
+                          {segment.session.itemName}
+                        </span>
+                        {!compact ? (
                           <span
                             className="shrink-0 font-mono text-[7px] font-bold tabular-nums leading-[10px]"
                             style={{ color: `color-mix(in srgb, ${segment.color} 30%, var(--text))` }}
                           >
                             {formatDuration(segment.session.durationSeconds)}
                           </span>
-                        </span>
-                      ) : null}
+                        ) : null}
+                      </span>
                       {showTime ? (
                         <span className="block truncate text-[7px] font-medium leading-[9px] text-muted">
                           {formatInTimeZone(new Date(segment.session.startTime), timezone, "h:mm")}–
