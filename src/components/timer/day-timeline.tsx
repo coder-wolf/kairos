@@ -326,10 +326,6 @@ export function DayTimeline({
     if (!dayElement) return;
     const element = event.currentTarget as HTMLElement;
     element.setPointerCapture(event.pointerId);
-    suppressClick.current = session.id;
-    window.setTimeout(() => {
-      if (suppressClick.current === session.id) suppressClick.current = null;
-    }, 600);
     sessionResize.current = {
       session,
       edge,
@@ -369,6 +365,10 @@ export function DayTimeline({
     const preview = resize.preview;
     setResizePreview(null);
     if (!resize.moved || !preview) return;
+    suppressClick.current = resize.session.id;
+    window.setTimeout(() => {
+      if (suppressClick.current === resize.session.id) suppressClick.current = null;
+    }, 600);
     const result = await updateSession({
       id: resize.session.id,
       itemId: resize.session.itemId,
@@ -593,6 +593,7 @@ export function DayTimeline({
                   {height > 26 && !clippedTop && !segment.session.id.startsWith("live-") ? (
                     <span
                       aria-hidden
+                      onClick={(event) => event.stopPropagation()}
                       onPointerDown={(event) => startResize(event, segment.session, segment, "top")}
                       onPointerMove={moveResize}
                       onPointerUp={endResize}
@@ -603,6 +604,7 @@ export function DayTimeline({
                   {height > 26 && !clippedBottom && !segment.session.id.startsWith("live-") ? (
                     <span
                       aria-hidden
+                      onClick={(event) => event.stopPropagation()}
                       onPointerDown={(event) => startResize(event, segment.session, segment, "bottom")}
                       onPointerMove={moveResize}
                       onPointerUp={endResize}
