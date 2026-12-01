@@ -150,7 +150,7 @@ export function DashboardAreas({ nodes }: { nodes: AreaNode[] }) {
             move(dragging, node.parentId, { id: node.id, placement });
           }}
           className={cn(
-            "group relative flex cursor-grab items-center gap-1.5 border-b border-border/60 py-1.5 pr-3 transition-colors last:border-b-0 hover:bg-surface-2/40 active:cursor-grabbing",
+            "group relative flex h-11 cursor-grab items-center gap-1.5 overflow-hidden border-b border-border/60 pr-3 transition-colors last:border-b-0 hover:bg-surface-2/40 active:cursor-grabbing",
             dragging === node.id && "opacity-40",
           )}
           style={{ paddingLeft: 16 + node.depth * 16 }}
