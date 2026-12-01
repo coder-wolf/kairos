@@ -150,10 +150,10 @@ export function DashboardAreas({ nodes }: { nodes: AreaNode[] }) {
             move(dragging, node.parentId, { id: node.id, placement });
           }}
           className={cn(
-            "group relative flex cursor-grab items-center gap-2 border-b border-border/60 py-2.5 pr-4 transition-colors last:border-b-0 hover:bg-surface-2/40 active:cursor-grabbing",
+            "group relative flex cursor-grab items-center gap-1.5 border-b border-border/60 py-1.5 pr-3 transition-colors last:border-b-0 hover:bg-surface-2/40 active:cursor-grabbing",
             dragging === node.id && "opacity-40",
           )}
-          style={{ paddingLeft: 20 + node.depth * 18 }}
+          style={{ paddingLeft: 16 + node.depth * 16 }}
         >
           <button
             type="button"
@@ -161,14 +161,14 @@ export function DashboardAreas({ nodes }: { nodes: AreaNode[] }) {
             aria-expanded={children.length > 0 ? open : undefined}
             aria-label={children.length > 0 ? `${open ? "Collapse" : "Expand"} ${node.name}` : undefined}
             className={cn(
-              "-ml-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-2",
+              "-my-1 -ml-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-2",
               children.length > 0 ? "hover:bg-surface-3 hover:text-text" : "opacity-30",
             )}
           >
             <ChevronRight className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-90")} />
           </button>
           <span
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[13px]"
+            className="grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[11px]"
             style={{ background: `${node.color ?? "#6366f1"}14`, color: node.color ?? "#6366f1" }}
           >
             {node.icon ?? "•"}
@@ -176,11 +176,11 @@ export function DashboardAreas({ nodes }: { nodes: AreaNode[] }) {
           <Link href={`/items/${node.id}`} className="min-w-0 flex-1 text-left">
             <span className="flex items-center justify-between gap-2">
               <span className="truncate text-[12px] font-semibold">{node.name}</span>
-              <span className="shrink-0 text-[12px] font-semibold tabular-nums">
+              <span className="shrink-0 text-[11px] font-semibold tabular-nums">
                 {node.seconds > 0 ? formatDuration(node.seconds) : "—"}
               </span>
             </span>
-            <span className="mt-1 flex items-center gap-2">
+            <span className="mt-0.5 flex items-center gap-2">
               <span className="h-1 flex-1 overflow-hidden rounded-full bg-surface-3">
                 <span
                   className="block h-full rounded-full transition-[width] duration-300"
@@ -191,13 +191,13 @@ export function DashboardAreas({ nodes }: { nodes: AreaNode[] }) {
                 />
               </span>
               {node.goalCount > 0 ? (
-                <span className="inline-flex shrink-0 items-center gap-0.5 text-[9px] font-medium text-muted-2">
-                  <Target className="h-2.5 w-2.5" />
+                <span className="inline-flex shrink-0 items-center gap-0.5 text-[8px] font-medium text-muted-2">
+                  <Target className="h-2 w-2" />
                   {node.goalCount}
                 </span>
               ) : null}
               {children.length > 0 ? (
-                <span className="shrink-0 text-[9px] font-medium text-muted-2">
+                <span className="shrink-0 text-[8px] font-medium text-muted-2">
                   {children.length} {pluralize(children.length, "child", "children")}
                 </span>
               ) : null}
@@ -209,7 +209,7 @@ export function DashboardAreas({ nodes }: { nodes: AreaNode[] }) {
             <button
               type="button"
               onClick={() => start(node.id)}
-              className="flex h-7 shrink-0 items-center gap-1 rounded-full border border-primary/15 bg-primary-soft px-2.5 text-[10px] font-bold text-primary transition-colors hover:bg-primary hover:text-primary-contrast"
+              className="flex h-6 shrink-0 items-center gap-1 rounded-full border border-primary/15 bg-primary-soft px-2 text-[9px] font-bold text-primary transition-colors hover:bg-primary hover:text-primary-contrast"
               aria-label={`Start timer for ${node.name}`}
               title={`Start a timer for ${node.name}`}
             >
@@ -219,10 +219,10 @@ export function DashboardAreas({ nodes }: { nodes: AreaNode[] }) {
           )}
           <Link
             href={`/items/${node.id}`}
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-2 transition-colors hover:bg-surface-2 hover:text-text"
+            className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-2 transition-colors hover:bg-surface-2 hover:text-text"
             aria-label={`Open ${node.name}`}
           >
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRight className="h-3 w-3" />
           </Link>
           {dropTarget?.id === node.id ? (
             <span
