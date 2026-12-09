@@ -146,7 +146,7 @@ const faqs = [
   {
     question: "Do I need to install anything?",
     answer:
-      "No. Kairos runs entirely in your browser on desktop, tablet, and phone. There is also a free native Mac app if you want a menu bar timer, Pomodoro, and a multi-day calendar without another tab.",
+      "No. Kairos runs entirely in your browser on desktop, tablet, and phone. There are also native Mac and Windows apps if you want a menu bar or tray timer, Pomodoro, and a multi-day calendar without another tab.",
   },
   {
     question: "How is Kairos different from other time trackers?",
@@ -313,7 +313,7 @@ export default async function HomePage() {
             <a href="#features" className="transition-colors hover:text-text">Features</a>
             <a href="#how-it-works" className="transition-colors hover:text-text">How it works</a>
             <a href="#pricing" className="transition-colors hover:text-text">Pricing</a>
-            <Link href="/download" className="transition-colors hover:text-text">Mac app</Link>
+            <Link href="/download" className="transition-colors hover:text-text">Desktop app</Link>
             <a href="#faq" className="transition-colors hover:text-text">FAQ</a>
           </nav>
 
@@ -393,7 +393,7 @@ export default async function HomePage() {
                   href="/download"
                   className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border-strong bg-surface/70 px-7 text-[14px] font-bold text-text transition-colors hover:bg-surface-2 sm:w-auto"
                 >
-                  <Download className="h-4 w-4" /> Download for Mac
+                  <Download className="h-4 w-4" /> Download for desktop
                 </Link>
               </div>
               <p className="mt-4 text-[11px] font-medium text-muted-2">
@@ -570,7 +570,7 @@ export default async function HomePage() {
         <section id="mac" className="scroll-mt-24 border-y border-border/60 bg-surface/30 py-20 md:py-28" aria-labelledby="mac-heading">
           <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 md:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
             <div>
-              <Eyebrow>Kairos for Mac</Eyebrow>
+              <Eyebrow>Kairos for desktop</Eyebrow>
               <h2 id="mac-heading" className="mt-3 text-[30px] font-extrabold leading-tight tracking-[-0.04em] md:text-[42px]">
                 Your timer, one keystroke away.
               </h2>
@@ -595,14 +595,14 @@ export default async function HomePage() {
                   href="/download"
                   className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-7 text-[14px] font-bold text-primary-contrast shadow-[0_18px_50px_-18px_var(--primary)] transition-transform hover:-translate-y-0.5 sm:w-auto"
                 >
-                  <Download className="h-4 w-4" /> Download for macOS
+                  <Download className="h-4 w-4" /> Download for desktop
                 </Link>
                 <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-muted-2">
                   <Laptop className="h-3.5 w-3.5" /> {MAC_DOWNLOAD.size} · macOS 14+ · Universal
                 </span>
               </div>
               <p className="mt-3 text-[10.5px] text-muted-2">
-                Free download · Connect with the same Kairos account · <Link href="/download" className="font-semibold text-primary hover:underline">What&apos;s included</Link>
+                Free download · Connect with the same Kairos account · <Link href="/download" className="font-semibold text-primary hover:underline">What&apos;s included</Link> · <Link href="/download#windows" className="font-semibold text-primary hover:underline">Windows preview</Link>
               </p>
             </div>
             <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_30px_80px_-40px_rgba(10,10,30,0.55)]">
@@ -771,7 +771,7 @@ export default async function HomePage() {
                 <li><a href="#features" className="hover:text-text">Features</a></li>
                 <li><a href="#pricing" className="hover:text-text">Pricing</a></li>
                 <li><a href="#faq" className="hover:text-text">FAQ</a></li>
-                <li><Link href="/download" className="hover:text-text">Mac app</Link></li>
+                <li><Link href="/download" className="hover:text-text">Desktop apps</Link></li>
                 <li><Link href="/calendar" className="hover:text-text">Calendar</Link></li>
               </ul>
             </nav>

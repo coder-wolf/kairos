@@ -8,7 +8,7 @@ import { SettingsTimezoneSync } from "@/components/settings/settings-timezone-sy
 import { Button } from "@/components/ui/button";
 import { getAppContext, getCurrentUser } from "@/lib/dal";
 import { db } from "@/lib/db";
-import { MAC_DOWNLOAD } from "@/lib/download";
+import { MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
 import { initials } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -238,11 +238,11 @@ export default async function SettingsPage() {
           <section className="card p-5">
             <div className="flex items-center gap-2">
               <Laptop className="h-4 w-4 text-primary" />
-              <h2 className="text-sm font-bold tracking-tight">Kairos for Mac</h2>
+              <h2 className="text-sm font-bold tracking-tight">Kairos desktop apps</h2>
             </div>
             <p className="mt-1.5 text-[11px] leading-5 text-muted">
-              A native menu bar timer, Pomodoro, and an editable 3 / 5 / 7-day calendar. Small, quiet, and built for
-              the days when a browser tab is one step too many.
+              Native companions for macOS and Windows. A tray timer, Pomodoro, and a multi-day calendar for the days
+              when a browser tab is one step too many.
             </p>
             <a
               href={MAC_DOWNLOAD.url}
@@ -254,9 +254,14 @@ export default async function SettingsPage() {
             <p className="mt-3 text-[10px] text-muted-2">
               v{MAC_DOWNLOAD.version} · {MAC_DOWNLOAD.size} · macOS 14+ · Universal
             </p>
-            <Link href="/download" className="mt-2 inline-flex text-[10px] font-semibold text-primary hover:underline">
-              What&apos;s included
-            </Link>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Link href="/download" className="inline-flex text-[10px] font-semibold text-primary hover:underline">
+                What&apos;s included
+              </Link>
+              <a href={WINDOWS_DOWNLOAD.url} download className="inline-flex text-[10px] font-semibold text-primary hover:underline">
+                Windows preview · {WINDOWS_DOWNLOAD.size}
+              </a>
+            </div>
           </section>
 
           <section className="card p-5">
