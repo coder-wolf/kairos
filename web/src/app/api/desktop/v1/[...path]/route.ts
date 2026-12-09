@@ -228,7 +228,7 @@ async function handleExchange(request: Request) {
     return jsonError("This sign-in code is no longer valid. Start again from the app.", 400);
   }
   if (handoff.challenge !== base64urlSha256(body.verifier)) {
-    return jsonError("This sign-in code does not match this Mac.", 400);
+    return jsonError("This sign-in code does not match this device.", 400);
   }
 
   const token = newSecret("kdt");

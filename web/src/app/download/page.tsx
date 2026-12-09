@@ -441,10 +441,10 @@ open /Applications/Kairos.app`}</pre>
               </p>
               <ul className="mt-6 grid gap-2.5 text-[12.5px] text-muted sm:grid-cols-2">
                 {[
-                  "Tray start / pause / stop",
-                  "Pomodoro with projects and details",
-                  "Today panel and recent sessions",
-                  "Browser sign-in and revocable devices",
+                  "Editable 3 / 5 / 7-day calendar",
+                  "Tray flyout and quick actions",
+                  "Pomodoro with optional project and details",
+                  "Global shortcuts and notifications",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {item}
@@ -488,8 +488,8 @@ open /Applications/Kairos.app`}</pre>
               <div className="mt-5 rounded-xl border border-warning/25 bg-warning-soft p-4">
                 <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-warning">Preview scope</p>
                 <p className="mt-1.5 text-[11px] leading-5 text-muted">
-                  Timer, Pomodoro, tray, auth, and Today are ready. The full editable 3 / 5 / 7-day calendar,
-                  global shortcuts, native notifications, settings, and a signed installer are the next milestone.
+                  Timer, Pomodoro, tray, auth, calendar editing, shortcuts, notifications, settings, and launch at
+                  login are ready. A signed installer, auto-updates, and native toast actions are the next milestone.
                 </p>
               </div>
               <div className="mt-4 rounded-xl border border-border bg-bg/40 p-3">

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Connect this Mac" };
+export const metadata: Metadata = { title: "Connect a device" };
 
 export default async function DesktopConnectPage({
   searchParams,
