@@ -61,7 +61,7 @@ const features = [
   {
     icon: CalendarRange,
     title: "Editable 3 / 5 / 7-day calendar",
-    body: "The calendar grows with the window. Click a block to edit it, or click empty time to add an entry.",
+    body: "The calendar grows with the window. Click a block to edit it, drag its bottom edge to resize, or drag empty time to create an entry.",
   },
   {
     icon: Laptop,
@@ -295,10 +295,10 @@ export default function DownloadPage() {
               </p>
               <ul className="mt-6 space-y-2.5 text-[12.5px] text-muted">
                 {[
+                  "Drag empty time to create an entry with the selected range.",
+                  "Drag an entry’s bottom edge to resize it.",
                   "Click an entry to edit its project, time, or details.",
-                  "Click empty time to add an entry; delete from the editor.",
                   "Now jumps straight to the current hour.",
-                  "Live focus time counts toward the day while it runs.",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {item}
