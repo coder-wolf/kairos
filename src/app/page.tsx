@@ -9,13 +9,16 @@ import goalsShot from "../../docs/screenshots/goals.png";
 import timerShot from "../../docs/screenshots/timer.png";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
+import { MAC_DOWNLOAD } from "@/lib/download";
 import {
   ArrowRight,
   BarChart3,
   CalendarRange,
   Check,
   ChevronDown,
+  Download,
   Flame,
+  Laptop,
   LineChart,
   Lock,
   MousePointerClick,
@@ -143,7 +146,7 @@ const faqs = [
   {
     question: "Do I need to install anything?",
     answer:
-      "No. Kairos runs entirely in your browser on desktop, tablet, and phone. Open the site, create an account, and start a timer.",
+      "No. Kairos runs entirely in your browser on desktop, tablet, and phone. There is also a free native Mac app if you want a menu bar timer, Pomodoro, and a multi-day calendar without another tab.",
   },
   {
     question: "How is Kairos different from other time trackers?",
@@ -202,6 +205,26 @@ const softwareJsonLd = {
     name: "Kairos",
     url: appUrl,
     logo: `${appUrl}/brand/kairos-mark.png`,
+  },
+};
+
+const macSoftwareJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Kairos for Mac",
+  applicationCategory: "ProductivityApplication",
+  operatingSystem: "macOS 14 or later",
+  softwareVersion: MAC_DOWNLOAD.version,
+  downloadUrl: `${appUrl}${MAC_DOWNLOAD.url}`,
+  url: `${appUrl}/download`,
+  image: `${appUrl}/brand/mac-timer.png`,
+  description:
+    "A native macOS companion with a menu bar timer, Pomodoro, and an editable 3, 5, or 7-day calendar.",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+    description: "Free download. A Kairos account is required.",
   },
 };
 
@@ -269,7 +292,7 @@ export default async function HomePage() {
     <div className="min-h-dvh bg-bg text-text">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify([websiteJsonLd, softwareJsonLd, faqJsonLd]) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify([websiteJsonLd, softwareJsonLd, macSoftwareJsonLd, faqJsonLd]) }}
       />
 
       <a
@@ -290,6 +313,7 @@ export default async function HomePage() {
             <a href="#features" className="transition-colors hover:text-text">Features</a>
             <a href="#how-it-works" className="transition-colors hover:text-text">How it works</a>
             <a href="#pricing" className="transition-colors hover:text-text">Pricing</a>
+            <Link href="/download" className="transition-colors hover:text-text">Mac app</Link>
             <a href="#faq" className="transition-colors hover:text-text">FAQ</a>
           </nav>
 
@@ -366,10 +390,10 @@ export default async function HomePage() {
                   <Play className="h-4 w-4 fill-current" /> Start tracking free
                 </Link>
                 <Link
-                  href="/login"
+                  href="/download"
                   className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border-strong bg-surface/70 px-7 text-[14px] font-bold text-text transition-colors hover:bg-surface-2 sm:w-auto"
                 >
-                  Log in to your workspace
+                  <Download className="h-4 w-4" /> Download for Mac
                 </Link>
               </div>
               <p className="mt-4 text-[11px] font-medium text-muted-2">
@@ -543,6 +567,63 @@ export default async function HomePage() {
           </div>
         </section>
 
+        <section id="mac" className="scroll-mt-24 border-y border-border/60 bg-surface/30 py-20 md:py-28" aria-labelledby="mac-heading">
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 md:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+            <div>
+              <Eyebrow>Kairos for Mac</Eyebrow>
+              <h2 id="mac-heading" className="mt-3 text-[30px] font-extrabold leading-tight tracking-[-0.04em] md:text-[42px]">
+                Your timer, one keystroke away.
+              </h2>
+              <p className="mt-4 text-[14px] leading-7 text-muted">
+                A small, native companion for the days when opening another tab is one step too many. Start and stop
+                from the menu bar, keep a Pomodoro going, and fix the day on a calendar that grows with the window.
+              </p>
+              <ul className="mt-6 grid gap-2.5 text-[13px] text-muted sm:grid-cols-2">
+                {[
+                  "Menu bar timer and shortcuts",
+                  "Pomodoro with projects and details",
+                  "Editable 3 / 5 / 7-day calendar",
+                  "Current time and live blocks",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden /> {item}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Link
+                  href="/download"
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-7 text-[14px] font-bold text-primary-contrast shadow-[0_18px_50px_-18px_var(--primary)] transition-transform hover:-translate-y-0.5 sm:w-auto"
+                >
+                  <Download className="h-4 w-4" /> Download for macOS
+                </Link>
+                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-muted-2">
+                  <Laptop className="h-3.5 w-3.5" /> {MAC_DOWNLOAD.size} · macOS 14+ · Universal
+                </span>
+              </div>
+              <p className="mt-3 text-[10.5px] text-muted-2">
+                Free download · Connect with the same Kairos account · <Link href="/download" className="font-semibold text-primary hover:underline">What&apos;s included</Link>
+              </p>
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_30px_80px_-40px_rgba(10,10,30,0.55)]">
+              <div className="flex h-9 items-center gap-1.5 border-b border-border px-4">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+                <span className="ml-2 text-[9.5px] font-semibold text-muted-2">Kairos</span>
+              </div>
+              <Image
+                src="/brand/mac-timer.png"
+                alt="Kairos for Mac showing the timer, today summary, and Pomodoro"
+                width={1000}
+                height={700}
+                priority
+                className="h-auto w-full"
+              />
+            </div>
+          </div>
+        </section>
+
         <section id="pricing" className="scroll-mt-24 py-20 md:py-28" aria-labelledby="pricing-heading">
           <div className="mx-auto w-full max-w-6xl px-5 md:px-8">
             <div className="mx-auto max-w-2xl text-center">
@@ -690,6 +771,7 @@ export default async function HomePage() {
                 <li><a href="#features" className="hover:text-text">Features</a></li>
                 <li><a href="#pricing" className="hover:text-text">Pricing</a></li>
                 <li><a href="#faq" className="hover:text-text">FAQ</a></li>
+                <li><Link href="/download" className="hover:text-text">Mac app</Link></li>
                 <li><Link href="/calendar" className="hover:text-text">Calendar</Link></li>
               </ul>
             </nav>

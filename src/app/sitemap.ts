@@ -8,5 +8,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${appUrl}/`, lastModified, changeFrequency: "weekly", priority: 1 },
     { url: `${appUrl}/signup`, lastModified, changeFrequency: "monthly", priority: 0.7 },
     { url: `${appUrl}/login`, lastModified, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${appUrl}/download`, lastModified, changeFrequency: "monthly", priority: 0.8 },
   ];
 }

@@ -14,6 +14,7 @@ import {
   History,
   Maximize2,
   House,
+  Laptop,
   LogOut,
   Network,
   Pause,
@@ -267,6 +268,7 @@ export function SidebarContent({
         <div>
           <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-2">System</p>
           <SidebarNavLink href="/billing" label="Billing" icon={CreditCard} pathname={pathname} onNavigate={onNavigate} />
+          <SidebarNavLink href="/download" label="Mac app" icon={Laptop} pathname={pathname} onNavigate={onNavigate} />
           <SidebarNavLink href="/settings" label="Settings" icon={Settings} pathname={pathname} onNavigate={onNavigate} />
         </div>
       </nav>
@@ -299,6 +301,11 @@ export function SidebarContent({
             <DropdownMenuItem asChild>
               <Link href="/settings">
                 <Settings className="h-4 w-4" /> Settings
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/download">
+                <Laptop className="h-4 w-4" /> Mac app
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
