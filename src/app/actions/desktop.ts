@@ -28,7 +28,7 @@ export async function authorizeDesktop(formData: FormData) {
       userId: user.id,
       codeHash: sha256Hex(code),
       challenge,
-      deviceName: device || "Mac",
+      deviceName: device || "Device",
       expiresAt: new Date(Date.now() + 2 * 60 * 1000),
     },
   });
