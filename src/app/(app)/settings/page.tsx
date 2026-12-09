@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2, CreditCard, Crown, Database, Download, LogOut, Palette, ShieldCheck, UserRound, Clock3 } from "lucide-react";
+import { Building2, CreditCard, Crown, Database, Download, Laptop, LogOut, Palette, ShieldCheck, UserRound, Clock3 } from "lucide-react";
 import { logout } from "@/app/actions/auth";
+import { revokeDesktopDevice } from "@/app/actions/desktop";
 import { PasswordForm, PreferencesForm, ProfileForm, WorkspaceForm } from "@/components/settings/settings-forms";
 import { SettingsTimezoneSync } from "@/components/settings/settings-timezone-sync";
 import { Button } from "@/components/ui/button";
@@ -39,10 +40,15 @@ function Section({
 export default async function SettingsPage() {
   const [{ user }, account] = await Promise.all([getAppContext(), getCurrentUser()]);
 
-  const [sessionCount, itemCount, goalCount] = await Promise.all([
+  const [sessionCount, itemCount, goalCount, devices] = await Promise.all([
     db.timeSession.count({ where: { workspaceId: user.workspace.id } }),
     db.item.count({ where: { workspaceId: user.workspace.id } }),
     db.goal.count({ where: { workspaceId: user.workspace.id } }),
+    db.desktopToken.findMany({
+      where: { userId: user.id, revokedAt: null },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, name: true, createdAt: true, lastUsedAt: true },
+    }),
   ]);
 
   return (
@@ -90,6 +96,38 @@ export default async function SettingsPage() {
             description="Update the password that protects your workspace."
           >
             <PasswordForm />
+          </Section>
+
+          <Section
+            icon={<Laptop className="h-3.5 w-3.5" />}
+            title="Connected devices"
+            description="Macs signed in to the native app. Revoking one signs it out immediately."
+          >
+            {devices.length === 0 ? (
+              <p className="text-[12px] text-muted">No Macs are connected. Open the Kairos app to connect one.</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {devices.map((device) => (
+                  <li key={device.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="truncate text-[12px] font-semibold">{device.name}</p>
+                      <p className="mt-0.5 text-[10px] text-muted">
+                        Connected {new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(device.createdAt)}
+                        {device.lastUsedAt
+                          ? ` · Last used ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(device.lastUsedAt)}`
+                          : ""}
+                      </p>
+                    </div>
+                    <form action={revokeDesktopDevice}>
+                      <input type="hidden" name="id" value={device.id} />
+                      <Button type="submit" variant="outline" className="h-8 px-3 text-[11px]">
+                        Revoke
+                      </Button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Section>
         </div>
 

@@ -11,10 +11,12 @@ export function LoginForm({
   demoMissing = false,
   demoRate = false,
   resetSuccess = false,
+  next = "/dashboard",
 }: {
   demoMissing?: boolean;
   demoRate?: boolean;
   resetSuccess?: boolean;
+  next?: string;
 }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(login, undefined);
   const [showPassword, setShowPassword] = useState(false);
@@ -62,6 +64,7 @@ export function LoginForm({
       ) : null}
 
       <form action={action} className="space-y-4">
+        {next !== "/dashboard" ? <input type="hidden" name="next" value={next} /> : null}
         <Field label="Email" error={state?.errors?.email?.[0]}>
           <Input
             name="email"

@@ -10,14 +10,15 @@ export const metadata: Metadata = { title: "Log in" };
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ demo?: string; reset?: string }>;
+  searchParams: Promise<{ demo?: string; reset?: string; next?: string }>;
 }) {
+  const params = await searchParams;
+  const next = params.next && params.next.startsWith("/") && !params.next.startsWith("//") ? params.next : "/dashboard";
   const session = await getSession();
   if (session) {
     const exists = await db.user.findUnique({ where: { id: session.userId }, select: { id: true } });
-    if (exists) redirect("/dashboard");
+    if (exists) redirect(next);
   }
-  const params = await searchParams;
 
   return (
     <AuthShell>
@@ -25,6 +26,7 @@ export default async function LoginPage({
         demoMissing={params.demo === "missing"}
         demoRate={params.demo === "rate"}
         resetSuccess={params.reset === "success"}
+        next={next}
       />
     </AuthShell>
   );
