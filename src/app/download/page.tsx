@@ -167,7 +167,7 @@ export default function DownloadPage() {
       </header>
 
       <main id="main">
-        <section className="relative overflow-hidden" aria-labelledby="download-heading">
+        <section id="mac" className="relative scroll-mt-24 overflow-hidden" aria-labelledby="download-heading">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 opacity-70"
