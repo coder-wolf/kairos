@@ -8,6 +8,8 @@ import {
   sha256Hex,
 } from "@/lib/desktop/auth";
 import {
+  desktopCreateSession,
+  desktopDeleteSession,
   desktopItems,
   desktopMe,
   desktopPauseTimer,
@@ -17,8 +19,10 @@ import {
   desktopStartTimer,
   desktopStopTimer,
   desktopTimer,
+  desktopUpdateSession,
   desktopUpdateTimer,
 } from "@/lib/desktop/service";
+import { revalidateApp } from "@/lib/authz";
 
 export const dynamic = "force-dynamic";
 
@@ -109,6 +113,25 @@ export async function POST(request: Request, ctx: Ctx) {
     return NextResponse.json({ timer: result.timer, session: result.session?.id ?? null });
   }
 
+  if (path === "sessions") {
+    const body = (await request.json().catch(() => null)) as {
+      itemId?: string | null;
+      startTime?: string;
+      endTime?: string;
+      description?: string;
+    } | null;
+    if (!body?.startTime || !body?.endTime) return jsonError("Choose a valid time range.");
+    const result = await desktopCreateSession(user.id, workspace.id, {
+      itemId: body.itemId,
+      startTime: body.startTime,
+      endTime: body.endTime,
+      description: body.description,
+    });
+    if (isError(result)) return jsonError(result.error, result.status ?? 400);
+    revalidateApp();
+    return NextResponse.json(result);
+  }
+
   if (path === "pomodoro/sessions") {
     const body = (await request.json().catch(() => null)) as {
       itemId?: string | null;
@@ -147,6 +170,38 @@ export async function PATCH(request: Request, ctx: Ctx) {
     };
     const result = await desktopUpdateTimer(auth.user.id, auth.workspace.id, body);
     if (isError(result)) return jsonError(result.error, result.status ?? 400);
+    return NextResponse.json(result);
+  }
+
+  if (path.startsWith("sessions/")) {
+    const id = path.slice("sessions/".length);
+    if (!id) return jsonError("Missing entry.", 404);
+    const body = (await request.json().catch(() => ({}))) as {
+      itemId?: string | null;
+      startTime?: string;
+      endTime?: string;
+      description?: string;
+    };
+    const result = await desktopUpdateSession(auth.user.id, auth.workspace.id, id, body);
+    if (isError(result)) return jsonError(result.error, result.status ?? 400);
+    revalidateApp();
+    return NextResponse.json(result);
+  }
+
+  return jsonError("Not found.", 404);
+}
+
+export async function DELETE(request: Request, ctx: Ctx) {
+  const path = pathOf((await ctx.params).path);
+  const auth = await requireDevice(request);
+  if (!auth) return jsonError("Unauthorized.", 401);
+
+  if (path.startsWith("sessions/")) {
+    const id = path.slice("sessions/".length);
+    if (!id) return jsonError("Missing entry.", 404);
+    const result = await desktopDeleteSession(auth.workspace.id, id);
+    if (isError(result)) return jsonError(result.error, result.status ?? 400);
+    revalidateApp();
     return NextResponse.json(result);
   }
 

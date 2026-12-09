@@ -231,3 +231,93 @@ export async function desktopSavePomodoro(
   });
   return { id: session.id };
 }
+
+function parseDesktopRange(startTime: string, endTime: string) {
+  const start = new Date(startTime);
+  const end = new Date(endTime);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return null;
+  }
+  const durationSeconds = Math.round((end.getTime() - start.getTime()) / 1000);
+  if (!Number.isFinite(durationSeconds) || durationSeconds < 1) return null;
+  if (durationSeconds > 24 * 3600) return null;
+  return { start, end, durationSeconds };
+}
+
+async function resolveDesktopItem(
+  workspaceId: string,
+  itemId: string | null | undefined,
+  currentItemId?: string,
+) {
+  if (itemId === undefined) {
+    return currentItemId
+      ? db.item.findFirst({ where: { id: currentItemId, workspaceId } })
+      : ensureUnassignedItem(workspaceId);
+  }
+  if (!itemId) return ensureUnassignedItem(workspaceId);
+  return db.item.findFirst({ where: { id: itemId, workspaceId } });
+}
+
+export async function desktopCreateSession(
+  userId: string,
+  workspaceId: string,
+  input: { itemId?: string | null; startTime: string; endTime: string; description?: string },
+) {
+  const range = parseDesktopRange(input.startTime, input.endTime);
+  if (!range) return fail("That entry's time range is invalid.");
+
+  const item = await resolveDesktopItem(workspaceId, input.itemId);
+  if (!item) return fail("That project no longer exists.");
+
+  const session = await db.timeSession.create({
+    data: {
+      userId,
+      workspaceId,
+      itemId: item.id,
+      startTime: range.start,
+      endTime: range.end,
+      durationSeconds: range.durationSeconds,
+      description: input.description?.trim().slice(0, 280) || null,
+      source: "MANUAL",
+    },
+  });
+  return { id: session.id };
+}
+
+export async function desktopUpdateSession(
+  userId: string,
+  workspaceId: string,
+  id: string,
+  input: { itemId?: string | null; startTime?: string; endTime?: string; description?: string },
+) {
+  const existing = await db.timeSession.findFirst({ where: { id, workspaceId } });
+  if (!existing) return fail("That entry no longer exists.", 404);
+
+  const startTime = input.startTime ?? existing.startTime.toISOString();
+  const endTime = input.endTime ?? existing.endTime.toISOString();
+  const range = parseDesktopRange(startTime, endTime);
+  if (!range) return fail("That entry's time range is invalid.");
+
+  const item = await resolveDesktopItem(workspaceId, input.itemId, existing.itemId);
+  if (!item) return fail("That project no longer exists.");
+
+  const session = await db.timeSession.update({
+    where: { id: existing.id },
+    data: {
+      itemId: item.id,
+      startTime: range.start,
+      endTime: range.end,
+      durationSeconds: range.durationSeconds,
+      ...(input.description !== undefined
+        ? { description: input.description.trim().slice(0, 280) || null }
+        : {}),
+    },
+  });
+  return { id: session.id };
+}
+
+export async function desktopDeleteSession(workspaceId: string, id: string) {
+  const deleted = await db.timeSession.deleteMany({ where: { id, workspaceId } });
+  if (deleted.count === 0) return fail("That entry no longer exists.", 404);
+  return { ok: true };
+}
