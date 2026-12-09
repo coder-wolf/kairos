@@ -102,7 +102,7 @@ export default async function SettingsPage() {
           <Section
             icon={<Laptop className="h-3.5 w-3.5" />}
             title="Connected devices"
-            description="Macs signed in to the native app. Revoking one signs it out immediately."
+            description="Devices signed in to the desktop app. Revoking one signs it out immediately."
           >
             {devices.length === 0 ? (
               <p className="text-[12px] text-muted">No Macs are connected. Open the Kairos app to connect one.</p>

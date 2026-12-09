@@ -11,16 +11,21 @@ export const metadata: Metadata = { title: "Connect this Mac" };
 export default async function DesktopConnectPage({
   searchParams,
 }: {
-  searchParams: Promise<{ challenge?: string; device?: string; state?: string; error?: string }>;
+  searchParams: Promise<{ challenge?: string; device?: string; state?: string; redirect?: string; platform?: string; error?: string }>;
 }) {
   const params = await searchParams;
   const challenge = params.challenge ?? "";
-  const device = params.device ?? "Mac";
+  const device = params.device ?? "Device";
   const state = params.state ?? "";
+  const requestedRedirect = params.redirect ?? "";
+  const redirectTo = /^http:\/\/(127\.0\.0\.1|localhost):\d+\/callback/.test(requestedRedirect)
+    ? requestedRedirect
+    : "kairos://auth/callback";
+  const isWindows = params.platform === "windows";
 
   const session = await getSession();
   if (!session) {
-    const next = `/desktop/connect?${new URLSearchParams({ challenge, device, state }).toString()}`;
+    const next = `/desktop/connect?${new URLSearchParams({ challenge, device, state, redirect: redirectTo, platform: isWindows ? "windows" : "mac" }).toString()}`;
     redirect(`/login?next=${encodeURIComponent(next)}`);
   }
 
@@ -41,7 +46,7 @@ export default async function DesktopConnectPage({
               <Laptop className="h-5 w-5" />
             </span>
             <div>
-              <h1 className="text-[18px] font-extrabold tracking-[-0.02em]">Connect this Mac</h1>
+              <h1 className="text-[18px] font-extrabold tracking-[-0.02em]">{isWindows ? "Connect this PC" : "Connect this Mac"}</h1>
               <p className="text-[11px] text-muted">A native Kairos app is requesting access.</p>
             </div>
           </div>
@@ -78,8 +83,9 @@ export default async function DesktopConnectPage({
             <input type="hidden" name="challenge" value={challenge} />
             <input type="hidden" name="device" value={device} />
             <input type="hidden" name="state" value={state} />
+            <input type="hidden" name="redirect" value={redirectTo} />
             <Button type="submit" className="w-full" disabled={!valid}>
-              Connect this Mac
+              {isWindows ? "Connect this PC" : "Connect this Mac"}
             </Button>
             <a
               href="/dashboard"
