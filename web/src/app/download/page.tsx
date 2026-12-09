@@ -14,20 +14,20 @@ import {
   Timer,
   WifiOff,
 } from "lucide-react";
-import { MAC_DOWNLOAD } from "@/lib/download";
+import { MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://kairos-app.live";
 
 export const metadata: Metadata = {
-  title: "Download Kairos for Mac",
+  title: "Download Kairos for desktop",
   description:
-    "Download the native Kairos app for macOS. A lightweight menu bar timer, Pomodoro, and an editable 3, 5, or 7-day calendar that syncs with your workspace.",
+    "Download the native Kairos apps for macOS and Windows. A lightweight tray timer, Pomodoro, and an editable multi-day calendar that syncs with your workspace.",
   alternates: { canonical: "/download" },
   openGraph: {
     type: "website",
     url: "/download",
     siteName: "Kairos",
-    title: "Download Kairos for Mac",
+    title: "Download Kairos for desktop",
     description:
       "A native menu bar timer, Pomodoro, and editable multi-day calendar for macOS.",
     images: [
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Download Kairos for Mac",
+    title: "Download Kairos for desktop",
     description: "A native menu bar timer, Pomodoro, and editable multi-day calendar for macOS.",
     images: ["/brand/mac-timer.png"],
   },
@@ -144,7 +144,8 @@ export default function DownloadPage() {
           <nav aria-label="Main navigation" className="hidden items-center gap-7 text-[12px] font-semibold text-muted md:flex">
             <Link href="/#features" className="transition-colors hover:text-text">Features</Link>
             <Link href="/#pricing" className="transition-colors hover:text-text">Pricing</Link>
-            <Link href="/download" className="text-text">Mac app</Link>
+            <Link href="/download" className="text-text">Desktop app</Link>
+            <a href="#windows" className="transition-colors hover:text-text">Windows preview</a>
             <Link href="/#faq" className="transition-colors hover:text-text">FAQ</Link>
           </nav>
 
@@ -427,6 +428,78 @@ open /Applications/Kairos.app`}</pre>
             </p>
           </div>
         </section>
+        <section id="windows" className="scroll-mt-24 border-t border-border/60 bg-surface/30 py-20 md:py-24" aria-labelledby="windows-heading">
+          <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 md:px-8 lg:grid-cols-[1fr_0.8fr] lg:items-center">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-primary">Windows preview</p>
+              <h2 id="windows-heading" className="mt-3 text-[30px] font-extrabold leading-tight tracking-[-0.04em] md:text-[42px]">
+                Kairos for Windows is here — early.
+              </h2>
+              <p className="mt-4 max-w-xl text-[14px] leading-7 text-muted">
+                The Windows companion is a native Avalonia app for Windows 11. It brings the tray timer, Pomodoro,
+                Today panel, workspace projects, and browser-based device handoff to the same Kairos account.
+              </p>
+              <ul className="mt-6 grid gap-2.5 text-[12.5px] text-muted sm:grid-cols-2">
+                {[
+                  "Tray start / pause / stop",
+                  "Pomodoro with projects and details",
+                  "Today panel and recent sessions",
+                  "Browser sign-in and revocable devices",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {item}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <a
+                  href={WINDOWS_DOWNLOAD.url}
+                  download
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-7 text-[14px] font-bold text-primary-contrast shadow-[0_18px_50px_-18px_var(--primary)] transition-transform hover:-translate-y-0.5 sm:w-auto"
+                >
+                  <Download className="h-4 w-4" /> Download Windows preview
+                </a>
+                <a href="#mac" className="inline-flex h-12 w-full items-center justify-center rounded-full border border-border-strong bg-surface/70 px-7 text-[14px] font-bold text-text transition-colors hover:bg-surface-2 sm:w-auto">
+                  macOS version
+                </a>
+              </div>
+              <p className="mt-4 text-[10.5px] leading-5 text-muted-2">
+                {WINDOWS_DOWNLOAD.size} · {WINDOWS_DOWNLOAD.minOS} · self-contained. Unsigned preview: Windows SmartScreen
+                may ask you to choose “More info” → “Run anyway.”
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-surface p-6">
+              <div className="flex items-center gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#6E65E2]">
+                  <span className="text-[16px] font-extrabold text-white">K</span>
+                </span>
+                <div>
+                  <p className="text-[14px] font-bold">Kairos for Windows</p>
+                  <p className="text-[10px] text-muted-2">v{WINDOWS_DOWNLOAD.version} · preview</p>
+                </div>
+              </div>
+              <dl className="mt-5 space-y-2 text-[11.5px]">
+                <div className="flex justify-between gap-4"><dt className="text-muted">Package</dt><dd className="font-semibold">Portable ZIP</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-muted">Architecture</dt><dd className="text-right font-semibold">{WINDOWS_DOWNLOAD.architecture}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-muted">Requirements</dt><dd className="text-right font-semibold">{WINDOWS_DOWNLOAD.minOS}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-muted">Download</dt><dd className="font-semibold">{WINDOWS_DOWNLOAD.size}</dd></div>
+              </dl>
+              <div className="mt-5 rounded-xl border border-warning/25 bg-warning-soft p-4">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-warning">Preview scope</p>
+                <p className="mt-1.5 text-[11px] leading-5 text-muted">
+                  Timer, Pomodoro, tray, auth, and Today are ready. The full editable 3 / 5 / 7-day calendar,
+                  global shortcuts, native notifications, settings, and a signed installer are the next milestone.
+                </p>
+              </div>
+              <div className="mt-4 rounded-xl border border-border bg-bg/40 p-3">
+                <p className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-muted-2">SHA-256</p>
+                <code className="mt-1 block break-all font-mono text-[9px] leading-5 text-muted">{WINDOWS_DOWNLOAD.sha256}</code>
+              </div>
+            </div>
+          </div>
+        </section>
+
       </main>
 
       <footer className="border-t border-border/60 bg-surface/40">

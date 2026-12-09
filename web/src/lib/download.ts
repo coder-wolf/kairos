@@ -11,3 +11,18 @@ export const MAC_DOWNLOAD = {
   architecture: "Universal — Apple silicon and Intel",
   page: "/download",
 } as const;
+
+
+export const WINDOWS_DOWNLOAD = {
+  product: "Kairos for Windows",
+  version: "1.0.0",
+  build: "1",
+  fileName: "Kairos-Windows-1.0.0.zip",
+  url: "/downloads/windows/Kairos-Windows-1.0.0.zip",
+  size: "42 MB",
+  bytes: 44403050,
+  sha256: "53226adb7425f7b6a80ffe227e2daf345aa29e3d54618c70901ca32d1d09147d",
+  minOS: "Windows 11 (x64)",
+  architecture: "x64 · ARM64 via emulation",
+  page: "/download#windows",
+} as const;
