@@ -358,11 +358,26 @@ export default function DownloadPage() {
                     <h3 className="text-[12.5px] font-bold">First launch on an unsigned preview</h3>
                   </div>
                   <p className="mt-2 text-[11.5px] leading-6 text-muted">
-                    This early build is ad-hoc signed and not notarized by Apple yet. If macOS blocks the first
-                    launch, right-click <span className="font-semibold text-text">Kairos</span> in Applications and
-                    choose <span className="font-semibold text-text">Open</span>, then confirm once. After that it
-                    launches normally.
+                    This early build is ad-hoc signed but not notarized by Apple. Notarization requires the paid
+                    Apple Developer Program. If macOS blocks the first launch, right-click
+                    <span className="font-semibold text-text"> Kairos</span> in Applications and choose
+                    <span className="font-semibold text-text"> Open</span>. If that does not work, open
+                    <span className="font-semibold text-text"> System Settings → Privacy &amp; Security</span>, scroll
+                    to Security, and click <span className="font-semibold text-text">Open Anyway</span>, then
+                    authenticate.
                   </p>
+                  <details className="mt-3 rounded-xl border border-border bg-bg/40 p-3">
+                    <summary className="cursor-pointer list-none text-[10.5px] font-bold text-muted">
+                      Tester shortcut: install from Terminal
+                    </summary>
+                    <pre className="mt-2 overflow-x-auto rounded-lg bg-bg/70 p-3 font-mono text-[9.5px] leading-5 text-muted">{`curl -L -o ~/Downloads/${MAC_DOWNLOAD.fileName} ${appUrl}${MAC_DOWNLOAD.url}
+hdiutil attach ~/Downloads/${MAC_DOWNLOAD.fileName}
+rm -rf /Applications/Kairos.app
+cp -R /Volumes/Kairos/Kairos.app /Applications/
+xattr -dr com.apple.quarantine /Applications/Kairos.app
+hdiutil detach /Volumes/Kairos
+open /Applications/Kairos.app`}</pre>
+                  </details>
                 </div>
               </div>
             </div>
