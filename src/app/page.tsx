@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import analyticsShot from "../../docs/screenshots/analytics.png";
 import calendarShot from "../../docs/screenshots/calendar.png";
@@ -283,10 +282,10 @@ function Screenshot({
 
 export default async function HomePage() {
   const session = await getSession();
-  if (session) {
-    const exists = await db.user.findUnique({ where: { id: session.userId }, select: { id: true } });
-    if (exists) redirect("/dashboard");
-  }
+  const signedInUser = session
+    ? await db.user.findUnique({ where: { id: session.userId }, select: { id: true } })
+    : null;
+  const isSignedIn = Boolean(signedInUser);
 
   return (
     <div className="min-h-dvh bg-bg text-text">
@@ -318,18 +317,29 @@ export default async function HomePage() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <Link
-              href="/login"
-              className="inline-flex h-9 items-center rounded-full px-3.5 text-[12px] font-bold text-muted transition-colors hover:bg-surface-2 hover:text-text"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/signup"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-[12px] font-bold text-primary-contrast shadow-[0_10px_30px_-12px_var(--primary)] transition-transform hover:-translate-y-px"
-            >
-              Start free <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            {isSignedIn ? (
+              <Link
+                href="/dashboard"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-[12px] font-bold text-primary-contrast shadow-[0_10px_30px_-12px_var(--primary)] transition-transform hover:-translate-y-px"
+              >
+                Dashboard <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="inline-flex h-9 items-center rounded-full px-3.5 text-[12px] font-bold text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                >
+                  Log in
+                </Link>
+                <Link
+                  href="/signup"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-[12px] font-bold text-primary-contrast shadow-[0_10px_30px_-12px_var(--primary)] transition-transform hover:-translate-y-px"
+                >
+                  Start free <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
