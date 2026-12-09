@@ -10,8 +10,12 @@ export async function authorizeDesktop(formData: FormData) {
   const { user } = await requireWorkspace();
 
   const challenge = String(formData.get("challenge") ?? "");
-  const device = String(formData.get("device") ?? "Mac").slice(0, 80);
+  const device = String(formData.get("device") ?? "Device").slice(0, 80);
   const state = String(formData.get("state") ?? "");
+  const requestedRedirect = String(formData.get("redirect") ?? "").trim();
+  const redirectTo = /^http:\/\/(127\.0\.0\.1|localhost):\d+\/callback/.test(requestedRedirect)
+    ? requestedRedirect
+    : "kairos://auth/callback";
 
   if (!/^[A-Za-z0-9_-]{32,128}$/.test(challenge)) {
     redirect("/desktop/connect?error=challenge");
@@ -29,8 +33,10 @@ export async function authorizeDesktop(formData: FormData) {
     },
   });
 
-  const params = new URLSearchParams({ code, state });
-  redirect(`kairos://auth/callback?${params.toString()}`);
+  const target = new URL(redirectTo);
+  target.searchParams.set("code", code);
+  target.searchParams.set("state", state);
+  redirect(target.toString());
 }
 
 export async function revokeDesktopDevice(formData: FormData): Promise<void> {
