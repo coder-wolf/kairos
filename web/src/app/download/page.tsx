@@ -2,19 +2,22 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowRight,
   CalendarRange,
   Check,
   Download,
   Laptop,
   Lock,
   Menu,
+  Monitor,
   ShieldCheck,
   Sparkles,
   Timer,
   WifiOff,
 } from "lucide-react";
 import { MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
+import { SiteNavbar } from "@/components/layout/site-navbar";
+import { getSession } from "@/lib/session";
+import { db } from "@/lib/db";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://kairos-app.live";
 
@@ -42,7 +45,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Download Kairos for desktop",
-    description: "A native menu bar timer, Pomodoro, and editable multi-day calendar for macOS.",
+    description: "Native desktop apps for macOS and Windows: menu bar timer, Pomodoro, and an editable multi-day calendar.",
     images: ["/brand/mac-timer.png"],
   },
 };
@@ -119,7 +122,12 @@ const softwareJsonLd = {
   },
 };
 
-export default function DownloadPage() {
+export default async function DownloadPage() {
+  const session = await getSession();
+  const signedIn = session
+    ? Boolean(await db.user.findUnique({ where: { id: session.userId }, select: { id: true } }))
+    : false;
+
   return (
     <div className="min-h-dvh bg-bg text-text">
       <script
@@ -134,39 +142,111 @@ export default function DownloadPage() {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-50 border-b border-border/60 bg-bg/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 md:px-8">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="Kairos home">
-            <Image src="/brand/kairos-mark.png" alt="" width={32} height={32} className="h-8 w-8 rounded-[9px]" />
-            <span className="text-[17px] font-extrabold tracking-[-0.03em]">kairos</span>
-          </Link>
-
-          <nav aria-label="Main navigation" className="hidden items-center gap-7 text-[12px] font-semibold text-muted md:flex">
-            <Link href="/#features" className="transition-colors hover:text-text">Features</Link>
-            <Link href="/#pricing" className="transition-colors hover:text-text">Pricing</Link>
-            <Link href="/download" className="text-text">Desktop app</Link>
-            <a href="#windows" className="transition-colors hover:text-text">Windows preview</a>
-            <Link href="/#faq" className="transition-colors hover:text-text">FAQ</Link>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <Link
-              href="/login"
-              className="inline-flex h-9 items-center rounded-full px-3.5 text-[12px] font-bold text-muted transition-colors hover:bg-surface-2 hover:text-text"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/signup"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-[12px] font-bold text-primary-contrast shadow-[0_10px_30px_-12px_var(--primary)] transition-transform hover:-translate-y-px"
-            >
-              Start free <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
-      </header>
+      <SiteNavbar signedIn={signedIn} active="download" />
 
       <main id="main">
+        <section id="downloads" className="scroll-mt-24 border-b border-border/60 bg-bg" aria-labelledby="downloads-heading">
+          <div className="mx-auto w-full max-w-6xl px-5 py-12 md:px-8 md:py-16">
+            <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
+              <div>
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-primary">Downloads</p>
+                <h2 id="downloads-heading" className="mt-2 text-[30px] font-extrabold tracking-[-0.04em] md:text-[40px]">
+                  Get Kairos on your desktop.
+                </h2>
+                <p className="mt-2 max-w-xl text-[13px] leading-6 text-muted">
+                  One account, one workspace, two native apps. Pick your platform below.
+                </p>
+              </div>
+              <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted">
+                <Download className="h-3 w-3 text-primary" /> Free · account required
+              </span>
+            </div>
+
+            <div className="mt-8 grid gap-4 lg:grid-cols-2">
+              <article className="flex flex-col rounded-3xl border border-border bg-surface p-5 md:p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary-soft text-primary">
+                      <Laptop className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <h3 className="text-[15px] font-bold">Kairos for macOS</h3>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-2">
+                        v{MAC_DOWNLOAD.version} · Universal
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-success-soft px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-success">
+                    Stable
+                  </span>
+                </div>
+                <p className="mt-4 text-[12.5px] leading-6 text-muted">
+                  Native SwiftUI menu bar timer, Pomodoro, and an editable 3 / 5 / 7-day calendar.
+                </p>
+                <dl className="mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-border bg-bg/40 p-3 text-[10.5px]">
+                  <div><dt className="text-muted-2">Requires</dt><dd className="mt-0.5 font-semibold">macOS 14+</dd></div>
+                  <div><dt className="text-muted-2">Build</dt><dd className="mt-0.5 font-semibold">Universal</dd></div>
+                  <div><dt className="text-muted-2">Size</dt><dd className="mt-0.5 font-semibold">{MAC_DOWNLOAD.size}</dd></div>
+                </dl>
+                <div className="mt-auto flex flex-col gap-2 pt-5 sm:flex-row sm:items-center">
+                  <a
+                    href={MAC_DOWNLOAD.url}
+                    download
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[12.5px] font-bold text-primary-contrast shadow-[0_14px_34px_-16px_var(--primary)] transition-transform hover:-translate-y-px"
+                  >
+                    <Download className="h-4 w-4" /> Download for macOS
+                  </a>
+                  <a href="#install" className="inline-flex h-11 items-center justify-center rounded-full px-3 text-[11px] font-semibold text-muted transition-colors hover:text-text">
+                    Installation notes
+                  </a>
+                </div>
+              </article>
+
+              <article className="flex flex-col rounded-3xl border border-warning/25 bg-surface p-5 md:p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-warning-soft text-warning">
+                      <Monitor className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <h3 className="text-[15px] font-bold">Kairos for Windows</h3>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-2">
+                        v{WINDOWS_DOWNLOAD.version} · x64
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-warning-soft px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-warning">
+                    Preview
+                  </span>
+                </div>
+                <p className="mt-4 text-[12.5px] leading-6 text-muted">
+                  Native Avalonia app with the tray timer, editable calendar, shortcuts, and the same workspaces.
+                </p>
+                <dl className="mt-4 grid grid-cols-3 gap-2 rounded-2xl border border-border bg-bg/40 p-3 text-[10.5px]">
+                  <div><dt className="text-muted-2">Requires</dt><dd className="mt-0.5 font-semibold">Windows 11</dd></div>
+                  <div><dt className="text-muted-2">Package</dt><dd className="mt-0.5 font-semibold">Portable ZIP</dd></div>
+                  <div><dt className="text-muted-2">Size</dt><dd className="mt-0.5 font-semibold">{WINDOWS_DOWNLOAD.size}</dd></div>
+                </dl>
+                <div className="mt-auto flex flex-col gap-2 pt-5 sm:flex-row sm:items-center">
+                  <a
+                    href={WINDOWS_DOWNLOAD.url}
+                    download
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[12.5px] font-bold text-primary-contrast shadow-[0_14px_34px_-16px_var(--primary)] transition-transform hover:-translate-y-px"
+                  >
+                    <Download className="h-4 w-4" /> Download Windows preview
+                  </a>
+                  <a href="#windows" className="inline-flex h-11 items-center justify-center rounded-full px-3 text-[11px] font-semibold text-muted transition-colors hover:text-text">
+                    Preview details
+                  </a>
+                </div>
+                <p className="mt-3 text-[10px] leading-5 text-muted-2">
+                  Unsigned preview. SmartScreen may ask you to choose “More info” → “Run anyway.”
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
         <section id="mac" className="relative scroll-mt-24 overflow-hidden" aria-labelledby="download-heading">
           <div
             aria-hidden
@@ -319,7 +399,7 @@ export default function DownloadPage() {
           </div>
         </section>
 
-        <section className="border-t border-border/60 bg-surface/30 py-20 md:py-24" aria-labelledby="install-heading">
+        <section id="install" className="scroll-mt-24 border-t border-border/60 bg-surface/30 py-20 md:py-24" aria-labelledby="install-heading">
           <div className="mx-auto w-full max-w-6xl px-5 md:px-8">
             <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr]">
               <div>

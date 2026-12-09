@@ -9,6 +9,7 @@ import timerShot from "../../docs/screenshots/timer.png";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { MAC_DOWNLOAD } from "@/lib/download";
+import { SiteNavbar } from "@/components/layout/site-navbar";
 import {
   ArrowRight,
   BarChart3,
@@ -301,48 +302,7 @@ export default async function HomePage() {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-50 border-b border-border/60 bg-bg/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-5 md:px-8">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="Kairos home">
-            <Image src="/brand/kairos-mark.png" alt="" width={32} height={32} className="h-8 w-8 rounded-[9px]" />
-            <span className="text-[17px] font-extrabold tracking-[-0.03em]">kairos</span>
-          </Link>
-
-          <nav aria-label="Main navigation" className="hidden items-center gap-7 text-[12px] font-semibold text-muted md:flex">
-            <a href="#features" className="transition-colors hover:text-text">Features</a>
-            <a href="#how-it-works" className="transition-colors hover:text-text">How it works</a>
-            <a href="#pricing" className="transition-colors hover:text-text">Pricing</a>
-            <Link href="/download" className="transition-colors hover:text-text">Desktop app</Link>
-            <a href="#faq" className="transition-colors hover:text-text">FAQ</a>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            {isSignedIn ? (
-              <Link
-                href="/dashboard"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-[12px] font-bold text-primary-contrast shadow-[0_10px_30px_-12px_var(--primary)] transition-transform hover:-translate-y-px"
-              >
-                Dashboard <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="inline-flex h-9 items-center rounded-full px-3.5 text-[12px] font-bold text-muted transition-colors hover:bg-surface-2 hover:text-text"
-                >
-                  Log in
-                </Link>
-                <Link
-                  href="/signup"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-[12px] font-bold text-primary-contrast shadow-[0_10px_30px_-12px_var(--primary)] transition-transform hover:-translate-y-px"
-                >
-                  Start free <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+      <SiteNavbar signedIn={isSignedIn} />
 
       <main id="main">
         <section className="relative overflow-hidden" aria-labelledby="hero-heading">
