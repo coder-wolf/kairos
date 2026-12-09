@@ -24,8 +24,10 @@ model User {
   workspace    Workspace?
   timeSessions TimeSession[]
   timer        TimerState?
-  billing      BillingAccount?
-  authTokens   AuthToken[]
+  billing        BillingAccount?
+  authTokens     AuthToken[]
+  desktopTokens  DesktopToken[]
+  desktopHandoffs DesktopHandoff[]
 }
 
 enum AuthTokenType {
@@ -172,6 +174,36 @@ model GoalItem {
 
   @@id([goalId, itemId])
   @@index([itemId])
+}
+
+model DesktopToken {
+  id         String    @id @default(cuid())
+  userId     String
+  name       String
+  tokenHash  String    @unique
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model DesktopHandoff {
+  id         String    @id @default(cuid())
+  userId     String
+  codeHash   String    @unique
+  challenge  String
+  deviceName String
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 enum SessionSource {

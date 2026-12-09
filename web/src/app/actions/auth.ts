@@ -94,7 +94,9 @@ export async function login(_state: AuthState, formData: FormData): Promise<Auth
 
   await createSession(user.id, user.sessionVersion);
   await setThemeCookie(user.theme);
-  redirect("/dashboard");
+  const rawNext = formData.get("next");
+  const next = typeof rawNext === "string" && rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/dashboard";
+  redirect(next);
 }
 
 export async function signup(_state: AuthState, formData: FormData): Promise<AuthState> {
