@@ -8,6 +8,7 @@ import { SettingsTimezoneSync } from "@/components/settings/settings-timezone-sy
 import { Button } from "@/components/ui/button";
 import { getAppContext, getCurrentUser } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { MAC_DOWNLOAD } from "@/lib/download";
 import { initials } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -231,6 +232,30 @@ export default async function SettingsPage() {
               className="mt-4 flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border bg-surface text-[12px] font-semibold transition-colors hover:bg-surface-2"
             >
               {user.isPro ? "Manage billing" : "Upgrade to Pro"}
+            </Link>
+          </section>
+
+          <section className="card p-5">
+            <div className="flex items-center gap-2">
+              <Laptop className="h-4 w-4 text-primary" />
+              <h2 className="text-sm font-bold tracking-tight">Kairos for Mac</h2>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-5 text-muted">
+              A native menu bar timer, Pomodoro, and an editable 3 / 5 / 7-day calendar. Small, quiet, and built for
+              the days when a browser tab is one step too many.
+            </p>
+            <a
+              href={MAC_DOWNLOAD.url}
+              download
+              className="mt-4 flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border bg-surface text-[12px] font-semibold transition-colors hover:bg-surface-2"
+            >
+              <Download className="h-3.5 w-3.5" /> Download for macOS
+            </a>
+            <p className="mt-3 text-[10px] text-muted-2">
+              v{MAC_DOWNLOAD.version} · {MAC_DOWNLOAD.size} · macOS 14+ · Universal
+            </p>
+            <Link href="/download" className="mt-2 inline-flex text-[10px] font-semibold text-primary hover:underline">
+              What&apos;s included
             </Link>
           </section>
 
