@@ -187,7 +187,7 @@ export default async function DownloadPage() {
                       "Menu bar timer with live elapsed clock and global shortcuts",
                       "Adaptive 3 / 5 / 7-day calendar with drag-to-create and resize",
                       "Built-in Pomodoro focus & break rings synced to your logs",
-                      "macOS Keychain token storage and offline session cache",
+                      "Private on-device token storage and offline session cache",
                     ].map((item) => (
                       <li key={item} className="flex items-start gap-2.5">
                         <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
