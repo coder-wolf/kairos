@@ -1,9 +1,13 @@
 import "server-only";
 
+import { ItemType } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getPlanForUser } from "@/lib/billing";
-import { finalizeTimer, getTimer, snapshot } from "@/lib/timer-service";
+import { getSubtreeIds } from "@/lib/items";
+import { FREE_ITEM_LIMIT } from "@/lib/plan";
+import { finalizeTimer, getTimer, snapshot, stopTimerForUser } from "@/lib/timer-service";
 import { ensureUnassignedItem } from "@/lib/system-items";
+import { ITEM_PALETTE, randomItemEmoji } from "@/lib/utils";
 
 export type DesktopError = { error: string; status: number };
 
@@ -58,6 +62,189 @@ export async function desktopItems(workspaceId: string) {
     },
   });
   return { items };
+}
+
+const ITEM_SELECT = {
+  id: true,
+  name: true,
+  parentId: true,
+  type: true,
+  icon: true,
+  color: true,
+  isSystem: true,
+  archivedAt: true,
+  sortOrder: true,
+} as const;
+
+type ItemWriteInput = {
+  name?: string;
+  parentId?: string | null;
+  color?: string | null;
+  icon?: string | null;
+  description?: string | null;
+  type?: string | null;
+};
+
+function validColor(value?: string | null) {
+  return value && /^#[0-9a-fA-F]{6}$/.test(value) ? value : null;
+}
+
+export async function desktopCreateItem(
+  userId: string,
+  workspaceId: string,
+  input: ItemWriteInput,
+) {
+  const name = (input.name ?? "").trim();
+  if (!name) return fail("Give this project a name.");
+  if (name.length > 80) return fail("Keep names under 80 characters.");
+
+  const plan = await getPlanForUser(userId);
+  if (!plan.isPro) {
+    const count = await db.item.count({
+      where: { workspaceId, archivedAt: null, isSystem: false },
+    });
+    if (count >= FREE_ITEM_LIMIT) {
+      return fail(
+        `The free plan includes ${FREE_ITEM_LIMIT} active projects. Archive one or upgrade to Pro.`,
+      );
+    }
+  }
+
+  const parentId = input.parentId ?? null;
+  if (parentId) {
+    const parent = await db.item.findFirst({
+      where: { id: parentId, workspaceId, archivedAt: null },
+    });
+    if (!parent) return fail("That parent project no longer exists.");
+  }
+
+  const siblings = await db.item.count({ where: { workspaceId, parentId } });
+  const type =
+    input.type && Object.values(ItemType).includes(input.type as ItemType)
+      ? (input.type as ItemType)
+      : null;
+
+  const item = await db.item.create({
+    data: {
+      workspaceId,
+      parentId,
+      name,
+      type,
+      description: input.description?.trim().slice(0, 1000) || null,
+      color: validColor(input.color) ?? ITEM_PALETTE[siblings % ITEM_PALETTE.length],
+      icon: input.icon?.trim().slice(0, 4) || randomItemEmoji(),
+      sortOrder: siblings,
+    },
+    select: ITEM_SELECT,
+  });
+  return { item };
+}
+
+export async function desktopUpdateItem(
+  workspaceId: string,
+  id: string,
+  input: ItemWriteInput,
+) {
+  const existing = await db.item.findFirst({ where: { id, workspaceId } });
+  if (!existing) return fail("Project not found.", 404);
+  if (existing.isSystem) return fail("The system project can't be edited.");
+
+  const name = (input.name ?? existing.name).trim();
+  if (!name) return fail("Give this project a name.");
+  if (name.length > 80) return fail("Keep names under 80 characters.");
+
+  let parentId = existing.parentId;
+  let sortOrder = existing.sortOrder;
+  if (input.parentId !== undefined && (input.parentId ?? null) !== existing.parentId) {
+    const nextParent = input.parentId ?? null;
+    if (nextParent === id) return fail("A project can't be its own parent.");
+    if (nextParent) {
+      const items = await db.item.findMany({ where: { workspaceId } });
+      const parent = items.find((item) => item.id === nextParent);
+      if (!parent || parent.archivedAt || parent.isSystem) {
+        return fail("That parent project no longer exists.");
+      }
+      const subtree = getSubtreeIds(items, id);
+      if (subtree.has(nextParent)) {
+        return fail("You can't move a project inside its own children.");
+      }
+    }
+    parentId = nextParent;
+    sortOrder = await db.item.count({ where: { workspaceId, parentId } });
+  }
+
+  const type =
+    input.type === undefined
+      ? existing.type
+      : input.type && Object.values(ItemType).includes(input.type as ItemType)
+        ? (input.type as ItemType)
+        : null;
+
+  const item = await db.item.update({
+    where: { id },
+    data: {
+      name,
+      parentId,
+      sortOrder,
+      type,
+      description:
+        input.description === undefined
+          ? existing.description
+          : input.description?.trim().slice(0, 1000) || null,
+      color: validColor(input.color) ?? existing.color,
+      icon:
+        input.icon === undefined
+          ? existing.icon
+          : input.icon?.trim().slice(0, 4) || null,
+    },
+    select: ITEM_SELECT,
+  });
+  return { item };
+}
+
+export async function desktopArchiveItem(userId: string, workspaceId: string, id: string) {
+  const item = await db.item.findFirst({ where: { id, workspaceId } });
+  if (!item) return fail("Project not found.", 404);
+  if (item.isSystem) return fail("The system project can't be archived.");
+
+  const items = await db.item.findMany({ where: { workspaceId } });
+  const subtree = getSubtreeIds(items, id);
+  const timer = await db.timerState.findUnique({ where: { userId } });
+  if (timer && subtree.has(timer.itemId)) {
+    await stopTimerForUser(userId);
+  }
+
+  const updated = await db.item.update({
+    where: { id },
+    data: { archivedAt: new Date() },
+    select: ITEM_SELECT,
+  });
+  return { item: updated };
+}
+
+export async function desktopRestoreItem(userId: string, workspaceId: string, id: string) {
+  const item = await db.item.findFirst({ where: { id, workspaceId } });
+  if (!item) return fail("Project not found.", 404);
+  if (!item.archivedAt) return { item };
+
+  const plan = await getPlanForUser(userId);
+  if (!plan.isPro) {
+    const count = await db.item.count({
+      where: { workspaceId, archivedAt: null, isSystem: false },
+    });
+    if (count >= FREE_ITEM_LIMIT) {
+      return fail(
+        `The free plan includes ${FREE_ITEM_LIMIT} active projects. Archive another project or upgrade to Pro.`,
+      );
+    }
+  }
+
+  const restored = await db.item.update({
+    where: { id },
+    data: { archivedAt: null },
+    select: ITEM_SELECT,
+  });
+  return { item: restored };
 }
 
 export async function desktopTimer(userId: string) {

@@ -8,17 +8,21 @@ import {
   sha256Hex,
 } from "@/lib/desktop/auth";
 import {
+  desktopArchiveItem,
+  desktopCreateItem,
   desktopCreateSession,
   desktopDeleteSession,
   desktopItems,
   desktopMe,
   desktopPauseTimer,
+  desktopRestoreItem,
   desktopResumeTimer,
   desktopSavePomodoro,
   desktopSessions,
   desktopStartTimer,
   desktopStopTimer,
   desktopTimer,
+  desktopUpdateItem,
   desktopUpdateSession,
   desktopUpdateTimer,
 } from "@/lib/desktop/service";
@@ -89,6 +93,39 @@ export async function POST(request: Request, ctx: Ctx) {
   const auth = await requireDevice(request);
   if (!auth) return jsonError("Unauthorized.", 401);
   const { record, user, workspace } = auth;
+
+  if (path === "items") {
+    const body = (await request.json().catch(() => ({}))) as {
+      name?: string;
+      parentId?: string | null;
+      color?: string | null;
+      icon?: string | null;
+      description?: string | null;
+      type?: string | null;
+    };
+    const result = await desktopCreateItem(user.id, workspace.id, body);
+    if (isError(result)) return jsonError(result.error, result.status ?? 400);
+    revalidateApp();
+    return NextResponse.json(result);
+  }
+
+  if (path.startsWith("items/") && path.endsWith("/archive")) {
+    const id = path.slice("items/".length, -"/archive".length);
+    if (!id) return jsonError("Missing project.", 404);
+    const result = await desktopArchiveItem(user.id, workspace.id, id);
+    if (isError(result)) return jsonError(result.error, result.status ?? 400);
+    revalidateApp();
+    return NextResponse.json(result);
+  }
+
+  if (path.startsWith("items/") && path.endsWith("/restore")) {
+    const id = path.slice("items/".length, -"/restore".length);
+    if (!id) return jsonError("Missing project.", 404);
+    const result = await desktopRestoreItem(user.id, workspace.id, id);
+    if (isError(result)) return jsonError(result.error, result.status ?? 400);
+    revalidateApp();
+    return NextResponse.json(result);
+  }
 
   if (path === "timer/start") {
     const body = (await request.json().catch(() => ({}))) as {
@@ -162,6 +199,23 @@ export async function PATCH(request: Request, ctx: Ctx) {
   const path = pathOf((await ctx.params).path);
   const auth = await requireDevice(request);
   if (!auth) return jsonError("Unauthorized.", 401);
+
+  if (path.startsWith("items/")) {
+    const id = path.slice("items/".length);
+    if (!id) return jsonError("Missing project.", 404);
+    const body = (await request.json().catch(() => ({}))) as {
+      name?: string;
+      parentId?: string | null;
+      color?: string | null;
+      icon?: string | null;
+      description?: string | null;
+      type?: string | null;
+    };
+    const result = await desktopUpdateItem(auth.workspace.id, id, body);
+    if (isError(result)) return jsonError(result.error, result.status ?? 400);
+    revalidateApp();
+    return NextResponse.json(result);
+  }
 
   if (path === "timer") {
     const body = (await request.json().catch(() => ({}))) as {
