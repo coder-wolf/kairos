@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Laptop } from "lucide-react";
+import { Laptop, Smartphone } from "lucide-react";
 import { authorizeDesktop } from "@/app/actions/desktop";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
@@ -22,10 +22,14 @@ export default async function DesktopConnectPage({
     ? requestedRedirect
     : "kairos://auth/callback";
   const isWindows = params.platform === "windows";
+  const isMobile = params.platform === "mobile";
+  const platform = isWindows ? "windows" : isMobile ? "mobile" : "mac";
+  const heading = isWindows ? "Connect this PC" : isMobile ? "Connect this phone" : "Connect this Mac";
+  const PlatformIcon = isMobile ? Smartphone : Laptop;
 
   const session = await getSession();
   if (!session) {
-    const next = `/desktop/connect?${new URLSearchParams({ challenge, device, state, redirect: redirectTo, platform: isWindows ? "windows" : "mac" }).toString()}`;
+    const next = `/desktop/connect?${new URLSearchParams({ challenge, device, state, redirect: redirectTo, platform }).toString()}`;
     redirect(`/login?next=${encodeURIComponent(next)}`);
   }
 
@@ -43,10 +47,10 @@ export default async function DesktopConnectPage({
         <div className="border-b border-border px-6 py-5">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-soft text-primary">
-              <Laptop className="h-5 w-5" />
+              <PlatformIcon className="h-5 w-5" />
             </span>
             <div>
-              <h1 className="text-[18px] font-extrabold tracking-[-0.02em]">{isWindows ? "Connect this PC" : "Connect this Mac"}</h1>
+              <h1 className="text-[18px] font-extrabold tracking-[-0.02em]">{heading}</h1>
               <p className="text-[11px] text-muted">A native Kairos app is requesting access.</p>
             </div>
           </div>
@@ -85,7 +89,7 @@ export default async function DesktopConnectPage({
             <input type="hidden" name="state" value={state} />
             <input type="hidden" name="redirect" value={redirectTo} />
             <Button type="submit" className="w-full" disabled={!valid}>
-              {isWindows ? "Connect this PC" : "Connect this Mac"}
+              {heading}
             </Button>
             <a
               href="/dashboard"
