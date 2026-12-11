@@ -64,7 +64,7 @@ export async function GET(request: Request, ctx: Ctx) {
     return NextResponse.json(result);
   }
 
-  if (path === "preferences") {
+  if (path === "preferences" && request.method === "PATCH") {
     const body = (await request.json().catch(() => ({}))) as {
       timerReminderEnabled?: boolean;
       timerReminderMinutes?: number;
