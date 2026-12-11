@@ -26,3 +26,18 @@ export const WINDOWS_DOWNLOAD = {
   architecture: "x64 · ARM64 via emulation",
   page: "/download#windows",
 } as const;
+
+
+export const ANDROID_DOWNLOAD = {
+  product: "Kairos for Android",
+  version: "1.1.6",
+  build: "8",
+  fileName: "Kairos-1.1.6.apk",
+  url: "/downloads/Kairos-1.1.6.apk",
+  size: "13.8 MB",
+  bytes: 13812966,
+  sha256: "6c88adb5046190f57391209b9ed8de7f3ccdeee1972004d90be76f29119f20d3",
+  minOS: "Android 8.0 Oreo or later",
+  architecture: "Universal APK",
+  page: "/download#android",
+} as const;

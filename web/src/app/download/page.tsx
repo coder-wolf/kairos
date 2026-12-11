@@ -9,11 +9,12 @@ import {
   Lock,
   Monitor,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Terminal,
   WifiOff,
 } from "lucide-react";
-import { MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
+import { ANDROID_DOWNLOAD, MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
 import { SiteNavbar } from "@/components/layout/site-navbar";
 import { getSession } from "@/lib/session";
 import { db } from "@/lib/db";
@@ -21,17 +22,17 @@ import { db } from "@/lib/db";
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://kairos-app.live";
 
 export const metadata: Metadata = {
-  title: "Download Kairos for macOS & Windows",
+  title: "Download Kairos for macOS, Windows & Android",
   description:
-    "Download the native Kairos desktop apps for macOS and Windows. Menu bar and system tray timers, Pomodoro, and an editable multi-day calendar.",
+    "Download the native Kairos apps for macOS, Windows, and Android. Menu bar and tray timers, Pomodoro, an editable multi-day calendar, stats, and projects.",
   alternates: { canonical: "/download" },
   openGraph: {
     type: "website",
     url: "/download",
     siteName: "Kairos",
-    title: "Download Kairos for macOS & Windows",
+    title: "Download Kairos for macOS, Windows & Android",
     description:
-      "Native desktop apps for macOS and Windows: tray timer, Pomodoro, and an editable multi-day calendar.",
+      "Native apps for macOS, Windows, and Android: timer, Pomodoro, editable calendar, stats, and projects.",
     images: [
       {
         url: "/brand/mac-timer.png",
@@ -43,9 +44,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Download Kairos for macOS & Windows",
+    title: "Download Kairos for macOS, Windows & Android",
     description:
-      "Native desktop apps for macOS and Windows: tray timer, Pomodoro, and an editable multi-day calendar.",
+      "Native apps for macOS, Windows, and Android: timer, Pomodoro, editable calendar, stats, and projects.",
     images: ["/brand/mac-timer.png"],
   },
 };
@@ -74,6 +75,18 @@ const softwareJsonLd = [
     fileSize: `${WINDOWS_DOWNLOAD.bytes} B`,
     downloadUrl: `${appUrl}${WINDOWS_DOWNLOAD.url}`,
     url: `${appUrl}/download#windows`,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Kairos for Android",
+    applicationCategory: "ProductivityApplication",
+    operatingSystem: "Android 8.0 or later",
+    softwareVersion: ANDROID_DOWNLOAD.version,
+    fileSize: `${ANDROID_DOWNLOAD.bytes} B`,
+    downloadUrl: `${appUrl}${ANDROID_DOWNLOAD.url}`,
+    url: `${appUrl}/download#android`,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   },
 ];
@@ -116,7 +129,7 @@ export default async function DownloadPage() {
             <div className="mx-auto max-w-2xl text-center">
               <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
                 <Sparkles className="h-3 w-3 text-primary" />
-                Desktop apps · Free with your Kairos account
+                Desktop &amp; Android apps · Free with your Kairos account
               </p>
               <h1
                 id="download-heading"
@@ -125,8 +138,9 @@ export default async function DownloadPage() {
                 Download Kairos
               </h1>
               <p className="mt-3 text-[14px] leading-7 text-muted md:text-[15.5px]">
-                Native companions for macOS and Windows. Start timers from the menu bar or system tray, run
-                Pomodoro sessions, and edit your week without keeping a browser tab open.
+                Native companions for macOS and Windows, plus the Android app. Start timers from the menu bar
+                or system tray, run Pomodoro sessions, edit your week, and review stats and projects without
+                keeping a browser tab open.
               </p>
             </div>
 
@@ -337,6 +351,113 @@ hdiutil detach /Volumes/Kairos`}</pre>
                       </div>
                     </div>
                   </details>
+                </div>
+              </article>
+
+              {/* Android Card */}
+              <article
+                id="android"
+                className="scroll-mt-24 rounded-3xl border border-border bg-surface p-6 shadow-[0_24px_60px_-32px_rgba(0,0,0,0.45)] lg:col-span-2 md:p-8"
+              >
+                <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr] lg:items-start">
+                  <div>
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-center gap-3.5">
+                        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary-soft text-primary">
+                          <Smartphone className="h-6 w-6" />
+                        </span>
+                        <div>
+                          <h2 className="text-[18px] font-extrabold tracking-[-0.02em]">Android</h2>
+                          <p className="text-[11px] font-medium text-muted-2">
+                            {ANDROID_DOWNLOAD.minOS} · Direct APK
+                          </p>
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-warning-soft px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-warning">
+                        v{ANDROID_DOWNLOAD.version} · Preview
+                      </span>
+                    </div>
+
+                    <a
+                      href={ANDROID_DOWNLOAD.url}
+                      download
+                      className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-[13.5px] font-bold text-primary-contrast shadow-[0_16px_40px_-16px_var(--primary)] transition-transform hover:-translate-y-0.5"
+                    >
+                      <Download className="h-4 w-4" />
+                      Download for Android
+                      <span className="ml-1 rounded-md bg-black/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold">
+                        .apk · {ANDROID_DOWNLOAD.size}
+                      </span>
+                    </a>
+
+                    <ul className="mt-5 space-y-2 text-[12px] text-muted">
+                      {[
+                        "No-scroll stopwatch and Pomodoro with a full-screen focus mode",
+                        "Weekly stats, project analytics, goals, and time entries",
+                        "Editable 3-day phone calendar and habit tracking",
+                        "Project management, browser sign-in, and offline timer fallback",
+                      ].map((item) => (
+                        <li key={item} className="flex items-start gap-2.5">
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="space-y-2.5 lg:border-l lg:border-border/70 lg:pl-6">
+                    <dl className="grid grid-cols-3 gap-2 rounded-2xl border border-border bg-bg/50 p-3 text-[11px]">
+                      <div>
+                        <dt className="text-[10px] text-muted-2">Version</dt>
+                        <dd className="mt-0.5 font-semibold">{ANDROID_DOWNLOAD.version}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] text-muted-2">Requires</dt>
+                        <dd className="mt-0.5 font-semibold">Android 8+</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10px] text-muted-2">Package</dt>
+                        <dd className="mt-0.5 font-semibold">APK</dd>
+                      </div>
+                    </dl>
+
+                    <div className="rounded-2xl border border-warning/25 bg-warning-soft p-3.5">
+                      <div className="flex items-center gap-2 text-[11px] font-bold text-warning">
+                        <Lock className="h-3.5 w-3.5 shrink-0" />
+                        First install note
+                      </div>
+                      <p className="mt-1 text-[11px] leading-5 text-muted">
+                        Allow your browser to install unknown apps, then open the APK. If an older Kairos
+                        build is already installed with a different signing key, uninstall it first.
+                      </p>
+                    </div>
+
+                    <details className="group rounded-2xl border border-border bg-bg/40 px-3.5 py-2.5">
+                      <summary className="flex cursor-pointer list-none items-center justify-between text-[11px] font-semibold text-muted hover:text-text">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Terminal className="h-3.5 w-3.5 text-primary" />
+                          SHA-256 checksum &amp; verify
+                        </span>
+                        <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+                      </summary>
+                      <div className="mt-3 space-y-2 border-t border-border/60 pt-2.5 text-[10px] text-muted">
+                        <div>
+                          <p className="font-bold uppercase tracking-wider text-muted-2">SHA-256</p>
+                          <code className="mt-1 block break-all rounded-lg bg-bg/80 p-2 font-mono text-[9.5px]">
+                            {ANDROID_DOWNLOAD.sha256}
+                          </code>
+                        </div>
+                        <div>
+                          <p className="font-bold uppercase tracking-wider text-muted-2">Verify</p>
+                          <pre className="mt-1 overflow-x-auto rounded-lg bg-bg/80 p-2 font-mono text-[9.5px] leading-5">{`shasum -a 256 ~/Downloads/${ANDROID_DOWNLOAD.fileName}`}</pre>
+                        </div>
+                      </div>
+                    </details>
+
+                    <p className="text-[10px] leading-4 text-muted-2">
+                      {ANDROID_DOWNLOAD.architecture} · Free with your Kairos account.
+                    </p>
+                  </div>
                 </div>
               </article>
             </div>
