@@ -121,7 +121,7 @@ function goalToMobile(
     const percent = expected > 0 ? (seconds / expected) * 100 : 0;
     return {
       date: day.date,
-      seconds,
+      seconds: Math.round(seconds),
       targetSeconds: Math.round(expected),
       percent,
       scheduled,
@@ -137,8 +137,8 @@ function goalToMobile(
     return {
       startKey: period.startKey,
       label: period.label,
-      actualSeconds: actual,
-      targetSeconds: target,
+      actualSeconds: Math.round(actual),
+      targetSeconds: Math.round(target),
       percent,
       complete: percent >= 100,
     };
@@ -166,10 +166,10 @@ function goalToMobile(
     endDate: goal.endDate?.toISOString() ?? null,
     isHabit: goal.periodType === "DAILY" || goal.periodType === "WEEKLY",
     progress: {
-      actualSeconds: progress.actualSeconds,
-      targetSeconds: progress.targetSeconds,
+      actualSeconds: Math.round(progress.actualSeconds),
+      targetSeconds: Math.round(progress.targetSeconds),
       percent: progress.percent,
-      remainingSeconds: progress.remainingSeconds,
+      remainingSeconds: Math.round(progress.remainingSeconds),
       status: progress.status,
       periodLabel: progress.periodLabel,
       pace: progress.pace,
