@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { flattenItemOptions } from "@/lib/item-options";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { ItemOption, TimerSnapshot } from "@/lib/types";
-import { cn, formatClock } from "@/lib/utils";
+import { cn, formatClock, formatDuration } from "@/lib/utils";
 
 type TimerContextValue = {
   timer: TimerSnapshot | null;
@@ -48,10 +48,12 @@ export function useTimer() {
 export function TimerProvider({
   initialTimer,
   items,
+  reminder,
   children,
 }: {
   initialTimer: TimerSnapshot | null;
   items: ItemOption[];
+  reminder: { enabled: boolean; minutes: number; repeatMinutes: number };
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -62,6 +64,13 @@ export function TimerProvider({
   const [changeOpen, setChangeOpen] = React.useState(false);
   const [changeQuery, setChangeQuery] = React.useState("");
   const [windowOpen, setWindowOpen] = React.useState(false);
+  const reminderState = React.useRef<{ timerId: string | null; nextAt: number }>({
+    timerId: null,
+    nextAt: 0,
+  });
+  const reminderSettingsRef = React.useRef(
+    `${reminder.enabled}:${reminder.minutes}:${reminder.repeatMinutes}`,
+  );
   const openWindow = React.useCallback(() => setWindowOpen(true), []);
   const closeWindow = React.useCallback(() => setWindowOpen(false), []);
 
@@ -165,6 +174,78 @@ export function TimerProvider({
       router.refresh();
     });
   }, [router]);
+
+  const playReminderChime = React.useCallback(() => {
+    try {
+      const AudioCtor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtor) return;
+      const context = new AudioCtor();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.08, context.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.35);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + 0.36);
+      oscillator.onended = () => void context.close();
+    } catch {
+      // Audio is optional; the notification still appears.
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!timer) {
+      reminderState.current = { timerId: null, nextAt: 0 };
+      return;
+    }
+    if (!reminder.enabled) {
+      reminderState.current = { timerId: null, nextAt: 0 };
+      return;
+    }
+    if (timer.status !== "RUNNING") return;
+    const threshold = reminder.minutes * 60;
+    const repeat = reminder.repeatMinutes * 60;
+    const settingsKey = `${reminder.enabled}:${reminder.minutes}:${reminder.repeatMinutes}`;
+    if (reminderSettingsRef.current !== settingsKey) {
+      reminderSettingsRef.current = settingsKey;
+      reminderState.current = { timerId: timer.id, nextAt: threshold };
+    }
+    const state = reminderState.current;
+    if (state.timerId !== timer.id) {
+      reminderState.current = { timerId: timer.id, nextAt: threshold };
+    }
+    const nextAt = reminderState.current.nextAt;
+    if (!Number.isFinite(nextAt) || elapsed < nextAt) return;
+
+    const body = `${timer.itemName || "Your timer"} has been running for ${formatDuration(elapsed)}. Stop it or keep going?`;
+    if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+      const notification = new Notification("Timer still running", {
+        body,
+        tag: "kairos-long-timer",
+        requireInteraction: true,
+      });
+      notification.onclick = () => {
+        window.focus();
+        openWindow();
+        notification.close();
+      };
+    } else {
+      toast.warning("Timer still running", {
+        description: body,
+        duration: 15_000,
+        action: { label: "Stop timer", onClick: () => stop() },
+      });
+    }
+    playReminderChime();
+    reminderState.current = {
+      timerId: timer.id,
+      nextAt: repeat > 0 ? elapsed + repeat : Number.POSITIVE_INFINITY,
+    };
+  }, [elapsed, timer, reminder.enabled, reminder.minutes, reminder.repeatMinutes, openWindow, stop, playReminderChime]);
 
   const discard = React.useCallback(() => {
     startTransition(async () => {

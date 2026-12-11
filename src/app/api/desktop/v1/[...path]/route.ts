@@ -14,6 +14,7 @@ import {
   desktopDeleteSession,
   desktopItems,
   desktopMe,
+  desktopUpdatePreferences,
   desktopPauseTimer,
   desktopRestoreItem,
   desktopResumeTimer,
@@ -59,6 +60,17 @@ export async function GET(request: Request, ctx: Ctx) {
 
   if (path === "me") {
     const result = await desktopMe(user.id, workspace.id);
+    if (isError(result)) return jsonError(result.error, result.status ?? 400);
+    return NextResponse.json(result);
+  }
+
+  if (path === "preferences") {
+    const body = (await request.json().catch(() => ({}))) as {
+      timerReminderEnabled?: boolean;
+      timerReminderMinutes?: number;
+      timerReminderRepeatMinutes?: number;
+    };
+    const result = await desktopUpdatePreferences(user.id, body);
     if (isError(result)) return jsonError(result.error, result.status ?? 400);
     return NextResponse.json(result);
   }

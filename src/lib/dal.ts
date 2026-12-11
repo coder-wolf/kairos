@@ -40,6 +40,9 @@ export function toUserSummary(user: {
   weekStartsOn: number;
   weekendDays: number[];
   theme: string;
+  timerReminderEnabled: boolean;
+  timerReminderMinutes: number;
+  timerReminderRepeatMinutes: number;
   billing?: { status: string; endsAt: Date | null; currentPeriodEnd: Date | null; renewsAt: Date | null } | null;
   workspace: { id: string; name: string; icon: string | null };
 }): UserSummary {
@@ -52,6 +55,9 @@ export function toUserSummary(user: {
     weekStartsOn: user.weekStartsOn,
     weekendDays: user.weekendDays,
     theme: user.theme,
+    timerReminderEnabled: user.timerReminderEnabled,
+    timerReminderMinutes: user.timerReminderMinutes,
+    timerReminderRepeatMinutes: user.timerReminderRepeatMinutes,
     plan: plan.plan,
     isPro: plan.isPro,
     workspace: {

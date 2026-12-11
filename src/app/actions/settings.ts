@@ -92,6 +92,16 @@ export async function updatePreferences(input: PreferencesInput): Promise<Action
   }
   const weekendDays = Array.from(new Set(input.weekendDays)).sort((a, b) => a - b);
 
+  const reminderEnabled = input.timerReminderEnabled ?? user.timerReminderEnabled;
+  const reminderMinutes = input.timerReminderMinutes ?? user.timerReminderMinutes;
+  const reminderRepeat = input.timerReminderRepeatMinutes ?? user.timerReminderRepeatMinutes;
+  if (![15, 30, 60, 90, 120, 180, 240, 480].includes(reminderMinutes)) {
+    return { ok: false, error: "Choose a valid long-timer threshold." };
+  }
+  if (![0, 15, 30, 60, 120].includes(reminderRepeat)) {
+    return { ok: false, error: "Choose a valid reminder repeat interval." };
+  }
+
   await db.user.update({
     where: { id: user.id },
     data: {
@@ -99,6 +109,9 @@ export async function updatePreferences(input: PreferencesInput): Promise<Action
       weekStartsOn: input.weekStartsOn,
       weekendDays,
       theme: input.theme,
+      timerReminderEnabled: reminderEnabled,
+      timerReminderMinutes: reminderMinutes,
+      timerReminderRepeatMinutes: reminderRepeat,
     },
   });
 

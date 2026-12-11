@@ -26,6 +26,9 @@ export async function desktopMe(userId: string, workspaceId: string) {
         timezone: true,
         weekStartsOn: true,
         weekendDays: true,
+        timerReminderEnabled: true,
+        timerReminderMinutes: true,
+        timerReminderRepeatMinutes: true,
       },
     }),
     getPlanForUser(userId),
@@ -43,6 +46,35 @@ export async function desktopMe(userId: string, workspaceId: string) {
     workspace,
     plan: { plan: plan.plan, isPro: plan.isPro },
   };
+}
+
+export async function desktopUpdatePreferences(
+  userId: string,
+  input: {
+    timerReminderEnabled?: boolean;
+    timerReminderMinutes?: number;
+    timerReminderRepeatMinutes?: number;
+  },
+) {
+  const minutes = input.timerReminderMinutes;
+  const repeat = input.timerReminderRepeatMinutes;
+  if (minutes !== undefined && ![15, 30, 60, 90, 120, 180, 240, 480].includes(minutes)) {
+    return fail("Choose a valid long-timer threshold.");
+  }
+  if (repeat !== undefined && ![0, 15, 30, 60, 120].includes(repeat)) {
+    return fail("Choose a valid reminder repeat interval.");
+  }
+  await db.user.update({
+    where: { id: userId },
+    data: {
+      ...(typeof input.timerReminderEnabled === "boolean"
+        ? { timerReminderEnabled: input.timerReminderEnabled }
+        : {}),
+      ...(typeof minutes === "number" ? { timerReminderMinutes: minutes } : {}),
+      ...(typeof repeat === "number" ? { timerReminderRepeatMinutes: repeat } : {}),
+    },
+  });
+  return { ok: true };
 }
 
 export async function desktopItems(workspaceId: string) {

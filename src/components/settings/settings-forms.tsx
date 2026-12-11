@@ -129,6 +129,25 @@ export function PreferencesForm({ user }: { user: UserSummary }) {
   const [weekStartsOn, setWeekStartsOn] = React.useState(String(user.weekStartsOn));
   const [weekendDays, setWeekendDays] = React.useState<number[]>(user.weekendDays);
   const [theme, setTheme] = React.useState(user.theme);
+  const [reminderEnabled, setReminderEnabled] = React.useState(user.timerReminderEnabled);
+  const [reminderMinutes, setReminderMinutes] = React.useState(String(user.timerReminderMinutes));
+  const [reminderRepeat, setReminderRepeat] = React.useState(String(user.timerReminderRepeatMinutes));
+  const [notificationPermission, setNotificationPermission] = React.useState<
+    NotificationPermission | "unsupported"
+  >("default");
+
+  React.useEffect(() => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setNotificationPermission("unsupported");
+      return;
+    }
+    setNotificationPermission(Notification.permission);
+  }, []);
+
+  const requestNotifications = () => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    void Notification.requestPermission().then((permission) => setNotificationPermission(permission));
+  };
 
   const zones = React.useMemo(() => {
     try {
@@ -159,6 +178,9 @@ export function PreferencesForm({ user }: { user: UserSummary }) {
               weekStartsOn: Number(weekStartsOn),
               weekendDays,
               theme: theme as "light" | "dark" | "system",
+              timerReminderEnabled: reminderEnabled,
+              timerReminderMinutes: Number(reminderMinutes),
+              timerReminderRepeatMinutes: Number(reminderRepeat),
             }),
           "Preferences saved",
         );
@@ -244,6 +266,73 @@ export function PreferencesForm({ user }: { user: UserSummary }) {
           ))}
         </div>
       </Field>
+
+      <div className="rounded-xl border border-border bg-surface p-4">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[12px] font-semibold">Long-timer reminder</p>
+            <p className="mt-1 text-[10.5px] leading-4 text-muted">
+              Get a notification when a running timer passes your threshold, with an option to stop it.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={reminderEnabled}
+            onClick={() => setReminderEnabled((value) => !value)}
+            className={cn(
+              "relative mt-0.5 h-6 w-11 shrink-0 rounded-full border transition-colors",
+              reminderEnabled ? "border-primary bg-primary/30" : "border-border bg-surface-2",
+            )}
+          >
+            <span
+              className={cn(
+                "absolute top-0.5 h-4.5 w-4.5 rounded-full transition-all",
+                reminderEnabled ? "left-[22px] bg-primary" : "left-0.5 bg-muted",
+              )}
+            />
+          </button>
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field label="Remind me after" hint="Counts running time only.">
+            <Select
+              value={reminderMinutes}
+              onChange={(event) => setReminderMinutes(event.target.value)}
+              disabled={!reminderEnabled}
+            >
+              <option value="60">1 hour</option>
+              <option value="90">1.5 hours</option>
+              <option value="120">2 hours</option>
+              <option value="180">3 hours</option>
+              <option value="240">4 hours</option>
+              <option value="480">8 hours</option>
+            </Select>
+          </Field>
+          <Field label="Repeat" hint="While the timer keeps running.">
+            <Select
+              value={reminderRepeat}
+              onChange={(event) => setReminderRepeat(event.target.value)}
+              disabled={!reminderEnabled}
+            >
+              <option value="0">Once only</option>
+              <option value="15">Every 15 minutes</option>
+              <option value="30">Every 30 minutes</option>
+              <option value="60">Every hour</option>
+              <option value="120">Every 2 hours</option>
+            </Select>
+          </Field>
+        </div>
+        {notificationPermission !== "granted" && notificationPermission !== "unsupported" ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-2 px-3 py-2.5">
+            <p className="text-[10.5px] text-muted">
+              Allow browser notifications so the reminder appears even when Kairos is in another tab.
+            </p>
+            <Button type="button" variant="secondary" onClick={requestNotifications}>
+              Allow notifications
+            </Button>
+          </div>
+        ) : null}
+      </div>
 
       <div className="flex items-center justify-between rounded-xl bg-surface-2/60 px-3.5 py-3">
         <p className="text-[11px] text-muted">

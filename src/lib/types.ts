@@ -8,6 +8,9 @@ export type UserSummary = {
   weekStartsOn: number;
   weekendDays: number[];
   theme: string;
+  timerReminderEnabled: boolean;
+  timerReminderMinutes: number;
+  timerReminderRepeatMinutes: number;
   plan: "free" | "pro";
   isPro: boolean;
   workspace: {

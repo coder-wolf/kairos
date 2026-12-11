@@ -18,6 +18,9 @@ model User {
   weekStartsOn Int      @default(1)
   weekendDays  Int[]    @default([0, 6])
   theme        String   @default("dark")
+  timerReminderEnabled       Boolean @default(true)
+  timerReminderMinutes       Int     @default(120)
+  timerReminderRepeatMinutes Int     @default(30)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

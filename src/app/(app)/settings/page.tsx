@@ -88,7 +88,10 @@ export default async function SettingsPage() {
             title="Preferences"
             description="Timezone and calendar boundaries affect every goal period and streak."
           >
-            <PreferencesForm key={`${user.timezone}-${user.weekStartsOn}-${user.weekendDays.join("")}-${user.theme}`} user={user} />
+            <PreferencesForm
+              key={`${user.timezone}-${user.weekStartsOn}-${user.weekendDays.join("")}-${user.theme}-${user.timerReminderEnabled}-${user.timerReminderMinutes}-${user.timerReminderRepeatMinutes}`}
+              user={user}
+            />
           </Section>
 
           <Section
