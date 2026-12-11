@@ -61,4 +61,7 @@ export type PreferencesInput = {
   weekStartsOn: number;
   weekendDays: number[];
   theme: "light" | "dark" | "system";
+  timerReminderEnabled?: boolean;
+  timerReminderMinutes?: number;
+  timerReminderRepeatMinutes?: number;
 };

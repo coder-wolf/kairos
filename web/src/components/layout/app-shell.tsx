@@ -30,7 +30,15 @@ export function AppShell({
   const activeGoalCount = goals.filter((goal) => goal.status === "ACTIVE").length;
 
   return (
-    <TimerProvider initialTimer={timer} items={items}>
+    <TimerProvider
+      initialTimer={timer}
+      items={items}
+      reminder={{
+        enabled: user.timerReminderEnabled,
+        minutes: user.timerReminderMinutes,
+        repeatMinutes: user.timerReminderRepeatMinutes,
+      }}
+    >
       <PomodoroProvider
         todayKey={todayKey}
         initialCompleted={pomodoro.completed}
