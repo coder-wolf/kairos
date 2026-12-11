@@ -64,17 +64,6 @@ export async function GET(request: Request, ctx: Ctx) {
     return NextResponse.json(result);
   }
 
-  if (path === "preferences" && request.method === "PATCH") {
-    const body = (await request.json().catch(() => ({}))) as {
-      timerReminderEnabled?: boolean;
-      timerReminderMinutes?: number;
-      timerReminderRepeatMinutes?: number;
-    };
-    const result = await desktopUpdatePreferences(user.id, body);
-    if (isError(result)) return jsonError(result.error, result.status ?? 400);
-    return NextResponse.json(result);
-  }
-
   if (path === "items") {
     return NextResponse.json(await desktopItems(workspace.id));
   }
@@ -211,6 +200,17 @@ export async function PATCH(request: Request, ctx: Ctx) {
   const path = pathOf((await ctx.params).path);
   const auth = await requireDevice(request);
   if (!auth) return jsonError("Unauthorized.", 401);
+
+  if (path === "preferences") {
+    const body = (await request.json().catch(() => ({}))) as {
+      timerReminderEnabled?: boolean;
+      timerReminderMinutes?: number;
+      timerReminderRepeatMinutes?: number;
+    };
+    const result = await desktopUpdatePreferences(auth.user.id, body);
+    if (isError(result)) return jsonError(result.error, result.status ?? 400);
+    return NextResponse.json(result);
+  }
 
   if (path.startsWith("items/")) {
     const id = path.slice("items/".length);
