@@ -121,8 +121,22 @@ class ApiClient(
         request("PATCH", "api/desktop/v1/preferences", body = body)
     }
 
-    suspend fun startTimer(itemId: String?, description: String): TimerResponse =
-        decode(request("POST", "api/desktop/v1/timer/start", body = json.encodeToString(StartTimerRequest(itemId, description))))
+    suspend fun startTimer(itemId: String?, description: String, elapsedSeconds: Long = 0): TimerResponse =
+        decode(
+            request(
+                "POST",
+                "api/desktop/v1/timer/start",
+                body = if (elapsedSeconds > 0) {
+                    buildJsonObject {
+                        put("itemId", itemId)
+                        put("description", description)
+                        put("elapsedSeconds", elapsedSeconds)
+                    }.toString()
+                } else {
+                    json.encodeToString(StartTimerRequest(itemId, description))
+                },
+            ),
+        )
 
     suspend fun pauseTimer(): TimerResponse = decode(request("POST", "api/desktop/v1/timer/pause"))
     suspend fun resumeTimer(): TimerResponse = decode(request("POST", "api/desktop/v1/timer/resume"))

@@ -132,8 +132,15 @@ export async function POST(request: Request, ctx: Ctx) {
     const body = (await request.json().catch(() => ({}))) as {
       itemId?: string | null;
       description?: string;
+      elapsedSeconds?: number;
     };
-    const result = await desktopStartTimer(user.id, workspace.id, body.itemId, body.description);
+    const result = await desktopStartTimer(
+      user.id,
+      workspace.id,
+      body.itemId,
+      body.description,
+      body.elapsedSeconds ?? 0,
+    );
     if (isError(result)) return jsonError(result.error, result.status ?? 400);
     return NextResponse.json(result);
   }

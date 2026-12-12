@@ -302,6 +302,7 @@ export async function desktopStartTimer(
   workspaceId: string,
   itemId?: string | null,
   description?: string,
+  elapsedSeconds = 0,
 ) {
   const item = itemId
     ? await db.item.findFirst({
@@ -309,6 +310,11 @@ export async function desktopStartTimer(
       })
     : await ensureUnassignedItem(workspaceId);
   if (!item) return fail("That project is archived or no longer exists.");
+
+  const offset = Math.round(elapsedSeconds);
+  if (!Number.isFinite(offset) || offset < 0 || offset > 24 * 3600) {
+    return fail("Enter a time under 24 hours.");
+  }
 
   const existing = await getTimer(userId);
   if (existing) {
@@ -318,14 +324,16 @@ export async function desktopStartTimer(
     await finalizeTimer(existing);
   }
 
+  // Starting with time already on the clock simply begins that far in the past.
   const now = new Date();
+  const startedAt = new Date(now.getTime() - offset * 1000);
   const timer = await db.timerState.create({
     data: {
       userId,
       itemId: item.id,
       status: "RUNNING",
-      startedAt: now,
-      sessionStartedAt: now,
+      startedAt,
+      sessionStartedAt: startedAt,
       accumulatedSeconds: 0,
       description: description?.trim().slice(0, 280) || null,
       source: "TIMER",

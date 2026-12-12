@@ -171,21 +171,19 @@ fun TimerScreen(
                         state = state,
                         color = color,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
-                        onTap = { if (state.timer != null) editingElapsed = true },
+                        onTap = { editingElapsed = true },
                     )
-                    if (state.timer != null) {
-                        TextButton(
-                            onClick = { editingElapsed = true },
-                            modifier = Modifier.align(Alignment.CenterHorizontally),
-                        ) {
-                            Icon(
-                                Icons.Outlined.Edit,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text("Edit time", fontSize = 10.sp)
-                        }
+                    TextButton(
+                        onClick = { editingElapsed = true },
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    ) {
+                        Icon(
+                            Icons.Outlined.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Edit time", fontSize = 10.sp)
                     }
                 }
                 if (isPomodoro) {
@@ -213,9 +211,10 @@ fun TimerScreen(
         }
     }
 
-    if (editingElapsed && state.timer != null) {
+    if (editingElapsed && !isPomodoro) {
         ElapsedEditDialog(
-            elapsedSeconds = state.timerElapsed,
+            elapsedSeconds = state.dialElapsed,
+            headStart = state.timer == null,
             onStep = onSetElapsed,
             onDismiss = { editingElapsed = false },
         )
@@ -255,7 +254,7 @@ fun TimerScreen(
 
 @Composable
 private fun TimerDial(state: UiState, color: Color, modifier: Modifier = Modifier, onTap: (() -> Unit)? = null) {
-    val elapsed = state.timerElapsed
+    val elapsed = state.dialElapsed
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val dial = minOf(maxWidth - 16.dp, maxHeight - 8.dp).coerceIn(140.dp, 400.dp)
         val timeSize = (dial.value * 0.20f).coerceAtMost(78f).sp
@@ -575,6 +574,7 @@ private fun ModePill(
 @Composable
 private fun ElapsedEditDialog(
     elapsedSeconds: Long,
+    headStart: Boolean,
     onStep: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -619,7 +619,11 @@ private fun ElapsedEditDialog(
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "A minute per tap. The timer's start moves with it, so the entry matches the time shown.",
+                    if (headStart) {
+                        "A minute per tap. The timer starts with this already on the clock, so its start is backdated to match."
+                    } else {
+                        "A minute per tap. The timer's start moves with it, so the entry matches the time shown."
+                    },
                     fontSize = 11.sp,
                     color = KairosColors.TextFaint,
                     textAlign = TextAlign.Center,

@@ -55,6 +55,8 @@ data class UiState(
     val now: Long = System.currentTimeMillis(),
     val pendingCount: Int = 0,
     val timerMode: FocusMode = FocusMode.STOPWATCH,
+    /** Head start dialled in before the timer is started. */
+    val pendingElapsedSeconds: Long = 0,
 ) {
     val zone: ZoneId get() = zoneOf(me?.user)
     val isPro: Boolean get() = me?.plan?.isPro == true
@@ -64,6 +66,8 @@ data class UiState(
     val selectedProject: ProjectOption? get() = projects.firstOrNull { it.item.id == selectedProjectId }
     val selectedPomodoroProject: ProjectOption? get() = projects.firstOrNull { it.item.id == pomodoro.projectId }
     val timerElapsed: Long get() = timer?.elapsedSeconds(now) ?: 0
+    /** What the dial shows: live elapsed, or the head start set before pressing start. */
+    val dialElapsed: Long get() = timer?.elapsedSeconds(now) ?: pendingElapsedSeconds
     val timerStatus: String get() = when {
         offline -> "Offline"
         pomodoro.engaged && pomodoro.running -> if (pomodoro.phase == PomodoroPhase.FOCUS) "Focus" else "Break"
@@ -626,6 +630,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val response = api?.startTimer(
                     itemId = current.selectedProjectId.ifEmpty { null },
                     description = current.note,
+                    elapsedSeconds = current.pendingElapsedSeconds,
                 )?.timer ?: throw ApiException("Kairos returned no timer.")
                 if (version != timerMutation) return@launch
                 _state.update {
@@ -634,6 +639,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         selectedProjectId = if (response.isUnassigned) "" else response.itemId,
                         note = response.description ?: it.note,
                         timerMode = FocusMode.STOPWATCH,
+                        pendingElapsedSeconds = 0,
                         message = null,
                     )
                 }
@@ -644,6 +650,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (error.status == null) {
                     val now = System.currentTimeMillis()
                     val project = current.selectedProject
+                    val start = current.pendingElapsedSeconds
                     _state.update {
                         it.copy(
                             timer = ActiveTimer(
@@ -651,8 +658,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                                 itemId = project?.item?.id ?: "",
                                 itemName = project?.item?.name ?: "No project",
                                 itemColor = project?.item?.color,
-                                startedAt = now,
-                                baseElapsedSeconds = 0,
+                                startedAt = now - start * 1000,
+                                baseElapsedSeconds = start,
                                 running = true,
                                 fetchedAt = now,
                                 note = it.note,
@@ -660,6 +667,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                             ),
                             offline = true,
                             timerMode = FocusMode.STOPWATCH,
+                            pendingElapsedSeconds = 0,
                         )
                     }
                     setMessage("Offline timer started. It will sync when you reconnect.", autoClear = false)
@@ -1244,11 +1252,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun adjustTimerElapsed(seconds: Long, onResult: (Boolean) -> Unit = {}) {
-        val timer = _state.value.timer ?: run {
-            onResult(false)
+        val target = seconds.coerceIn(0L, 24 * 3600)
+        val timer = _state.value.timer
+        if (timer == null) {
+            // No timer yet: this is the head start applied when it starts.
+            _state.update { it.copy(pendingElapsedSeconds = target) }
+            onResult(true)
             return
         }
-        val target = seconds.coerceIn(0L, 24 * 3600)
         val now = System.currentTimeMillis()
         val delta = target - timer.elapsedSeconds(now)
         _state.update { state ->
