@@ -1242,6 +1242,50 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun adjustTimerElapsed(seconds: Long, onResult: (Boolean) -> Unit = {}) {
+        val timer = _state.value.timer ?: run {
+            onResult(false)
+            return
+        }
+        val target = seconds.coerceIn(0L, 24 * 3600)
+        val now = System.currentTimeMillis()
+        val delta = target - timer.elapsedSeconds(now)
+        _state.update { state ->
+            state.copy(
+                timer = state.timer?.copy(
+                    startedAt = timer.startedAt - delta * 1000,
+                    baseElapsedSeconds = target,
+                    fetchedAt = now,
+                ),
+            )
+        }
+        persistFocus()
+        updateService()
+
+        val client = api
+        if (timer.isLocal || client == null) {
+            onResult(true)
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val response = client.updateElapsed(target).timer
+                if (response != null) {
+                    _state.update { it.copy(timer = toActiveTimer(response)) }
+                }
+                setMessage("Elapsed time updated.")
+                onResult(true)
+            } catch (error: ApiException) {
+                if (error.status == 401) clearSession("This phone was disconnected.")
+                else setMessage(error.message ?: "Could not update the timer.")
+                onResult(false)
+            } catch (_: Exception) {
+                setMessage("Could not update the timer.")
+                onResult(false)
+            }
+        }
+    }
+
     fun moveSession(session: SessionDto, start: Instant, end: Instant) {
         saveSession(session.id, session.itemId.ifBlank { null }, start, end, session.description ?: "")
     }

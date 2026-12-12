@@ -79,7 +79,7 @@ class PreviewActivity : ComponentActivity() {
                             onEndPomodoro = {},
                             onPomodoroProject = {},
                             onSetPomodoroDuration = {},
-                            onUpgrade = {},
+                                                        onUpgrade = {},
                         )
                     } else if (mode == "calendar") {
                         CalendarScreen(
@@ -139,6 +139,7 @@ class PreviewActivity : ComponentActivity() {
                             onEndPomodoro = {},
                             onPomodoroProject = {},
                             onSetPomodoroDuration = {},
+                            onSetElapsed = {},
                             onUpgrade = {},
                         )
                     }

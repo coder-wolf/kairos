@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { getPlanForUser } from "@/lib/billing";
 import { getSubtreeIds } from "@/lib/items";
 import { FREE_ITEM_LIMIT } from "@/lib/plan";
-import { finalizeTimer, getTimer, snapshot, stopTimerForUser } from "@/lib/timer-service";
+import { elapsedSeconds, finalizeTimer, getTimer, snapshot, stopTimerForUser } from "@/lib/timer-service";
 import { ensureUnassignedItem } from "@/lib/system-items";
 import { ITEM_PALETTE, randomItemEmoji } from "@/lib/utils";
 
@@ -374,7 +374,7 @@ export async function desktopStopTimer(userId: string) {
 export async function desktopUpdateTimer(
   userId: string,
   workspaceId: string,
-  input: { itemId?: string | null; description?: string },
+  input: { itemId?: string | null; description?: string; elapsedSeconds?: number },
 ) {
   const existing = await getTimer(userId);
   if (!existing) return fail("There is no active timer.", 404);
@@ -390,10 +390,49 @@ export async function desktopUpdateTimer(
     itemId = item.id;
   }
 
+  // Rewriting the elapsed time slides the whole entry, so the start the user
+  // sees on the timer is the start the finished session will carry.
+  let correction: {
+    accumulatedSeconds: number;
+    startedAt: Date;
+    sessionStartedAt: Date;
+  } | null = null;
+  if (input.elapsedSeconds !== undefined) {
+    const target = Math.round(input.elapsedSeconds);
+    if (!Number.isFinite(target) || target < 0 || target > 24 * 3600) {
+      return fail("Enter an elapsed time under 24 hours.");
+    }
+    const now = new Date();
+    const deltaMs = (target - elapsedSeconds(existing, now)) * 1000;
+    let accumulated = existing.accumulatedSeconds;
+    let startedAt = new Date(existing.startedAt.getTime() - deltaMs);
+    let sessionStartedAt = new Date(existing.sessionStartedAt.getTime() - deltaMs);
+
+    if (existing.status === "RUNNING") {
+      if (startedAt.getTime() > now.getTime()) {
+        // Asked for less than the time already banked from paused segments.
+        accumulated = target;
+        startedAt = now;
+        sessionStartedAt = new Date(now.getTime() - target * 1000);
+      }
+    } else {
+      accumulated = target;
+    }
+    if (sessionStartedAt.getTime() > now.getTime()) {
+      sessionStartedAt = new Date(now.getTime() - target * 1000);
+    }
+    correction = {
+      accumulatedSeconds: Math.max(0, Math.round(accumulated)),
+      startedAt,
+      sessionStartedAt,
+    };
+  }
+
   const timer = await db.timerState.update({
     where: { id: existing.id },
     data: {
       itemId,
+      ...(correction ?? {}),
       ...(input.description !== undefined
         ? { description: input.description.trim().slice(0, 280) || null }
         : {}),

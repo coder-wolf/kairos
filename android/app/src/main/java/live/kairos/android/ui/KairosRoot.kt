@@ -113,6 +113,7 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
                         onEndPomodoro = viewModel::endPomodoro,
                         onPomodoroProject = viewModel::setPomodoroProject,
                         onSetPomodoroDuration = viewModel::setPomodoroDuration,
+                        onSetElapsed = viewModel::adjustTimerElapsed,
                         onUpgrade = { onOpenWeb("/billing") },
                     )
                     AppTab.CALENDAR -> CalendarScreen(

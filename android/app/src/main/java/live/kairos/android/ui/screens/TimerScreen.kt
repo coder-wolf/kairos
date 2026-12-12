@@ -26,6 +26,7 @@ import live.kairos.android.data.*
 import live.kairos.android.ui.UiState
 import live.kairos.android.ui.components.*
 import live.kairos.android.ui.theme.KairosColors
+import kotlin.math.roundToLong
 
 @Composable
 fun TimerScreen(
@@ -45,10 +46,12 @@ fun TimerScreen(
     onEndPomodoro: () -> Unit,
     onPomodoroProject: (String) -> Unit,
     onSetPomodoroDuration: (Int) -> Unit,
+    onSetElapsed: (Long) -> Unit,
     onUpgrade: () -> Unit,
 ) {
     var conflictTarget by remember { mutableStateOf<FocusMode?>(null) }
     var editingPomodoroDuration by remember { mutableStateOf(false) }
+    var editingElapsed by remember { mutableStateOf(false) }
     val pomodoroActive = state.pomodoro.engaged
     val mode = when {
         state.timer != null -> FocusMode.STOPWATCH
@@ -164,7 +167,26 @@ fun TimerScreen(
                         Text("Edit duration", fontSize = 10.sp)
                     }
                 } else {
-                    TimerDial(state, color, Modifier.weight(1f).fillMaxWidth())
+                    TimerDial(
+                        state = state,
+                        color = color,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        onTap = { if (state.timer != null) editingElapsed = true },
+                    )
+                    if (state.timer != null) {
+                        TextButton(
+                            onClick = { editingElapsed = true },
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        ) {
+                            Icon(
+                                Icons.Outlined.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text("Edit time", fontSize = 10.sp)
+                        }
+                    }
                 }
                 if (isPomodoro) {
                     PomodoroControls(
@@ -189,6 +211,17 @@ fun TimerScreen(
                 }
             }
         }
+    }
+
+    if (editingElapsed && state.timer != null) {
+        ElapsedEditDialog(
+            elapsedSeconds = state.timerElapsed,
+            onDismiss = { editingElapsed = false },
+            onSave = { seconds ->
+                onSetElapsed(seconds)
+                editingElapsed = false
+            },
+        )
     }
 
     if (editingPomodoroDuration) {
@@ -224,7 +257,7 @@ fun TimerScreen(
 }
 
 @Composable
-private fun TimerDial(state: UiState, color: Color, modifier: Modifier = Modifier) {
+private fun TimerDial(state: UiState, color: Color, modifier: Modifier = Modifier, onTap: (() -> Unit)? = null) {
     val elapsed = state.timerElapsed
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val dial = minOf(maxWidth - 16.dp, maxHeight - 8.dp).coerceIn(140.dp, 400.dp)
@@ -238,6 +271,14 @@ private fun TimerDial(state: UiState, color: Color, modifier: Modifier = Modifie
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     formatDialClock(elapsed),
+                    modifier = if (onTap == null) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onTap)
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    },
                     fontFamily = FontFamily.Default,
                     fontSize = timeSize,
                     fontWeight = FontWeight.Bold,
@@ -532,4 +573,78 @@ private fun ModePill(
             )
         }
     }
+}
+
+@Composable
+private fun ElapsedEditDialog(
+    elapsedSeconds: Long,
+    onDismiss: () -> Unit,
+    onSave: (Long) -> Unit,
+) {
+    var text by remember { mutableStateOf(formatDialClock(elapsedSeconds)) }
+    val parsed = parseElapsedInput(text)
+    val valid = parsed != null && parsed <= 24 * 3600
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = KairosColors.Surface,
+        title = { Text("Edit elapsed time") },
+        text = {
+            Column {
+                Text(
+                    "The timer's start moves back by the difference, so the entry you save matches the time shown here.",
+                    fontSize = 12.sp,
+                    color = KairosColors.TextMuted,
+                )
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    isError = text.isNotBlank() && !valid,
+                    placeholder = { Text("10 or 1:30:00", fontSize = 12.sp) },
+                    textStyle = LocalTextStyle.current.copy(fontSize = 16.sp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = KairosColors.SurfaceAlt,
+                        unfocusedContainerColor = KairosColors.SurfaceAlt,
+                        focusedBorderColor = KairosColors.Accent,
+                        unfocusedBorderColor = KairosColors.Line,
+                    ),
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    when {
+                        valid -> "Saves ${formatClock(parsed!!)}"
+                        text.isBlank() -> "Enter minutes, or h:mm:ss."
+                        else -> "Use minutes like 10, or 1:30:00."
+                    },
+                    fontSize = 11.sp,
+                    color = if (valid) KairosColors.TextFaint else KairosColors.Warning,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { parsed?.let(onSave) }, enabled = valid) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** Accepts minutes ("10", "7.5", "90m") or clock input ("1:30", "1:30:00"). */
+private fun parseElapsedInput(raw: String): Long? {
+    val text = raw.trim().lowercase().replace(',', '.')
+    if (text.isEmpty()) return null
+    if (text.contains(':')) {
+        val parts = text.split(':')
+        if (parts.size !in 2..3) return null
+        val numbers = parts.map { it.trim().toLongOrNull() ?: return null }
+        if (numbers.any { it < 0 }) return null
+        return when (numbers.size) {
+            2 -> numbers[0] * 60 + numbers[1]
+            else -> numbers[0] * 3600 + numbers[1] * 60 + numbers[2]
+        }
+    }
+    val minutes = text.removeSuffix("mins").removeSuffix("min").removeSuffix("m").trim()
+        .toDoubleOrNull() ?: return null
+    if (minutes < 0) return null
+    return (minutes * 60).roundToLong()
 }

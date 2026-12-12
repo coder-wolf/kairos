@@ -136,6 +136,11 @@ class ApiClient(
         return decode(request("PATCH", "api/desktop/v1/timer", body = body))
     }
 
+    suspend fun updateElapsed(seconds: Long): TimerResponse {
+        val body = buildJsonObject { put("elapsedSeconds", seconds) }.toString()
+        return decode(request("PATCH", "api/desktop/v1/timer", body = body))
+    }
+
     suspend fun sessions(from: Instant, to: Instant): SessionsResponse =
         decode(
             request(

@@ -234,6 +234,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
     const body = (await request.json().catch(() => ({}))) as {
       itemId?: string | null;
       description?: string;
+      elapsedSeconds?: number;
     };
     const result = await desktopUpdateTimer(auth.user.id, auth.workspace.id, body);
     if (isError(result)) return jsonError(result.error, result.status ?? 400);
