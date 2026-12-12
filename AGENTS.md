@@ -78,6 +78,10 @@ new top-level dirs to the relevant `paths:` list if you want them gated.
   `git ls-files | grep -Ei 'keystore|\.env$|local\.properties'` (must be empty).
 - GitHub Actions secrets are **write-only** — usable by workflows, never a backup.
 - Vercel env vars are authoritative for production.
+- The Vercel project's **Root Directory must be `web`**. There is no root
+  `package.json`, so if it resets to `.` every build dies in ~9s with
+  `NEXT_NO_VERSION` while the site keeps serving the last good deployment —
+  pushes look shipped but aren't.
 
 ## Hard-won gotchas
 
