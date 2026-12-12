@@ -1,0 +1,99 @@
+name: deploy-check
+
+# Catches a "silent" production drift: Vercel keeps the last good deployment
+# aliased while builds fail (e.g. Root Directory reset to `.` dies with
+# NEXT_NO_VERSION), so pushes look shipped when they are not. Compares what
+# kairos-app.live actually serves against web/src/lib/download.ts.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/src/lib/download.ts"
+      - "web/public/downloads/**"
+      - ".github/workflows/deploy-check.yml"
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-check
+  cancel-in-progress: true
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read expected Android download metadata
+        id: meta
+        run: |
+          set -euo pipefail
+          node - <<'NODE' >> "$GITHUB_OUTPUT"
+          const fs = require("fs");
+          const src = fs.readFileSync("web/src/lib/download.ts", "utf8");
+          const block = src.split("ANDROID_DOWNLOAD")[1] ?? "";
+          const grab = (re, what) => {
+            const m = block.match(re);
+            if (!m) throw new Error(`download.ts: missing ${what}`);
+            return m[1];
+          };
+          const version = grab(/version:\s*"([^"]+)"/, "version");
+          const bytes = grab(/bytes:\s*(\d+)/, "bytes");
+          const sha256 = grab(/sha256:\s*"([0-9a-f]{64})"/, "sha256");
+          console.log(`version=${version}`);
+          console.log(`bytes=${bytes}`);
+          console.log(`sha256=${sha256}`);
+          NODE
+          cat "$GITHUB_OUTPUT"
+
+      - name: Compare live site with download.ts
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          BYTES: ${{ steps.meta.outputs.bytes }}
+          SHA256: ${{ steps.meta.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          base=https://kairos-app.live
+          url="$base/downloads/Kairos-$VERSION.apk"
+
+          # A push lands before Vercel finishes promoting; poll instead of guessing.
+          for attempt in $(seq 1 30); do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' "$url" || echo 000)
+            page=$(curl -sS "$base/download" || true)
+            if [ "$code" = "200" ] && printf '%s' "$page" | grep -q "Kairos-$VERSION.apk"; then
+              echo "live after $attempt attempt(s)"
+              break
+            fi
+            echo "attempt $attempt: apk=$code"
+            [ "$attempt" = "30" ] && break
+            sleep 20
+          done
+
+          fail() {
+            echo "::error::$1"
+            echo "Live: $base/download · Expected: Kairos-$VERSION.apk ($BYTES bytes)"
+            echo "If builds are failing, check Vercel Root Directory is 'web'."
+            exit 1
+          }
+
+          [ "$code" = "200" ] || fail "downloads/Kairos-$VERSION.apk returned $code"
+
+          live_page_version=$(printf '%s' "$page" | grep -oE 'Kairos-[0-9]+\.[0-9]+\.[0-9]+\.apk' | sort -u | tr '\n' ' ')
+          echo "page offers: $live_page_version"
+
+          size=$(curl -sSI "$url" | tr -d '\r' | awk 'tolower($1)=="content-length:"{print $2; exit}')
+          if [ "$size" != "$BYTES" ]; then
+            fail "served $size bytes, download.ts says $BYTES"
+          fi
+
+          actual=$(curl -sS "$url" | shasum -a 256 | cut -d' ' -f1)
+          if [ "$actual" != "$SHA256" ]; then
+            fail "served sha256 $actual, download.ts says $SHA256"
+          fi
+
+          echo "OK: $url is live, $BYTES bytes, sha256 $SHA256"
