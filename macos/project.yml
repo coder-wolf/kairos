@@ -8,8 +8,8 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
-    MARKETING_VERSION: "1.0.3"
-    CURRENT_PROJECT_VERSION: "9"
+    MARKETING_VERSION: "1.0.4"
+    CURRENT_PROJECT_VERSION: "10"
     CODE_SIGN_STYLE: Automatic
     CODE_SIGN_IDENTITY: "-"
     ENABLE_HARDENED_RUNTIME: YES
@@ -32,8 +32,8 @@ targets:
       properties:
         CFBundleDisplayName: Kairos
         CFBundleIconFile: AppIcon.icns
-        CFBundleShortVersionString: "1.0.3"
-        CFBundleVersion: "9"
+        CFBundleShortVersionString: "1.0.4"
+        CFBundleVersion: "10"
         LSMinimumSystemVersion: "14.0"
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: "Kairos"
