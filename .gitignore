@@ -75,7 +75,7 @@ android/dist/
 
 # Distribution artifacts
 macos/dist/
-windows/dist/
+windows/**/dist/
 
 # ── Logs ──────────────────────────────────────────────────────
 *.log
