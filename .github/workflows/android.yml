@@ -34,9 +34,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Provides cmdline-tools + accepted licenses; Gradle then auto-installs
-      # the compileSdk platform (37) if the runner image lacks it.
-      - uses: android-actions/setup-android@v3
+      # The ubuntu-latest image already ships the Android SDK with accepted
+      # licenses. AGP auto-installs any missing platform (compileSdk 37);
+      # android-actions/setup-android is deliberately not used because it
+      # still tries to install the removed "tools" package.
 
       - uses: gradle/actions/setup-gradle@v4
 

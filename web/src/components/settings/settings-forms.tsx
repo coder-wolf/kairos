@@ -117,6 +117,34 @@ export function WorkspaceForm({ user }: { user: UserSummary }) {
   );
 }
 
+type NotificationStatus = NotificationPermission | "unsupported";
+
+// `Notification.permission` is owned by the browser, not React state.
+// Reading it through useSyncExternalStore keeps the server snapshot
+// ("default") stable during hydration and still reflects the permission
+// after the user responds to the prompt.
+const notificationPermissionStore = (() => {
+  const listeners = new Set<() => void>();
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    emit() {
+      for (const listener of listeners) listener();
+    },
+    getSnapshot(): NotificationStatus {
+      if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
+      return Notification.permission;
+    },
+    getServerSnapshot(): NotificationStatus {
+      return "default";
+    },
+  };
+})();
+
 const THEMES = [
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
@@ -132,21 +160,15 @@ export function PreferencesForm({ user }: { user: UserSummary }) {
   const [reminderEnabled, setReminderEnabled] = React.useState(user.timerReminderEnabled);
   const [reminderMinutes, setReminderMinutes] = React.useState(String(user.timerReminderMinutes));
   const [reminderRepeat, setReminderRepeat] = React.useState(String(user.timerReminderRepeatMinutes));
-  const [notificationPermission, setNotificationPermission] = React.useState<
-    NotificationPermission | "unsupported"
-  >("default");
-
-  React.useEffect(() => {
-    if (typeof window === "undefined" || !("Notification" in window)) {
-      setNotificationPermission("unsupported");
-      return;
-    }
-    setNotificationPermission(Notification.permission);
-  }, []);
+  const notificationPermission = React.useSyncExternalStore(
+    notificationPermissionStore.subscribe,
+    notificationPermissionStore.getSnapshot,
+    notificationPermissionStore.getServerSnapshot,
+  );
 
   const requestNotifications = () => {
     if (typeof window === "undefined" || !("Notification" in window)) return;
-    void Notification.requestPermission().then((permission) => setNotificationPermission(permission));
+    void Notification.requestPermission().then(() => notificationPermissionStore.emit());
   };
 
   const zones = React.useMemo(() => {
