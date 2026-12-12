@@ -772,9 +772,14 @@ export default async function HomePage() {
 
           <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-border/60 pt-6 text-[11px] text-muted-2 sm:flex-row sm:items-center">
             <p>© {new Date().getFullYear()} Kairos. Time well spent.</p>
-            <p className="inline-flex items-center gap-1.5">
-              <Check className="h-3 w-3 text-success" aria-hidden /> Free forever plan · Pro from {monthlyPrice}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-semibold">
+              <Link href="/terms" className="hover:text-text">Terms</Link>
+              <Link href="/privacy" className="hover:text-text">Privacy</Link>
+              <Link href="/refund" className="hover:text-text">Refund Policy</Link>
+              <p className="inline-flex items-center gap-1.5 font-normal">
+                <Check className="h-3 w-3 text-success" aria-hidden /> Free forever plan · Pro from {monthlyPrice}
+              </p>
+            </div>
           </div>
         </div>
       </footer>

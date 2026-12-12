@@ -568,6 +568,9 @@ hdiutil detach /Volumes/Kairos`}</pre>
               {signedIn ? "Dashboard" : "Log in"}
             </Link>
             <a href="https://github.com/coder-wolf/kairos" className="hover:text-text" rel="noreferrer" target="_blank">GitHub</a>
+            <Link href="/terms" className="hover:text-text">Terms</Link>
+            <Link href="/privacy" className="hover:text-text">Privacy</Link>
+            <Link href="/refund" className="hover:text-text">Refund Policy</Link>
           </nav>
           <p>© {new Date().getFullYear()} Kairos. Time well spent.</p>
         </div>
