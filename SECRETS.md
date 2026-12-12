@@ -32,37 +32,56 @@ compile. The only local-only files are the ones above.
   ```
 - Everything else — **back it up out of band** (see below).
 
-## Backup procedure (do this once)
+## Where the backups live
 
-1. **Password manager** — store, as separate secure notes/items:
-   - the four values from `android/keystore.properties`
-     (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`)
-   - `DATABASE_URL`
-   - `SESSION_SECRET`
-2. **Encrypted attachment** — attach `android/keystore/*.jks` to the same
-   password-manager item (it is a binary file; do not email it, do not commit it).
-3. **Database** — confirm `DATABASE_URL`'s password is also visible in your DB
-   provider's dashboard (Neon/Supabase/RDS). Provider access is the real backup.
-4. **Deploy platform** — keep production values in your host's env store
-   (e.g. Vercel Project → Settings → Environment Variables). That copy is
-   authoritative for production and survives a dead laptop.
+Secrets are stored in **Bitwarden** (cloud, end-to-end encrypted) as one item:
 
-Test the backup by restoring one value into a throwaway clone and building.
+- Item: **`Kairos secrets`** — a Secure Note containing six `KEY=value` lines
+  plus the keystore itself as `ANDROID_KEYSTORE_BASE64`. Bitwarden's free tier
+  does not allow file attachments, so the `.jks` is embedded rather than attached.
+
+CLI workflow:
+
+```bash
+bw login                                    # once, needs master password + 2FA
+mkdir -p ~/.config/kairos
+bw unlock --raw > ~/.config/kairos/bw-session
+chmod 600 ~/.config/kairos/bw-session
+
+scripts/secrets.sh list      # is the item present?
+scripts/secrets.sh import    # local files -> Bitwarden
+scripts/secrets.sh restore   # Bitwarden -> local files
+```
+
+Rotate a secret by editing the local file, running `import`, then restarting the
+app and (if it is used in CI) updating the matching GitHub secret.
+
+Other authoritative copies:
+
+- **Production web env** — Vercel → Project → Settings → Environment Variables.
+  `DATABASE_URL` and `SESSION_SECRET` already exist for Development/Preview/Production.
+- **Database password** — your DB provider's dashboard.
+- **`android/local.properties`** — nothing to back up; Android Studio recreates it.
+
+The repo is **public**. Never commit any of these values; `.gitignore` and the
+per-directory ignore files already cover the files above.
 
 ## CI secrets (GitHub → Settings → Secrets and variables → Actions)
 
-The current workflows build **unsigned / debug** artifacts only, so none of these
-are required yet. Add them when you wire up release signing:
+Already set for Android (currently unused because the workflow builds a debug APK):
+
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD`
+
+Still to add when you wire up release signing:
 
 | Secret | Purpose |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | `base64 -i keystore.jks \| pbcopy` |
-| `ANDROID_KEYSTORE_PASSWORD` | keystore store password |
-| `ANDROID_KEY_ALIAS` | key alias |
-| `ANDROID_KEY_PASSWORD` | key password |
 | `MACOS_CERT_P12` / `MACOS_CERT_PASSWORD` | Developer ID Application cert |
 | `MACOS_NOTARY_APPLE_ID` / `MACOS_NOTARY_TEAM_ID` / `MACOS_NOTARY_APP_PASSWORD` | notarization |
-| `DATABASE_URL`, `SESSION_SECRET`, `LEMON_SQUEEZY_*` | web deploy |
+
+Note: GitHub secrets are **write-only** — they can be used by workflows but not
+read back, so they are not a backup. The Bitwarden item is.
 
 ## Android signing: decide before the first production upload
 
