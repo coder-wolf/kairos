@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -26,7 +27,6 @@ import live.kairos.android.data.*
 import live.kairos.android.ui.UiState
 import live.kairos.android.ui.components.*
 import live.kairos.android.ui.theme.KairosColors
-import kotlin.math.roundToLong
 
 @Composable
 fun TimerScreen(
@@ -216,11 +216,8 @@ fun TimerScreen(
     if (editingElapsed && state.timer != null) {
         ElapsedEditDialog(
             elapsedSeconds = state.timerElapsed,
+            onStep = onSetElapsed,
             onDismiss = { editingElapsed = false },
-            onSave = { seconds ->
-                onSetElapsed(seconds)
-                editingElapsed = false
-            },
         )
     }
 
@@ -578,73 +575,80 @@ private fun ModePill(
 @Composable
 private fun ElapsedEditDialog(
     elapsedSeconds: Long,
+    onStep: (Long) -> Unit,
     onDismiss: () -> Unit,
-    onSave: (Long) -> Unit,
 ) {
-    var text by remember { mutableStateOf(formatDialClock(elapsedSeconds)) }
-    val parsed = parseElapsedInput(text)
-    val valid = parsed != null && parsed <= 24 * 3600
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = KairosColors.Surface,
-        title = { Text("Edit elapsed time") },
+        title = { Text("Elapsed time") },
         text = {
-            Column {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(KairosColors.SurfaceAlt)
+                        .border(1.dp, KairosColors.Line, RoundedCornerShape(18.dp))
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    StepButton(
+                        icon = Icons.Outlined.Remove,
+                        description = "One minute less",
+                        enabled = elapsedSeconds > 0,
+                        onClick = { onStep(elapsedSeconds - 60) },
+                    )
+                    Text(
+                        formatDialClock(elapsedSeconds),
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        fontFamily = FontFamily.Default,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        letterSpacing = (-0.8).sp,
+                        maxLines = 1,
+                    )
+                    StepButton(
+                        icon = Icons.Outlined.Add,
+                        description = "One minute more",
+                        enabled = true,
+                        onClick = { onStep(elapsedSeconds + 60) },
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    "The timer's start moves back by the difference, so the entry you save matches the time shown here.",
-                    fontSize = 12.sp,
-                    color = KairosColors.TextMuted,
-                )
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = true,
-                    isError = text.isNotBlank() && !valid,
-                    placeholder = { Text("10 or 1:30:00", fontSize = 12.sp) },
-                    textStyle = LocalTextStyle.current.copy(fontSize = 16.sp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = KairosColors.SurfaceAlt,
-                        unfocusedContainerColor = KairosColors.SurfaceAlt,
-                        focusedBorderColor = KairosColors.Accent,
-                        unfocusedBorderColor = KairosColors.Line,
-                    ),
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    when {
-                        valid -> "Saves ${formatClock(parsed!!)}"
-                        text.isBlank() -> "Enter minutes, or h:mm:ss."
-                        else -> "Use minutes like 10, or 1:30:00."
-                    },
+                    "A minute per tap. The timer's start moves with it, so the entry matches the time shown.",
                     fontSize = 11.sp,
-                    color = if (valid) KairosColors.TextFaint else KairosColors.Warning,
+                    color = KairosColors.TextFaint,
+                    textAlign = TextAlign.Center,
                 )
             }
         },
-        confirmButton = {
-            TextButton(onClick = { parsed?.let(onSave) }, enabled = valid) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
     )
 }
 
-/** Accepts minutes ("10", "7.5", "90m") or clock input ("1:30", "1:30:00"). */
-private fun parseElapsedInput(raw: String): Long? {
-    val text = raw.trim().lowercase().replace(',', '.')
-    if (text.isEmpty()) return null
-    if (text.contains(':')) {
-        val parts = text.split(':')
-        if (parts.size !in 2..3) return null
-        val numbers = parts.map { it.trim().toLongOrNull() ?: return null }
-        if (numbers.any { it < 0 }) return null
-        return when (numbers.size) {
-            2 -> numbers[0] * 60 + numbers[1]
-            else -> numbers[0] * 3600 + numbers[1] * 60 + numbers[2]
-        }
+@Composable
+private fun StepButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    FilledIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(42.dp),
+        shape = CircleShape,
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = KairosColors.Surface,
+            contentColor = KairosColors.Text,
+            disabledContainerColor = KairosColors.SurfaceAlt,
+            disabledContentColor = KairosColors.TextFaint,
+        ),
+    ) {
+        Icon(icon, contentDescription = description, modifier = Modifier.size(20.dp))
     }
-    val minutes = text.removeSuffix("mins").removeSuffix("min").removeSuffix("m").trim()
-        .toDoubleOrNull() ?: return null
-    if (minutes < 0) return null
-    return (minutes * 60).roundToLong()
 }

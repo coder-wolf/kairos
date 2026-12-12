@@ -115,6 +115,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var timerMutation = 0
     private var pendingStop: Deferred<Boolean>? = null
     private var noteSaveJob: Job? = null
+    private var elapsedSaveJob: Job? = null
     private var lastDay: LocalDate = LocalDate.now()
 
     init {
@@ -1267,13 +1268,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             onResult(true)
             return
         }
-        viewModelScope.launch {
+        // Stepper taps land instantly; only the settled value is written.
+        elapsedSaveJob?.cancel()
+        elapsedSaveJob = viewModelScope.launch {
+            delay(600)
+            val settled = _state.value.timer?.elapsedSeconds(System.currentTimeMillis()) ?: return@launch
             try {
-                val response = client.updateElapsed(target).timer
+                val response = client.updateElapsed(settled).timer
                 if (response != null) {
                     _state.update { it.copy(timer = toActiveTimer(response)) }
                 }
-                setMessage("Elapsed time updated.")
                 onResult(true)
             } catch (error: ApiException) {
                 if (error.status == 401) clearSession("This phone was disconnected.")
