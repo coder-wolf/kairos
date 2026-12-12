@@ -116,6 +116,11 @@ class ApiClient(
         request("PATCH", "api/desktop/v1/preferences", body = body)
     }
 
+    suspend fun updateTimezone(zone: String) {
+        val body = buildJsonObject { put("timezone", zone) }.toString()
+        request("PATCH", "api/desktop/v1/preferences", body = body)
+    }
+
     suspend fun startTimer(itemId: String?, description: String): TimerResponse =
         decode(request("POST", "api/desktop/v1/timer/start", body = json.encodeToString(StartTimerRequest(itemId, description))))
 

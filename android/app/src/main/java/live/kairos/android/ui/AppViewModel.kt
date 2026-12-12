@@ -180,9 +180,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Mirrors the web's TimezoneSync: the phone's own zone wins, and it is saved
+     * back to the profile. Without this the calendar renders and creates entries
+     * in a stale profile zone, so tapping "9a" on a phone three hours away from
+     * that zone saves 9:00 in the old zone — a wall-clock shift the user cannot
+     * see anywhere in the app.
+     */
+    private suspend fun syncDeviceTimezone(client: ApiClient, me: MeResponse): MeResponse {
+        val device = ZoneId.systemDefault()
+        if (zoneOf(me.user) == device) return me
+        runCatching { client.updateTimezone(device.id) }
+            .onFailure { Log.e("Kairos", "timezone sync failed", it) }
+        return me.copy(user = me.user.copy(timezone = device.id))
+    }
+
     private suspend fun bootstrap() {
         val client = api ?: return
-        val me = client.me()
+        val me = syncDeviceTimezone(client, client.me())
         val zone = zoneOf(me.user)
         val today = todayIn(zone)
         val todayStart = instantAt(today, LocalTime.MIDNIGHT, zone)

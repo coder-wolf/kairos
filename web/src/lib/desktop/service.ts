@@ -51,6 +51,7 @@ export async function desktopMe(userId: string, workspaceId: string) {
 export async function desktopUpdatePreferences(
   userId: string,
   input: {
+    timezone?: string;
     timerReminderEnabled?: boolean;
     timerReminderMinutes?: number;
     timerReminderRepeatMinutes?: number;
@@ -64,9 +65,20 @@ export async function desktopUpdatePreferences(
   if (repeat !== undefined && ![0, 15, 30, 60, 120].includes(repeat)) {
     return fail("Choose a valid reminder repeat interval.");
   }
+  let timezone: string | undefined;
+  if (input.timezone !== undefined) {
+    const candidate = input.timezone.trim();
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: candidate });
+      timezone = candidate;
+    } catch {
+      return fail("That timezone is not recognized.");
+    }
+  }
   await db.user.update({
     where: { id: userId },
     data: {
+      ...(timezone ? { timezone } : {}),
       ...(typeof input.timerReminderEnabled === "boolean"
         ? { timerReminderEnabled: input.timerReminderEnabled }
         : {}),
@@ -74,7 +86,7 @@ export async function desktopUpdatePreferences(
       ...(typeof repeat === "number" ? { timerReminderRepeatMinutes: repeat } : {}),
     },
   });
-  return { ok: true };
+  return { ok: true, timezone };
 }
 
 export async function desktopItems(workspaceId: string) {

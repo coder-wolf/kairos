@@ -203,6 +203,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
 
   if (path === "preferences") {
     const body = (await request.json().catch(() => ({}))) as {
+      timezone?: string;
       timerReminderEnabled?: boolean;
       timerReminderMinutes?: number;
       timerReminderRepeatMinutes?: number;
