@@ -207,17 +207,17 @@ fun KairosNavBar(selected: AppTab, onSelect: (AppTab) -> Unit) {
             colors = navColors(),
         )
         NavigationBarItem(
-            selected = selected == AppTab.GOALS,
-            onClick = { onSelect(AppTab.GOALS) },
-            icon = { Icon(if (selected == AppTab.GOALS) Icons.Filled.LocalFireDepartment else Icons.Outlined.LocalFireDepartment, contentDescription = null) },
-            label = { Text("Habits", fontSize = 10.sp) },
-            colors = navColors(),
-        )
-        NavigationBarItem(
             selected = selected == AppTab.CALENDAR,
             onClick = { onSelect(AppTab.CALENDAR) },
             icon = { Icon(if (selected == AppTab.CALENDAR) Icons.Filled.CalendarMonth else Icons.Outlined.CalendarMonth, contentDescription = null) },
             label = { Text("Calendar", fontSize = 10.sp) },
+            colors = navColors(),
+        )
+        NavigationBarItem(
+            selected = selected == AppTab.GOALS,
+            onClick = { onSelect(AppTab.GOALS) },
+            icon = { Icon(if (selected == AppTab.GOALS) Icons.Filled.LocalFireDepartment else Icons.Outlined.LocalFireDepartment, contentDescription = null) },
+            label = { Text("Habits", fontSize = 10.sp) },
             colors = navColors(),
         )
         NavigationBarItem(
