@@ -1,0 +1,85 @@
+# ─────────────────────────────────────────────────────────────
+# Root .gitignore for the Kairos monorepo
+# Platform-specific rules also live in web/.gitignore and
+# android/.gitignore; the rules below are the repo-wide safety net.
+# ─────────────────────────────────────────────────────────────
+
+# Local tooling / one-off migration backup (not project files)
+.tooling/
+.backup-web-history.bundle
+.web-live/
+
+# OS / editor junk
+.DS_Store
+**/.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# ── Secrets (never commit these) ──────────────────────────────
+# Android release signing material
+android/keystore.properties
+android/keystore/
+**/*.jks
+**/*.keystore
+
+# Android local SDK path (machine-specific)
+android/local.properties
+
+# Web env files (keep the example)
+web/.env
+web/.env.*
+!web/.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# ── Dependencies / caches ─────────────────────────────────────
+web/node_modules/
+web/.next/
+web/out/
+web/coverage/
+web/*.tsbuildinfo
+web/.vercel/
+android/.gradle/
+android/.kotlin/
+android/.idea/
+android/captures/
+android/.externalNativeBuild/
+android/.cxx/
+**/*.iml
+
+# ── Build output ──────────────────────────────────────────────
+# .NET / Avalonia
+windows/Kairos.Windows/bin/
+windows/Kairos.Windows/obj/
+windows/*/bin/
+windows/*/obj/
+**/obj/
+**/bin/Debug/
+**/bin/Release/
+
+# macOS / Xcode
+macos/build/
+macos/DerivedData/
+macos/*.xcworkspace/xcuserdata/
+macos/*.xcodeproj/xcuserdata/
+macos/*.xcodeproj/project.xcworkspace/xcuserdata/
+macos/.build/
+
+# Android (belt and braces)
+android/build/
+android/app/build/
+android/dist/
+
+# Distribution artifacts
+macos/dist/
+windows/dist/
+
+# ── Logs ──────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*

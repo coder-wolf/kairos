@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Kairos.Windows.Controls"
+             x:Class="Kairos.Windows.Views.CalendarPage">
+  <Grid RowDefinitions="Auto,*" Margin="24,20,24,24">
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+      <StackPanel Spacing="4">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Classes="label" Text="CALENDAR" />
+          <Border Background="{DynamicResource KairosAccentSoft}" CornerRadius="20" Padding="7,2"
+                  IsVisible="{Binding IsToday}">
+            <TextBlock Text="TODAY IN VIEW" FontSize="8" FontWeight="Bold"
+                       Foreground="{DynamicResource KairosGreen}" />
+          </Border>
+        </StackPanel>
+        <TextBlock Text="{Binding CalendarTitle}" Classes="h1" />
+        <StackPanel Orientation="Horizontal" Spacing="7">
+          <TextBlock Text="{Binding CalendarTotalLabel}" FontSize="11.5" FontWeight="SemiBold"
+                     Foreground="{DynamicResource KairosMuted}" />
+          <TextBlock Text="·" Foreground="{DynamicResource KairosFaint}" />
+          <TextBlock Text="{Binding CalendarSessionLabel}" FontSize="11.5"
+                     Foreground="{DynamicResource KairosFaint}" />
+          <TextBlock Text="·" Foreground="{DynamicResource KairosFaint}" />
+          <TextBlock Text="{Binding VisibleDayCount, StringFormat='{}{0} days'}" FontSize="11.5"
+                     Foreground="{DynamicResource KairosFaint}" />
+        </StackPanel>
+        <TextBlock Text="Drag empty time to create · drag an entry’s bottom edge to resize"
+                   FontSize="9.5" Foreground="{DynamicResource KairosFaint}" />
+      </StackPanel>
+
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+        <Button Classes="icon" Command="{Binding MoveCalendarCommand}" CommandParameter="-1" ToolTip.Tip="Previous day">
+          <Path Data="{StaticResource IconChevronLeft}" Fill="{DynamicResource KairosMuted}" Width="13" Height="13" Stretch="Uniform" />
+        </Button>
+        <Button Classes="icon" Command="{Binding MoveCalendarCommand}" CommandParameter="1" ToolTip.Tip="Next day">
+          <Path Data="{StaticResource IconChevronRight}" Fill="{DynamicResource KairosMuted}" Width="13" Height="13" Stretch="Uniform" />
+        </Button>
+        <Button Classes="secondary" Content="Today" Command="{Binding GoTodayCommand}" />
+        <Button Classes="link" Content="Open on web ↗" Command="{Binding OpenWebCommand}" CommandParameter="/calendar"
+                VerticalAlignment="Center" Margin="8,0,0,0" />
+      </StackPanel>
+    </Grid>
+
+    <Border Grid.Row="1" Classes="card" Padding="0">
+      <Grid RowDefinitions="64,*">
+        <controls:CalendarHeader x:Name="CalendarHeader"
+                                 Grid.Row="0"
+                                 Days="{Binding CalendarDays}" />
+        <Rectangle Grid.Row="0" Height="1" VerticalAlignment="Bottom" Fill="{DynamicResource KairosLine}" />
+        <ScrollViewer x:Name="CalendarScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <controls:CalendarTimeline x:Name="CalendarCanvas"
+                                     Height="1268"
+                                     Days="{Binding CalendarDays}"
+                                     Timer="{Binding Timer}"
+                                     Elapsed="{Binding ElapsedNow}"
+                                     PomodoroStart="{Binding PomodoroStart}"
+                                     PomodoroSeconds="{Binding PomodoroSeconds}"
+                                     PomodoroColor="{Binding PomodoroColor}"
+                                     TimeZone="{Binding AppTimezone}" />
+        </ScrollViewer>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

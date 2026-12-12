@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Kairos.Windows.Views.SignInPanel">
+  <Grid Background="{DynamicResource KairosBg}">
+    <Border Width="390"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Background="{DynamicResource KairosSurface}"
+            BorderBrush="{DynamicResource KairosLine}"
+            BorderThickness="1"
+            CornerRadius="20"
+            Padding="28">
+      <StackPanel Spacing="16" HorizontalAlignment="Stretch">
+        <Image Source="/Assets/kairos.png" Width="58" Height="58" HorizontalAlignment="Center" />
+        <StackPanel Spacing="5">
+          <TextBlock Text="Kairos for Windows"
+                     FontSize="24"
+                     FontWeight="Bold"
+                     LetterSpacing="-0.7"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="A small, native companion for your day."
+                     FontSize="12"
+                     Foreground="{DynamicResource KairosMuted}"
+                     HorizontalAlignment="Center" />
+        </StackPanel>
+        <TextBlock Text="Connect this PC to bring your timer, projects, Pomodoro, and calendar into the tray. Sign-in happens in your browser; your password never touches the app."
+                   FontSize="11"
+                   LineHeight="18"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource KairosMuted}"
+                   TextAlignment="Center" />
+        <Button Classes="primary"
+                Content="Connect this PC"
+                Command="{Binding SignInCommand}"
+                HorizontalAlignment="Stretch" />
+        <ProgressBar IsIndeterminate="True"
+                     Height="3"
+                     IsVisible="{Binding Loading}" />
+        <TextBlock Text="{Binding Message}"
+                   FontSize="11"
+                   Foreground="{DynamicResource KairosAmber}"
+                   TextWrapping="Wrap"
+                   TextAlignment="Center"
+                   IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Text="A free Kairos account is required. You can revoke this PC anytime in Settings → Connected devices."
+                   FontSize="9.5"
+                   LineHeight="15"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource KairosFaint}"
+                   TextAlignment="Center" />
+        <TextBlock Text="Preview · macOS and Windows share the same workspace"
+                   FontSize="9"
+                   Foreground="{DynamicResource KairosFaint}"
+                   HorizontalAlignment="Center" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

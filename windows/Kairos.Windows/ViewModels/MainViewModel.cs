@@ -1,0 +1,1424 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Media;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Kairos.Windows.Models;
+using Kairos.Windows.Services;
+
+namespace Kairos.Windows.ViewModels;
+
+public enum AppSection
+{
+    Timer,
+    Calendar,
+}
+
+public partial class MainViewModel : ObservableObject
+{
+    private readonly TokenStoreService _tokens = new();
+    private readonly AuthService _auth = new();
+    private readonly DispatcherTimer _uiTimer;
+    private readonly DispatcherTimer _messageTimer;
+    private readonly DispatcherTimer _syncTimer;
+    private ApiClient? _api;
+    private DateTimeOffset _timerFetchedAt = DateTimeOffset.Now;
+    private bool _suppressProjectChange;
+    private bool _suppressPomodoroProjectChange;
+    private bool _followsToday = true;
+    private string _lastDayKey = "";
+    private int _retrySeconds = 5;
+    private DateTimeOffset? _retryAt;
+    private const int DefaultTimerReminderMinutes = 120;
+    private const int DefaultTimerReminderRepeatMinutes = 30;
+    private bool _suppressReminderSettings;
+    private string? _reminderSessionKey;
+    private int _reminderLastSlotSeconds;
+
+    [ObservableProperty] private MeResponse? _me;
+    [ObservableProperty] private TimerDto? _timer;
+    [ObservableProperty] private bool _signedIn;
+    [ObservableProperty] private bool _loading;
+    [ObservableProperty] private bool _offline;
+    [ObservableProperty] private string? _message;
+    [ObservableProperty] private DateTimeOffset? _lastSynced;
+    [ObservableProperty] private AppSection _section = AppSection.Timer;
+    [ObservableProperty] private DateTimeOffset _selectedDate = DateTimeOffset.Now;
+    [ObservableProperty] private string _clock = "00:00:00";
+    [ObservableProperty] private string _timerStatus = "Ready";
+    [ObservableProperty] private string _timerStatusKind = "idle";
+    [ObservableProperty] private string _timerItemName = "No project";
+    [ObservableProperty] private string? _timerItemColor;
+    [ObservableProperty] private string _description = "";
+    [ObservableProperty] private string _todayDateLabel = "";
+    [ObservableProperty] private bool _isToday = true;
+    [ObservableProperty] private int _todayTotalSeconds;
+    [ObservableProperty] private int _todaySessionCount;
+    [ObservableProperty] private string _windowTitle = "";
+    [ObservableProperty] private string _trayStatus = "Kairos";
+    [ObservableProperty] private int _elapsedNow;
+    [ObservableProperty] private int _visibleDayCount = 3;
+    [ObservableProperty] private bool _launchAtLogin = StartupService.IsEnabled();
+    [ObservableProperty] private bool _timerReminderEnabled = true;
+    [ObservableProperty] private int _timerReminderMinutes = DefaultTimerReminderMinutes;
+    [ObservableProperty] private int _timerReminderRepeatMinutes = DefaultTimerReminderRepeatMinutes;
+
+    public ObservableCollection<ItemDto> Items { get; } = [];
+    public ObservableCollection<ProjectOption> ProjectOptions { get; } = [];
+    public ObservableCollection<SessionDto> Sessions { get; } = [];
+    public ObservableCollection<SessionDto> CalendarSessions { get; } = [];
+    public ObservableCollection<SessionDto> RecentSessions { get; } = [];
+    public ObservableCollection<CalendarDayVm> CalendarDays { get; } = [];
+    public IReadOnlyList<int> TimerReminderMinuteOptions { get; } = [60, 90, 120, 180, 240, 480];
+    public IReadOnlyList<int> TimerReminderRepeatOptions { get; } = [0, 15, 30, 60, 120];
+
+    public PomodoroEngine Pomodoro { get; } = new();
+
+    private ProjectOption? _selectedProject;
+    public ProjectOption? SelectedProject
+    {
+        get => _selectedProject;
+        set
+        {
+            if (!SetProperty(ref _selectedProject, value) || _suppressProjectChange)
+            {
+                return;
+            }
+
+            if (Timer is not null)
+            {
+                _ = ChangeTimerItemAsync(value?.Item.Id);
+            }
+        }
+    }
+
+    private ProjectOption? _selectedPomodoroProject;
+    public ProjectOption? SelectedPomodoroProject
+    {
+        get => _selectedPomodoroProject;
+        set
+        {
+            if (!SetProperty(ref _selectedPomodoroProject, value) || _suppressPomodoroProjectChange)
+            {
+                return;
+            }
+
+            Pomodoro.ItemId = value?.Item.Id;
+            OnPropertyChanged(nameof(PomodoroColor));
+        }
+    }
+
+    public bool IsPro => Me?.Plan.IsPro == true;
+    public bool IsFree => !IsPro;
+    public bool HasTimer => Timer is not null;
+    public string? PomodoroColor => SelectedPomodoroProject?.Item.Color;
+    public IBrush SyncDotBrush => Offline
+        ? new SolidColorBrush(Color.Parse("#F2C94C"))
+        : new SolidColorBrush(Color.Parse("#6FCF97"));
+    public IBrush StatusDotBrush => TimerStatusKind switch
+    {
+        "offline" => new SolidColorBrush(Color.Parse("#F2C94C")),
+        "paused" => new SolidColorBrush(Color.Parse("#F2C94C")),
+        "live" => new SolidColorBrush(Color.Parse("#6FCF97")),
+        _ => new SolidColorBrush(Color.Parse("#8D7CF9")),
+    };
+    public bool IsSignedOut => !SignedIn;
+    public bool IsTimerSection => Section == AppSection.Timer;
+    public bool IsCalendarSection => Section == AppSection.Calendar;
+    public string SyncLabel => Offline ? "Offline" : "Synced";
+    public string AccountInitials => Initials(Me?.User.Name);
+    public string PlanLabel => IsPro ? "Pro" : "Free";
+    public string TodayTitle => IsToday ? "Today" : "Day";
+    public string TodayTotalLabel => FormatDuration(TodayTotalSeconds);
+    public string TodaySessionLabel => TodaySessionCount == 1 ? "1 session" : $"{TodaySessionCount} sessions";
+    public double CycleProgress => Timer is null ? 0 : (ElapsedSeconds() % 3600) / 3600.0 * 100;
+    public string CycleLabel => $"{(Timer is null ? 0 : ElapsedSeconds() % 3600 / 60):00} / 60 min";
+    public string PrimaryActionLabel => Timer is null ? "Start timer" : Timer.IsRunning ? "Pause" : "Resume";
+    public string PomodoroActionLabel => Pomodoro.Running ? "Pause" : Pomodoro.IsActive ? "Resume" : "Start";
+    public bool ShowStop => Timer is not null;
+    public int PomodoroSeconds => Pomodoro.FocusElapsedSeconds;
+    public DateTimeOffset? PomodoroStart => Pomodoro.FocusStartedAt;
+    public DateTimeOffset SelectedDayStart => SelectedDate;
+    public TimeZoneInfo AppTimezone => Timezone;
+    public string PomodoroPhaseLabel => Pomodoro.PhaseLabel;
+    public int PomodoroRemaining => Pomodoro.Remaining;
+    public string PomodoroRemainingLabel => FormatMinutes(Pomodoro.Remaining);
+    public double PomodoroProgress => Pomodoro.Progress;
+    public string PomodoroStatus => Pomodoro.Running ? "Counting down" : Pomodoro.IsActive ? "Paused" : "Ready";
+    public string PomodoroSubtitle => $"{Pomodoro.PhaseLabel} · {Pomodoro.Remaining / 60:00} min";
+    public string PomodoroRoundLabel => $"Round {Pomodoro.Completed + 1}";
+    public string CalendarTitle => CalendarTitleValue();
+    public string CalendarTotalLabel => FormatDuration(CalendarDays.Sum(day => day.TotalSeconds));
+    public string CalendarSessionLabel => CalendarDays.Sum(day => day.SessionCount) == 1
+        ? "1 session"
+        : $"{CalendarDays.Sum(day => day.SessionCount)} sessions";
+    public bool CanUsePomodoro => IsPro;
+    public bool ShowPomodoroCard => Timer is null;
+    public bool PomodoroRunning => Pomodoro.Running;
+    public bool PomodoroActive => Pomodoro.IsActive;
+
+    public MainViewModel()
+    {
+        Pomodoro.HasRegularTimer = () => Timer is not null;
+        Pomodoro.IsPro = () => IsPro;
+        Pomodoro.SaveFocus = SavePomodoroAsync;
+        Pomodoro.Notify = (title, body) => Notifications.Show(title, body);
+        Pomodoro.PropertyChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(PomodoroPhaseLabel));
+            OnPropertyChanged(nameof(PomodoroRemaining));
+            OnPropertyChanged(nameof(PomodoroRemainingLabel));
+            OnPropertyChanged(nameof(PomodoroProgress));
+            OnPropertyChanged(nameof(PomodoroStatus));
+            OnPropertyChanged(nameof(PomodoroSubtitle));
+            OnPropertyChanged(nameof(PomodoroRoundLabel));
+            OnPropertyChanged(nameof(PomodoroActionLabel));
+            OnPropertyChanged(nameof(PomodoroSeconds));
+            OnPropertyChanged(nameof(PomodoroStart));
+            OnPropertyChanged(nameof(PomodoroRunning));
+            OnPropertyChanged(nameof(PomodoroActive));
+            OnPropertyChanged(nameof(TodayTotalSeconds));
+            OnPropertyChanged(nameof(TodayTotalLabel));
+            UpdateTrayStatus();
+        };
+
+        _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _uiTimer.Tick += (_, _) => UiTick();
+        _uiTimer.Start();
+
+        _syncTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _syncTimer.Tick += (_, _) => _ = SyncTickAsync();
+        _syncTimer.Start();
+
+        _messageTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+        _messageTimer.Tick += (_, _) =>
+        {
+            _messageTimer.Stop();
+            Message = null;
+        };
+
+        if (TimerReminderStore.Load() is { } reminderState)
+        {
+            _reminderSessionKey = reminderState.SessionKey;
+            _reminderLastSlotSeconds = reminderState.LastSlotSeconds;
+        }
+
+        SelectedDate = StartOfDay(DateTimeOffset.Now);
+        _lastDayKey = DayKey(DateTimeOffset.Now);
+        IsToday = true;
+        TodayDateLabel = FormatDate(SelectedDate);
+        WindowTitle = FormatWindowTitle();
+        _ = InitializeAsync();
+    }
+
+    private async Task InitializeAsync()
+    {
+        var cached = CacheStore.Load();
+#if DEBUG
+        if (string.Equals(Environment.GetEnvironmentVariable("KAIROS_SECTION"), "calendar", StringComparison.OrdinalIgnoreCase))
+        {
+            Section = AppSection.Calendar;
+        }
+#endif
+        string? token = null;
+#if DEBUG
+        token = Environment.GetEnvironmentVariable("KAIROS_TOKEN");
+#endif
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            token = _tokens.Load();
+        }
+
+        if (!string.IsNullOrWhiteSpace(token))
+        {
+            _api = new ApiClient(token);
+            SignedIn = true;
+            if (cached is not null)
+            {
+                ApplyCache(cached);
+            }
+            await BootstrapAsync();
+        }
+        else
+        {
+            if (cached is not null)
+            {
+                ApplyCache(cached);
+            }
+            SignedIn = false;
+        }
+    }
+
+    public async Task BootstrapAsync()
+    {
+        if (_api is null)
+        {
+            return;
+        }
+
+        Loading = true;
+        try
+        {
+            var me = await _api.GetAsync<MeResponse>("me");
+            var items = await _api.GetAsync<ItemsResponse>("items");
+            var timer = await _api.GetAsync<TimerResponse>("timer");
+            Me = me;
+            SetItems(items.Items);
+            SetTimer(timer.Timer);
+            Offline = false;
+            SignedIn = true;
+            Message = null;
+            LastSynced = DateTimeOffset.Now;
+            _retrySeconds = 5;
+            _retryAt = null;
+            _lastDayKey = DayKey(DateTimeOffset.Now);
+            await LoadCalendarAsync();
+            NotifyDerived();
+        }
+        catch (ApiException error) when (error.Status == 401)
+        {
+            SignOut();
+        }
+        catch (Exception)
+        {
+            Offline = true;
+            Message = "Offline · showing the last synced state.";
+            if (CacheStore.Load() is { } cached)
+            {
+                ApplyCache(cached);
+            }
+            ScheduleRetry();
+        }
+        finally
+        {
+            Loading = false;
+        }
+    }
+
+    public async Task LoadCalendarAsync()
+    {
+        if (_api is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var center = StartOfDay(SelectedDate);
+            var start = center.AddDays(-3);
+            var end = center.AddDays(4);
+            var response = await _api.GetAsync<SessionsResponse>(
+                $"sessions?from={Uri.EscapeDataString(start.ToUniversalTime().ToString("O"))}&to={Uri.EscapeDataString(end.ToUniversalTime().ToString("O"))}");
+            CalendarSessions.Clear();
+            foreach (var session in response.Sessions)
+            {
+                CalendarSessions.Add(session);
+            }
+
+            Sessions.Clear();
+            var dayEnd = center.AddDays(1);
+            foreach (var session in response.Sessions.Where(s => s.StartTime < dayEnd && s.EndTime > center))
+            {
+                Sessions.Add(session);
+            }
+
+            Offline = false;
+            LastSynced = DateTimeOffset.Now;
+            _retrySeconds = 5;
+            _retryAt = null;
+            RefreshCalendarDays();
+            NotifyDerived();
+            PersistCache();
+        }
+        catch (Exception)
+        {
+            Offline = true;
+            ScheduleRetry();
+        }
+    }
+
+    [RelayCommand]
+    private async Task ToggleTimerAsync()
+    {
+        if (Timer is not null)
+        {
+            if (Timer.IsRunning)
+            {
+                await PauseTimerAsync();
+            }
+            else
+            {
+                await ResumeTimerAsync();
+            }
+        }
+        else
+        {
+            await StartTimerAsync();
+        }
+    }
+
+    public async Task StartTimerAsync()
+    {
+        if (_api is null || Pomodoro.IsActive)
+        {
+            if (Pomodoro.IsActive)
+            {
+                Message = "End the Pomodoro before starting the regular timer.";
+            }
+            return;
+        }
+
+        await MutateAsync(async () =>
+        {
+            var payload = new Dictionary<string, object?>
+            {
+                ["itemId"] = SelectedProject?.Item.Id,
+                ["description"] = Description,
+            };
+            var response = await _api.PostAsync<TimerResponse>("timer/start", payload);
+            SetTimer(response.Timer);
+        });
+    }
+
+    public async Task PauseTimerAsync()
+    {
+        if (_api is null)
+        {
+            return;
+        }
+        await MutateAsync(async () =>
+        {
+            var response = await _api.PostAsync<TimerResponse>("timer/pause");
+            SetTimer(response.Timer);
+        });
+    }
+
+    public async Task ResumeTimerAsync()
+    {
+        if (_api is null || Pomodoro.IsActive)
+        {
+            if (Pomodoro.IsActive)
+            {
+                Message = "End the Pomodoro before resuming the regular timer.";
+            }
+            return;
+        }
+        await MutateAsync(async () =>
+        {
+            var response = await _api.PostAsync<TimerResponse>("timer/resume");
+            SetTimer(response.Timer);
+        });
+    }
+
+    [RelayCommand]
+    private async Task StopTimerAsync()
+    {
+        if (Pomodoro.IsActive)
+        {
+            Pomodoro.End();
+            return;
+        }
+        if (_api is null)
+        {
+            return;
+        }
+        await MutateAsync(async () =>
+        {
+            var response = await _api.PostAsync<StopResponse>("timer/stop");
+            SetTimer(response.Timer);
+            await LoadCalendarAsync();
+        });
+    }
+
+    public async Task ChangeTimerItemAsync(string? itemId)
+    {
+        if (_api is null || Timer is null)
+        {
+            return;
+        }
+        await MutateAsync(async () =>
+        {
+            var response = await _api.PatchAsync<TimerResponse>("timer", new { itemId });
+            SetTimer(response.Timer);
+        });
+    }
+
+    [RelayCommand]
+    private async Task SaveDescriptionAsync()
+    {
+        if (_api is null || Timer is null)
+        {
+            return;
+        }
+        try
+        {
+            var response = await _api.PatchAsync<TimerResponse>("timer", new { description = Description });
+            SetTimer(response.Timer);
+            PersistCache();
+        }
+        catch (Exception)
+        {
+            Message = "Could not save the description.";
+        }
+    }
+
+    public async Task SavePomodoroAsync(DateTimeOffset start, DateTimeOffset end, string? note, string? itemId)
+    {
+        if (_api is null)
+        {
+            return;
+        }
+        try
+        {
+            await _api.PostAsync<SessionWriteResponse>("pomodoro/sessions", new
+            {
+                itemId,
+                startTime = start.ToUniversalTime().ToString("O"),
+                endTime = end.ToUniversalTime().ToString("O"),
+                description = note,
+            });
+            await LoadCalendarAsync();
+        }
+        catch (Exception)
+        {
+            Message = "Could not save the focus block.";
+        }
+    }
+
+    public async Task<bool> SaveSessionAsync(string? id, string? itemId, DateTimeOffset start, DateTimeOffset end, string description)
+    {
+        if (_api is null)
+        {
+            return false;
+        }
+        if (Offline)
+        {
+            Message = "Reconnect to edit the day.";
+            return false;
+        }
+        if (end <= start)
+        {
+            Message = "The end time must be after the start time.";
+            return false;
+        }
+
+        try
+        {
+            var payload = new Dictionary<string, object?>
+            {
+                ["itemId"] = string.IsNullOrWhiteSpace(itemId) ? null : itemId,
+                ["startTime"] = start.ToUniversalTime().ToString("O"),
+                ["endTime"] = end.ToUniversalTime().ToString("O"),
+                ["description"] = description,
+            };
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                await _api.PostAsync<SessionWriteResponse>("sessions", payload);
+            }
+            else
+            {
+                await _api.PatchAsync<SessionWriteResponse>($"sessions/{id}", payload);
+            }
+            await LoadCalendarAsync();
+            return true;
+        }
+        catch (Exception error)
+        {
+            Message = error.Message;
+            return false;
+        }
+    }
+
+    public async Task<bool> DeleteSessionAsync(string id)
+    {
+        if (_api is null)
+        {
+            return false;
+        }
+        if (Offline)
+        {
+            Message = "Reconnect to edit the day.";
+            return false;
+        }
+        try
+        {
+            await _api.DeleteAsync<SimpleOk>($"sessions/{id}");
+            await LoadCalendarAsync();
+            return true;
+        }
+        catch (Exception error)
+        {
+            Message = error.Message;
+            return false;
+        }
+    }
+
+    public async Task ResizeSessionAsync(SessionDto session, DateTimeOffset newEnd)
+    {
+        await SaveSessionAsync(
+            session.Id,
+            session.ItemId,
+            session.StartTime,
+            newEnd,
+            session.Description ?? "");
+    }
+
+    [RelayCommand]
+    private async Task SignInAsync()
+    {
+        Loading = true;
+        Message = null;
+        try
+        {
+            var token = await _auth.ConnectAsync();
+            _tokens.Save(token);
+            _api = new ApiClient(token);
+            SignedIn = true;
+            await BootstrapAsync();
+        }
+        catch (AuthException error)
+        {
+            Message = error.Message;
+        }
+        catch (Exception error)
+        {
+            Message = error.Message;
+        }
+        finally
+        {
+            Loading = false;
+        }
+    }
+
+    [RelayCommand]
+    private void SignOut()
+    {
+        if (_api is not null)
+        {
+            _ = _api.PostAsync<SimpleOk>("devices/revoke");
+        }
+        _tokens.Delete();
+        CacheStore.Clear();
+        _api = null;
+        Me = null;
+        Items.Clear();
+        ProjectOptions.Clear();
+        Sessions.Clear();
+        CalendarSessions.Clear();
+        RecentSessions.Clear();
+        Timer = null;
+        SignedIn = false;
+        Offline = false;
+        LastSynced = null;
+        Message = null;
+        Pomodoro.Reset();
+        SelectedProject = null;
+        SelectedPomodoroProject = null;
+        NotifyDerived();
+    }
+
+    [RelayCommand]
+    private void ShowTimer() => Section = AppSection.Timer;
+
+    [RelayCommand]
+    private void ShowCalendar() => Section = AppSection.Calendar;
+
+    [RelayCommand]
+    private async Task MoveCalendarAsync(string days)
+    {
+        if (int.TryParse(days, out var amount))
+        {
+            SelectedDate = StartOfDay(SelectedDate.AddDays(amount));
+            _followsToday = IsSelectedToday();
+            await LoadCalendarAsync();
+        }
+    }
+
+    [RelayCommand]
+    private async Task GoTodayAsync()
+    {
+        SelectedDate = StartOfDay(DateTimeOffset.Now);
+        _followsToday = true;
+        await LoadCalendarAsync();
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync()
+    {
+        await BootstrapAsync();
+    }
+
+    [RelayCommand]
+    private void OpenWeb(string path)
+    {
+        var url = $"{ApiClient.BaseUri.ToString().TrimEnd('/')}/{path.TrimStart('/')}";
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
+
+    [RelayCommand]
+    private void StartPomodoro()
+    {
+        if (!IsPro)
+        {
+            Message = "Pomodoro is a Pro feature. Upgrade on the web to use it.";
+            return;
+        }
+        if (Timer is not null)
+        {
+            Message = "A regular timer is running. Stop it first so time isn’t counted twice.";
+            return;
+        }
+        if (Pomodoro.IsActive)
+        {
+            Pomodoro.Resume();
+        }
+        else
+        {
+            Pomodoro.Start();
+        }
+        UpdateTrayStatus();
+    }
+
+    [RelayCommand]
+    private void PomodoroPrimary()
+    {
+        if (Pomodoro.Running)
+        {
+            Pomodoro.Pause();
+        }
+        else
+        {
+            StartPomodoro();
+        }
+    }
+
+    [RelayCommand]
+    private void PausePomodoro() => Pomodoro.Pause();
+
+    [RelayCommand]
+    private void ResumePomodoro() => Pomodoro.Resume();
+
+    [RelayCommand]
+    private void SkipPomodoro() => Pomodoro.Skip();
+
+    [RelayCommand]
+    private void EndPomodoro() => Pomodoro.End();
+
+    public void TogglePomodoro()
+    {
+        if (Pomodoro.Running)
+        {
+            Pomodoro.Pause();
+        }
+        else
+        {
+            StartPomodoro();
+        }
+    }
+
+    private async Task MutateAsync(Func<Task> operation)
+    {
+        Loading = true;
+        try
+        {
+            await operation();
+            Offline = false;
+            LastSynced = DateTimeOffset.Now;
+            Message = null;
+            NotifyDerived();
+            PersistCache();
+        }
+        catch (Exception error)
+        {
+            Message = error.Message;
+            Offline = true;
+            ScheduleRetry();
+        }
+        finally
+        {
+            Loading = false;
+        }
+    }
+
+    private void UiTick()
+    {
+        Clock = Timer is not null ? FormatClock(ElapsedSeconds()) : "00:00:00";
+        ElapsedNow = ElapsedSeconds();
+        OnPropertyChanged(nameof(PrimaryActionLabel));
+        OnPropertyChanged(nameof(CycleProgress));
+        OnPropertyChanged(nameof(CycleLabel));
+        OnPropertyChanged(nameof(TodayTotalSeconds));
+        OnPropertyChanged(nameof(TodayTotalLabel));
+        UpdateTrayStatus();
+        CheckDayChange();
+        CheckTimerReminder();
+    }
+
+    private void CheckTimerReminder()
+    {
+        if (!TimerReminderEnabled || Timer is not { IsRunning: true } running)
+        {
+            return;
+        }
+
+        var thresholdSeconds = Math.Max(1, TimerReminderMinutes) * 60;
+        var elapsed = ElapsedSeconds();
+        if (elapsed < thresholdSeconds)
+        {
+            return;
+        }
+
+        var repeatSeconds = Math.Max(0, TimerReminderRepeatMinutes) * 60;
+        var slot = repeatSeconds > 0
+            ? thresholdSeconds + (elapsed - thresholdSeconds) / repeatSeconds * repeatSeconds
+            : thresholdSeconds;
+
+        // The server creates a new TimerState row for each session, so the timer
+        // id is stable across pause/resume and unique per session.
+        var sessionKey = running.Id;
+        if (!string.Equals(_reminderSessionKey, sessionKey, StringComparison.Ordinal))
+        {
+            _reminderSessionKey = sessionKey;
+            _reminderLastSlotSeconds = 0;
+        }
+
+        if (slot <= _reminderLastSlotSeconds)
+        {
+            return;
+        }
+
+        _reminderLastSlotSeconds = slot;
+        TimerReminderStore.Save(new TimerReminderState
+        {
+            SessionKey = sessionKey,
+            LastSlotSeconds = slot,
+        });
+
+        PlayReminderSound();
+
+        var itemName = running.IsUnassigned || string.IsNullOrWhiteSpace(running.ItemName)
+            ? "Your timer"
+            : running.ItemName;
+        Notifications.Show(
+            "Timer still running",
+            $"{itemName} has been running for {FormatDuration(elapsed)}. Stop it or keep going?",
+            "⏱",
+            "Stop timer",
+            () => StopTimerCommand.Execute(null));
+    }
+
+    private static void PlayReminderSound()
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                Console.Beep(880, 150);
+                Console.Beep(660, 150);
+            }
+        }
+        catch (Exception)
+        {
+            // Audio is a nice-to-have; never let it break the reminder.
+        }
+    }
+
+    private async Task SyncTickAsync()
+    {
+        if (_api is null)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(Message) || Offline)
+        {
+            if (_retryAt is null || DateTimeOffset.Now >= _retryAt)
+            {
+                await BootstrapAsync();
+            }
+            return;
+        }
+
+        if (Timer?.IsRunning == true)
+        {
+            try
+            {
+                var response = await _api.GetAsync<TimerResponse>("timer");
+                SetTimer(response.Timer);
+                Offline = false;
+                LastSynced = DateTimeOffset.Now;
+            }
+            catch (Exception)
+            {
+                Offline = true;
+                ScheduleRetry();
+            }
+        }
+    }
+
+    private int ElapsedSeconds()
+    {
+        if (Timer is null)
+        {
+            return 0;
+        }
+        if (Offline)
+        {
+            return Timer.ElapsedSeconds;
+        }
+        if (Timer.IsRunning)
+        {
+            return Timer.ElapsedSeconds + Math.Max(0, (int)(DateTimeOffset.Now - _timerFetchedAt).TotalSeconds);
+        }
+        return Timer.ElapsedSeconds;
+    }
+
+    private void SetTimer(TimerDto? timer)
+    {
+        Timer = timer;
+        _timerFetchedAt = DateTimeOffset.Now;
+        if (timer is null)
+        {
+            _suppressProjectChange = true;
+            SelectedProject = null;
+            _suppressProjectChange = false;
+            Description = "";
+        }
+        else
+        {
+            _suppressProjectChange = true;
+            SelectedProject = ProjectOptions.FirstOrDefault(option =>
+                    timer.IsUnassigned ? option.Item.Id == "" : option.Item.Id == timer.ItemId)
+                ?? ProjectOptions.FirstOrDefault();
+            _suppressProjectChange = false;
+            Description = timer.Description ?? "";
+        }
+        NotifyDerived();
+        UpdateTrayStatus();
+    }
+
+    private void SetItems(List<ItemDto> items)
+    {
+        Items.Clear();
+        foreach (var item in items)
+        {
+            Items.Add(item);
+        }
+
+        ProjectOptions.Clear();
+        ProjectOptions.Add(new ProjectOption(new ItemDto { Id = "", Name = "No project" }, 0, "No project"));
+        var visible = items
+            .Where(item => !item.IsSystem)
+            .Where(item => item.ArchivedAt is null || item.ArchivedAt > DateTimeOffset.Now)
+            .ToList();
+        var byParent = visible
+            .GroupBy(item => item.ParentId ?? "")
+            .ToDictionary(group => group.Key, group => group.ToList());
+        void Walk(string? parent, int depth)
+        {
+            if (!byParent.TryGetValue(parent ?? "", out var children))
+            {
+                return;
+            }
+            foreach (var item in children.OrderBy(item => item.SortOrder).ThenBy(item => item.Name))
+            {
+                ProjectOptions.Add(new ProjectOption(item, depth, item.Name));
+                Walk(item.Id, depth + 1);
+            }
+        }
+        Walk(null, 0);
+
+        _suppressPomodoroProjectChange = true;
+        SelectedPomodoroProject = ProjectOptions.FirstOrDefault(option => option.Item.Id == (Pomodoro.ItemId ?? ""))
+            ?? ProjectOptions.FirstOrDefault();
+        _suppressPomodoroProjectChange = false;
+    }
+
+    private void RefreshCalendarDays()
+    {
+        CalendarDays.Clear();
+        var center = StartOfDay(SelectedDate);
+        var count = Math.Min(7, Math.Max(3, VisibleDayCount));
+        var half = count / 2;
+        for (var offset = -half; offset <= half; offset++)
+        {
+            var date = center.AddDays(offset);
+            var end = date.AddDays(1);
+            var daySessions = CalendarSessions
+                .Where(session => session.StartTime < end && session.EndTime > date)
+                .OrderBy(session => session.StartTime)
+                .ToList();
+            var local = TimeZoneInfo.ConvertTime(date, Timezone);
+            var isToday = DayKey(date) == DayKey(DateTimeOffset.Now);
+            var totalSeconds = daySessions.Sum(session => session.DurationSeconds);
+            var sessionCount = daySessions.Count;
+            if (isToday)
+            {
+                if (Timer is not null)
+                {
+                    var start = Timer.StartedAt < date ? date : Timer.StartedAt;
+                    totalSeconds += Math.Max(0, (int)(DateTimeOffset.Now - start).TotalSeconds);
+                    sessionCount++;
+                }
+                if (Pomodoro.IsActive && Pomodoro.FocusElapsedSeconds > 0)
+                {
+                    totalSeconds += Pomodoro.FocusElapsedSeconds;
+                    sessionCount++;
+                }
+            }
+            CalendarDays.Add(new CalendarDayVm
+            {
+                Date = date,
+                Weekday = local.ToString("ddd").ToUpperInvariant(),
+                DayNumber = local.Day.ToString(),
+                Month = local.ToString("MMM"),
+                IsToday = isToday,
+                TotalSeconds = totalSeconds,
+                SessionCount = sessionCount,
+                Sessions = new ObservableCollection<SessionDto>(daySessions),
+            });
+        }
+        OnPropertyChanged(nameof(CalendarTitle));
+        OnPropertyChanged(nameof(CalendarTotalLabel));
+        OnPropertyChanged(nameof(CalendarSessionLabel));
+    }
+
+    private string CalendarTitleValue()
+    {
+        if (CalendarDays.Count == 0)
+        {
+            return "";
+        }
+        var first = TimeZoneInfo.ConvertTime(CalendarDays[0].Date, Timezone);
+        var last = TimeZoneInfo.ConvertTime(CalendarDays[^1].Date, Timezone);
+        return first.Month == last.Month
+            ? $"{first:MMMM d}–{last.Day}, {last:yyyy}"
+            : $"{first:MMM d} – {last:MMM d}, {last:yyyy}";
+    }
+
+    public void SetCalendarWidth(double width)
+    {
+        var available = Math.Max(0, width - 48 - 56);
+        var count = Math.Min(7, Math.Max(3, (int)(available / 190)));
+        if (count % 2 == 0)
+        {
+            count--;
+        }
+        if (count == VisibleDayCount)
+        {
+            return;
+        }
+        VisibleDayCount = count;
+        RefreshCalendarDays();
+    }
+
+    private void NotifyDerived()
+    {
+        TimerItemName = Timer?.ItemName ?? "No project";
+        TimerItemColor = Timer?.ItemColor;
+        TimerStatus = Offline ? "Offline" : Timer is null ? "Ready" : Timer.IsRunning ? "Live" : "Paused";
+        TimerStatusKind = Offline ? "offline" : Timer is null ? "idle" : Timer.IsRunning ? "live" : "paused";
+        Clock = FormatClock(ElapsedSeconds());
+        IsToday = IsSelectedToday();
+        TodayDateLabel = FormatDate(SelectedDate);
+        WindowTitle = FormatWindowTitle();
+        TodayTitleValue();
+        RecentSessions.Clear();
+        foreach (var session in Sessions.OrderByDescending(session => session.EndTime).Take(3))
+        {
+            RecentSessions.Add(session);
+        }
+        TodayTotalSeconds = Sessions.Sum(session => session.DurationSeconds);
+        if (IsToday && Timer is not null)
+        {
+            TodayTotalSeconds += ElapsedSeconds();
+        }
+        if (IsToday && Pomodoro.IsActive)
+        {
+            TodayTotalSeconds += Pomodoro.FocusElapsedSeconds;
+        }
+        TodaySessionCount = Sessions.Count + (Timer is not null && IsToday ? 1 : 0) + (Pomodoro.IsActive && IsToday ? 1 : 0);
+        OnPropertyChanged(nameof(IsPro));
+        OnPropertyChanged(nameof(IsFree));
+        OnPropertyChanged(nameof(CanUsePomodoro));
+        OnPropertyChanged(nameof(ShowPomodoroCard));
+        OnPropertyChanged(nameof(PomodoroColor));
+        OnPropertyChanged(nameof(TodayTitle));
+        OnPropertyChanged(nameof(TodayTotalSeconds));
+        OnPropertyChanged(nameof(TodayTotalLabel));
+        OnPropertyChanged(nameof(TodaySessionCount));
+        OnPropertyChanged(nameof(TodaySessionLabel));
+        OnPropertyChanged(nameof(TodayTitle));
+        OnPropertyChanged(nameof(CycleProgress));
+        OnPropertyChanged(nameof(CycleLabel));
+        OnPropertyChanged(nameof(SyncLabel));
+        OnPropertyChanged(nameof(AccountInitials));
+        OnPropertyChanged(nameof(PlanLabel));
+        OnPropertyChanged(nameof(PrimaryActionLabel));
+        OnPropertyChanged(nameof(PomodoroActionLabel));
+        OnPropertyChanged(nameof(PomodoroSeconds));
+        OnPropertyChanged(nameof(PomodoroStart));
+        OnPropertyChanged(nameof(ShowStop));
+        OnPropertyChanged(nameof(SelectedDayStart));
+        OnPropertyChanged(nameof(AppTimezone));
+        OnPropertyChanged(nameof(HasTimer));
+        UpdateTrayStatus();
+    }
+
+    private void TodayTitleValue()
+    {
+        OnPropertyChanged(nameof(TodayTitle));
+    }
+
+    private void UpdateTrayStatus()
+    {
+        TrayStatus = !SignedIn
+            ? "Kairos · signed out"
+            : Offline
+                ? "Kairos · offline"
+                : Pomodoro.IsActive
+                    ? $"Kairos · {Pomodoro.PhaseLabel} {FormatMinutes(Pomodoro.Remaining)}"
+                    : Timer is null
+                        ? "Kairos · ready"
+                        : Timer.IsRunning
+                            ? $"Kairos · {Clock}"
+                            : $"Kairos · paused {Clock}";
+        OnPropertyChanged(nameof(TrayStatus));
+    }
+
+    private void CheckDayChange()
+    {
+        var key = DayKey(DateTimeOffset.Now);
+        if (key == _lastDayKey)
+        {
+            return;
+        }
+
+        _lastDayKey = key;
+        if (_followsToday)
+        {
+            SelectedDate = StartOfDay(DateTimeOffset.Now);
+            _ = LoadCalendarAsync();
+        }
+        RefreshCalendarDays();
+        NotifyDerived();
+    }
+
+    private bool IsSelectedToday() => DayKey(SelectedDate) == DayKey(DateTimeOffset.Now);
+
+    private void ScheduleRetry()
+    {
+        _retryAt = DateTimeOffset.Now.AddSeconds(_retrySeconds);
+        _retrySeconds = Math.Min(300, _retrySeconds * 2);
+    }
+
+    private void ApplyCache(CacheSnapshot cache)
+    {
+        Me = cache.Me;
+        SetItems(cache.Items);
+        SetTimer(cache.Timer);
+        Sessions.Clear();
+        foreach (var session in cache.Sessions)
+        {
+            Sessions.Add(session);
+        }
+        CalendarSessions.Clear();
+        foreach (var session in cache.CalendarSessions)
+        {
+            CalendarSessions.Add(session);
+        }
+        if (DateTimeOffset.TryParse(cache.DayKey, out var date))
+        {
+            SelectedDate = StartOfDay(date);
+        }
+        LastSynced = cache.SavedAt;
+        _timerFetchedAt = cache.SavedAt;
+        Offline = true;
+        SignedIn = _api is not null || SignedIn;
+        RefreshCalendarDays();
+        NotifyDerived();
+    }
+
+    private void PersistCache()
+    {
+        CacheStore.Save(new CacheSnapshot
+        {
+            Me = Me,
+            Items = Items.ToList(),
+            Timer = Timer,
+            DayKey = DayKey(SelectedDate),
+            Sessions = Sessions.ToList(),
+            CalendarSessions = CalendarSessions.ToList(),
+            SavedAt = DateTimeOffset.Now,
+        });
+    }
+
+    partial void OnSignedInChanged(bool value) => OnPropertyChanged(nameof(IsSignedOut));
+
+    partial void OnSectionChanged(AppSection value)
+    {
+        OnPropertyChanged(nameof(IsTimerSection));
+        OnPropertyChanged(nameof(IsCalendarSection));
+    }
+
+    partial void OnOfflineChanged(bool value)
+    {
+        OnPropertyChanged(nameof(SyncLabel));
+        OnPropertyChanged(nameof(SyncDotBrush));
+    }
+
+    partial void OnTimerStatusKindChanged(string value) => OnPropertyChanged(nameof(StatusDotBrush));
+
+    partial void OnMessageChanged(string? value)
+    {
+        if (_messageTimer is null)
+        {
+            return;
+        }
+
+        _messageTimer.Stop();
+        if (!string.IsNullOrWhiteSpace(value) && !value.StartsWith("Offline", StringComparison.Ordinal))
+        {
+            _messageTimer.Start();
+        }
+    }
+
+    partial void OnMeChanged(MeResponse? value) => ApplyReminderSettings(value?.User);
+
+    partial void OnTimerReminderEnabledChanged(bool oldValue, bool newValue)
+    {
+        if (_suppressReminderSettings)
+        {
+            return;
+        }
+
+        _ = SaveReminderPreferenceAsync(
+            new { timerReminderEnabled = newValue },
+            () => TimerReminderEnabled = oldValue);
+    }
+
+    partial void OnTimerReminderMinutesChanged(int oldValue, int newValue)
+    {
+        if (_suppressReminderSettings)
+        {
+            return;
+        }
+
+        var normalized = NormalizeReminderMinutes(newValue);
+        if (normalized != newValue)
+        {
+            SetReminderSetting(() => TimerReminderMinutes = normalized);
+            return;
+        }
+
+        _ = SaveReminderPreferenceAsync(
+            new { timerReminderMinutes = normalized },
+            () => TimerReminderMinutes = oldValue);
+    }
+
+    partial void OnTimerReminderRepeatMinutesChanged(int oldValue, int newValue)
+    {
+        if (_suppressReminderSettings)
+        {
+            return;
+        }
+
+        var normalized = NormalizeReminderRepeatMinutes(newValue);
+        if (normalized != newValue)
+        {
+            SetReminderSetting(() => TimerReminderRepeatMinutes = normalized);
+            return;
+        }
+
+        _ = SaveReminderPreferenceAsync(
+            new { timerReminderRepeatMinutes = normalized },
+            () => TimerReminderRepeatMinutes = oldValue);
+    }
+
+    private void ApplyReminderSettings(UserDto? user)
+    {
+        _suppressReminderSettings = true;
+        try
+        {
+            TimerReminderEnabled = user?.TimerReminderEnabled ?? true;
+            TimerReminderMinutes = NormalizeReminderMinutes(
+                user?.TimerReminderMinutes ?? DefaultTimerReminderMinutes);
+            TimerReminderRepeatMinutes = NormalizeReminderRepeatMinutes(
+                user?.TimerReminderRepeatMinutes ?? DefaultTimerReminderRepeatMinutes);
+        }
+        finally
+        {
+            _suppressReminderSettings = false;
+        }
+    }
+
+    private async Task SaveReminderPreferenceAsync(object payload, Action revert)
+    {
+        if (_api is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _api.PatchAsync<SimpleOk>("preferences", payload);
+            if (Me?.User is { } user)
+            {
+                user.TimerReminderEnabled = TimerReminderEnabled;
+                user.TimerReminderMinutes = TimerReminderMinutes;
+                user.TimerReminderRepeatMinutes = TimerReminderRepeatMinutes;
+            }
+            _reminderSessionKey = null;
+            _reminderLastSlotSeconds = 0;
+            TimerReminderStore.Save(new TimerReminderState());
+            Offline = false;
+            PersistCache();
+        }
+        catch (Exception)
+        {
+            SetReminderSetting(revert);
+            Message = "Could not save the timer reminder setting.";
+        }
+    }
+
+    private void SetReminderSetting(Action update)
+    {
+        _suppressReminderSettings = true;
+        try
+        {
+            update();
+        }
+        finally
+        {
+            _suppressReminderSettings = false;
+        }
+    }
+
+    private static int NormalizeReminderMinutes(int value) =>
+        value is 60 or 90 or 120 or 180 or 240 or 480 ? value : DefaultTimerReminderMinutes;
+
+    private static int NormalizeReminderRepeatMinutes(int value) =>
+        value is 0 or 15 or 30 or 60 or 120 ? value : DefaultTimerReminderRepeatMinutes;
+
+    partial void OnLaunchAtLoginChanged(bool value) => StartupService.Set(value);
+
+    private static string Initials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return "K";
+        }
+
+        var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2);
+        return string.Concat(parts.Select(part => char.ToUpperInvariant(part[0])));
+    }
+
+    private TimeZoneInfo Timezone
+    {
+        get
+        {
+            var id = Me?.User.Timezone;
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                return TimeZoneInfo.Local;
+            }
+            try
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById(id);
+            }
+            catch (TimeZoneNotFoundException)
+            {
+                return TimeZoneInfo.Local;
+            }
+            catch (InvalidTimeZoneException)
+            {
+                return TimeZoneInfo.Local;
+            }
+        }
+    }
+
+    private DateTimeOffset StartOfDay(DateTimeOffset date)
+    {
+        var local = TimeZoneInfo.ConvertTime(date, Timezone);
+        var start = new DateTime(local.Year, local.Month, local.Day, 0, 0, 0, DateTimeKind.Unspecified);
+        return new DateTimeOffset(start, Timezone.GetUtcOffset(start));
+    }
+
+    private string DayKey(DateTimeOffset date)
+    {
+        var local = TimeZoneInfo.ConvertTime(date, Timezone);
+        return local.ToString("yyyy-MM-dd");
+    }
+
+    private string FormatDate(DateTimeOffset date)
+    {
+        return TimeZoneInfo.ConvertTime(date, Timezone).ToString("MMM d");
+    }
+
+    private string FormatWindowTitle()
+    {
+        var center = StartOfDay(SelectedDate);
+        var first = center.AddDays(-3);
+        var last = center.AddDays(3);
+        var firstLocal = TimeZoneInfo.ConvertTime(first, Timezone);
+        var lastLocal = TimeZoneInfo.ConvertTime(last, Timezone);
+        return firstLocal.Month == lastLocal.Month
+            ? $"{firstLocal:MMMM d}–{lastLocal:d}, {lastLocal:yyyy}"
+            : $"{firstLocal:MMM d} – {lastLocal:MMM d}, {lastLocal:yyyy}";
+    }
+
+    private static string FormatClock(int seconds)
+    {
+        var total = Math.Max(0, seconds);
+        return $"{total / 3600:00}:{total % 3600 / 60:00}:{total % 60:00}";
+    }
+
+    public static string FormatMinutes(int seconds)
+    {
+        var total = Math.Max(0, seconds);
+        return $"{total / 60:00}:{total % 60:00}";
+    }
+
+    public static string FormatDuration(int seconds)
+    {
+        var total = Math.Max(0, seconds);
+        if (total < 60)
+        {
+            return $"{total}s";
+        }
+        var hours = total / 3600;
+        var minutes = total % 3600 / 60;
+        return hours > 0 ? (minutes > 0 ? $"{hours}h {minutes}m" : $"{hours}h") : $"{minutes}m";
+    }
+}
+
+/// <summary>
+/// Thin wrapper so token storage can be swapped or mocked without changing the view model.
+/// </summary>
+public sealed class TokenStoreService
+{
+    public string? Load() => TokenStore.Load();
+    public void Save(string token) => TokenStore.Save(token);
+    public void Delete() => TokenStore.Delete();
+}
+
+
+public sealed class CalendarDayVm
+{
+    public DateTimeOffset Date { get; init; }
+    public string Weekday { get; init; } = "";
+    public string DayNumber { get; init; } = "";
+    public string Month { get; init; } = "";
+    public bool IsToday { get; init; }
+    public int TotalSeconds { get; init; }
+    public int SessionCount { get; init; }
+    public ObservableCollection<SessionDto> Sessions { get; init; } = [];
+    public string TotalLabel => MainViewModel.FormatDuration(TotalSeconds);
+    public string CountLabel => SessionCount == 1 ? "1 session" : $"{SessionCount} sessions";
+}

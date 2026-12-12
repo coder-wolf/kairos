@@ -1,0 +1,90 @@
+package live.kairos.android.data
+
+import android.content.Context
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+@Serializable
+data class CachedData(
+    val me: MeResponse? = null,
+    val items: List<ItemDto> = emptyList(),
+    val timer: TimerDto? = null,
+    val today: List<SessionDto> = emptyList(),
+    val day: List<SessionDto> = emptyList(),
+    val goals: List<GoalDto> = emptyList(),
+    val goalsMonth: String = "",
+    val savedAt: Long = 0,
+)
+
+@Serializable
+data class PendingSession(
+    val itemId: String?,
+    val startTime: String,
+    val endTime: String,
+    val description: String,
+    val pomodoro: Boolean = false,
+)
+
+@Serializable
+data class LocalFocus(
+    val timer: ActiveTimer? = null,
+    val pomodoro: PomodoroState = PomodoroState(),
+)
+
+class AppStore(context: Context) {
+    private val prefs = context.getSharedPreferences("kairos_cache", Context.MODE_PRIVATE)
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    fun saveCache(data: CachedData) {
+        prefs.edit().putString(KEY_CACHE, json.encodeToString(data)).apply()
+    }
+
+    fun readCache(): CachedData? = prefs.getString(KEY_CACHE, null)?.let {
+        runCatching { json.decodeFromString<CachedData>(it) }.getOrNull()
+    }
+
+    fun saveLocalFocus(data: LocalFocus) {
+        prefs.edit().putString(KEY_FOCUS, json.encodeToString(data)).apply()
+    }
+
+    fun readLocalFocus(): LocalFocus? = prefs.getString(KEY_FOCUS, null)?.let {
+        runCatching { json.decodeFromString<LocalFocus>(it) }.getOrNull()
+    }
+
+    fun savePendingSessions(sessions: List<PendingSession>) {
+        prefs.edit().putString(KEY_PENDING, json.encodeToString(sessions)).apply()
+    }
+
+    fun readPendingSessions(): List<PendingSession> =
+        prefs.getString(KEY_PENDING, null)?.let {
+            runCatching { json.decodeFromString<List<PendingSession>>(it) }.getOrNull()
+        } ?: emptyList()
+
+    fun savePomodoroSettings(state: PomodoroState) {
+        prefs.edit()
+            .putInt("focusMinutes", state.focusMinutes)
+            .putInt("shortBreakMinutes", state.shortBreakMinutes)
+            .putInt("longBreakMinutes", state.longBreakMinutes)
+            .putInt("rounds", state.rounds)
+            .apply()
+    }
+
+    fun focusMinutes(): Int = prefs.getInt("focusMinutes", 25)
+    fun shortBreakMinutes(): Int = prefs.getInt("shortBreakMinutes", 5)
+    fun longBreakMinutes(): Int = prefs.getInt("longBreakMinutes", 15)
+    fun rounds(): Int = prefs.getInt("rounds", 4)
+
+    fun clearAll() {
+        prefs.edit().clear().apply()
+    }
+
+    companion object {
+        private const val KEY_CACHE = "cache"
+        private const val KEY_FOCUS = "local_focus"
+        private const val KEY_PENDING = "pending_sessions"
+    }
+}

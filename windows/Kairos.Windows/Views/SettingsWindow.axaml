@@ -1,0 +1,156 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Kairos.Windows.Views.SettingsWindow"
+        Title="Settings"
+        Width="560"
+        Height="720"
+        Background="{DynamicResource KairosBg}"
+        Icon="/Assets/kairos.ico"
+        WindowStartupLocation="CenterOwner">
+  <ScrollViewer x:Name="SettingsScroll">
+    <StackPanel Margin="24" Spacing="14">
+      <StackPanel Spacing="2" Margin="0,0,0,4">
+        <TextBlock Text="Settings" FontSize="24" FontWeight="Bold" LetterSpacing="-0.6" />
+        <TextBlock Text="Kairos for Windows · preview 1.0.2" FontSize="10.5" Foreground="{DynamicResource KairosFaint}" />
+      </StackPanel>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="label" Text="ACCOUNT" />
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource KairosAccentSoft}">
+              <TextBlock Text="{Binding AccountInitials}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         FontWeight="Bold" Foreground="{DynamicResource KairosAccent}" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Me.User.Name}" FontSize="12" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Me.User.Email}" FontSize="10" Foreground="{DynamicResource KairosFaint}" />
+            </StackPanel>
+            <Border Grid.Column="2" Background="{DynamicResource KairosAccentSoft}" CornerRadius="20" Padding="8,3"
+                    VerticalAlignment="Center">
+              <TextBlock Text="{Binding PlanLabel}" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource KairosAccent}" />
+            </Border>
+          </Grid>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="secondary" Content="Manage plan" Command="{Binding OpenWebCommand}" CommandParameter="/billing" />
+            <Button Classes="quiet" Content="Sign out" Click="OnSignOut" Foreground="{DynamicResource KairosRed}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="label" Text="GENERAL" />
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Launch at login" FontSize="12" FontWeight="Medium" />
+              <TextBlock Text="Start Kairos quietly in the notification area when you sign in." FontSize="10"
+                         Foreground="{DynamicResource KairosFaint}" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding LaunchAtLogin}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="label" Text="POMODORO" />
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Focus minutes" VerticalAlignment="Center" FontSize="12" />
+            <NumericUpDown Grid.Column="1" Value="{Binding Pomodoro.FocusMinutes}" Minimum="1" Maximum="180"
+                           Increment="1" FormatString="0" Width="110" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Short break minutes" VerticalAlignment="Center" FontSize="12" />
+            <NumericUpDown Grid.Column="1" Value="{Binding Pomodoro.ShortBreakMinutes}" Minimum="1" Maximum="60"
+                           Increment="1" FormatString="0" Width="110" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Long break minutes" VerticalAlignment="Center" FontSize="12" />
+            <NumericUpDown Grid.Column="1" Value="{Binding Pomodoro.LongBreakMinutes}" Minimum="1" Maximum="90"
+                           Increment="1" FormatString="0" Width="110" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Rounds before a long break" VerticalAlignment="Center" FontSize="12" />
+            <NumericUpDown Grid.Column="1" Value="{Binding Pomodoro.SessionsUntilLongBreak}" Minimum="2" Maximum="8"
+                           Increment="1" FormatString="0" Width="110" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="label" Text="TIMER REMINDER" />
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Long-running timer reminder" FontSize="12" FontWeight="Medium" />
+              <TextBlock Text="Show a notification when the regular timer keeps running." FontSize="10"
+                         Foreground="{DynamicResource KairosFaint}" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding TimerReminderEnabled}" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding TimerReminderEnabled}">
+            <TextBlock Text="Remind after" VerticalAlignment="Center" FontSize="12" />
+            <ComboBox Grid.Column="1" Width="150"
+                      ItemsSource="{Binding TimerReminderMinuteOptions}"
+                      SelectedItem="{Binding TimerReminderMinutes, Mode=TwoWay}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding ., StringFormat='{}{0} min'}" FontSize="11" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding TimerReminderEnabled}">
+            <TextBlock Text="Repeat" VerticalAlignment="Center" FontSize="12" />
+            <ComboBox Grid.Column="1" Width="150"
+                      ItemsSource="{Binding TimerReminderRepeatOptions}"
+                      SelectedItem="{Binding TimerReminderRepeatMinutes, Mode=TwoWay}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding ., StringFormat='{}{0} min'}" FontSize="11" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <TextBlock Text="Pauses pause the reminder clock. Set repeat to 0 to remind only once per timer session."
+                     FontSize="9.5" TextWrapping="Wrap" Foreground="{DynamicResource KairosFaint}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="label" Text="GLOBAL SHORTCUTS" />
+          <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Start or pause" FontSize="12" /><TextBlock Grid.Column="1" Text="Ctrl + Alt + Space" FontFamily="Consolas,Menlo" FontSize="11" Foreground="{DynamicResource KairosMuted}" /></Grid>
+          <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Stop and save" FontSize="12" /><TextBlock Grid.Column="1" Text="Ctrl + Alt + Shift + Space" FontFamily="Consolas,Menlo" FontSize="11" Foreground="{DynamicResource KairosMuted}" /></Grid>
+          <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Open Kairos" FontSize="12" /><TextBlock Grid.Column="1" Text="Ctrl + Alt + K" FontFamily="Consolas,Menlo" FontSize="11" Foreground="{DynamicResource KairosMuted}" /></Grid>
+          <TextBlock Text="Shortcuts work from any app. Customization arrives after 1.0." FontSize="9.5"
+                     Foreground="{DynamicResource KairosFaint}" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="label" Text="NOTIFICATIONS" />
+          <TextBlock Text="Pomodoro phase notifications appear in the corner of your screen. A test button is below." FontSize="10.5"
+                     TextWrapping="Wrap" Foreground="{DynamicResource KairosMuted}" />
+          <Button Classes="secondary" Content="Test notification" Click="OnTestNotification" HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="label" Text="ABOUT" />
+          <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Version" FontSize="12" /><TextBlock Grid.Column="1" Text="1.0.2 preview" FontSize="11" Foreground="{DynamicResource KairosMuted}" /></Grid>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Classes="link" Content="Kairos website" Command="{Binding OpenWebCommand}" CommandParameter="/" />
+            <Button Classes="link" Content="Privacy" Command="{Binding OpenWebCommand}" CommandParameter="/privacy" />
+            <Button Classes="link" Content="Check for updates" Command="{Binding OpenWebCommand}" CommandParameter="/download#windows" />
+          </StackPanel>
+          <TextBlock Text="The app stores a revocable device token in Windows Credential Locker and caches the last synced state locally. No screen capture, window titles, or automatic tracking." FontSize="9.5"
+                     TextWrapping="Wrap" Foreground="{DynamicResource KairosFaint}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</Window>

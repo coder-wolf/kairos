@@ -1,0 +1,225 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Kairos.Windows.Controls"
+             x:Class="Kairos.Windows.Views.TimerPage">
+  <Grid ColumnDefinitions="*,18,300" Margin="24,18,24,24">
+    <Border Grid.Column="0" Classes="card">
+      <Grid RowDefinitions="Auto,*,Auto,Auto">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Ellipse Width="6" Height="6" Fill="{Binding StatusDotBrush}" />
+            <TextBlock Text="{Binding TimerStatus}"
+                       FontSize="10"
+                       FontWeight="Bold"
+                       LetterSpacing="1"
+                       Foreground="{DynamicResource KairosGreen}" />
+          </StackPanel>
+          <ComboBox Grid.Column="1"
+                    Width="200"
+                    ItemsSource="{Binding ProjectOptions}"
+                    SelectedItem="{Binding SelectedProject}"
+                    PlaceholderText="No project">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Label}" FontSize="11" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </Grid>
+
+        <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="18">
+          <TextBlock Classes="clock" Text="{Binding Clock}" />
+          <TextBox Text="{Binding Description}"
+                   PlaceholderText="Add a note about this session…"
+                   LostFocus="OnDescriptionLostFocus"
+                   MaxLength="280" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Spacing="6" Margin="0,14,0,0">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="60 MINUTE CYCLE" />
+            <TextBlock Grid.Column="1"
+                       Classes="mono"
+                       Text="{Binding CycleLabel}"
+                       FontSize="9.5"
+                       Foreground="{DynamicResource KairosFaint}" />
+          </Grid>
+          <ProgressBar Classes="cycle"
+                       Minimum="0"
+                       Maximum="100"
+                       Value="{Binding CycleProgress}" />
+        </StackPanel>
+
+        <Grid Grid.Row="3" ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,16,0,0">
+          <Button Classes="primary"
+                  Content="{Binding PrimaryActionLabel}"
+                  Command="{Binding ToggleTimerCommand}"
+                  MinWidth="170" />
+          <Button Grid.Column="1"
+                  Classes="secondary"
+                  Content="Stop"
+                  Command="{Binding StopTimerCommand}"
+                  IsVisible="{Binding ShowStop}"
+                  Margin="8,0,0,0" />
+          <Button Grid.Column="3"
+                  Classes="link"
+                  Content="Projects on web"
+                  Command="{Binding OpenWebCommand}"
+                  CommandParameter="/workspace"
+                  VerticalAlignment="Center" />
+        </Grid>
+      </Grid>
+    </Border>
+
+    <StackPanel Grid.Column="2" Spacing="18">
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="{Binding TodayTitle}" />
+            <TextBlock Grid.Column="1"
+                       Text="{Binding TodayDateLabel}"
+                       FontSize="10"
+                       Foreground="{DynamicResource KairosFaint}" />
+          </Grid>
+
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <TextBlock Text="{Binding TodayTotalLabel}"
+                       FontSize="28"
+                       FontWeight="Bold"
+                       LetterSpacing="-0.7" />
+            <TextBlock Text="{Binding TodaySessionLabel}"
+                       FontSize="11"
+                       Foreground="{DynamicResource KairosFaint}"
+                       VerticalAlignment="Bottom"
+                       Margin="0,0,0,4" />
+          </StackPanel>
+
+          <ScrollViewer x:Name="TodayScroll" Height="132" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Hidden">
+            <controls:MiniTimeline Height="240"
+                                   Sessions="{Binding Sessions}"
+                                   Timer="{Binding Timer}"
+                                   Elapsed="{Binding ElapsedNow}"
+                                   PomodoroStart="{Binding PomodoroStart}"
+                                   PomodoroSeconds="{Binding PomodoroSeconds}"
+                                   PomodoroColor="{Binding PomodoroColor}"
+                                   TimeZone="{Binding AppTimezone}"
+                                   IsToday="{Binding IsToday}"
+                                   DayStart="{Binding SelectedDayStart}" />
+          </ScrollViewer>
+
+          <ItemsControl ItemsSource="{Binding RecentSessions}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,3">
+                  <TextBlock Text="{Binding ItemName}"
+                             FontSize="10.5"
+                             Foreground="{DynamicResource KairosMuted}"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding StartTime, StringFormat='{}{0:HH:mm}'}"
+                             FontFamily="Consolas,Menlo"
+                             FontSize="9"
+                             Foreground="{DynamicResource KairosFaint}"
+                             Margin="6,0" />
+                  <TextBlock Grid.Column="2"
+                             Text="{Binding DurationText}"
+                             FontFamily="Consolas,Menlo"
+                             FontSize="9"
+                             Foreground="{DynamicResource KairosFaint}"
+                             Width="42"
+                             TextAlignment="Right" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Button Classes="link"
+                  Content="Open day ↗"
+                  HorizontalAlignment="Left"
+                  Command="{Binding OpenWebCommand}"
+                  CommandParameter="/calendar" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="POMODORO" />
+            <Border Grid.Column="1"
+                    Background="{DynamicResource KairosAccentSoft}"
+                    CornerRadius="20"
+                    Padding="8,3">
+              <TextBlock Text="{Binding PomodoroPhaseLabel}"
+                         FontSize="9"
+                         FontWeight="Bold"
+                         Foreground="{DynamicResource KairosTomato}" />
+            </Border>
+          </Grid>
+
+          <Grid ColumnDefinitions="Auto,*">
+            <controls:RingProgress Width="56"
+                                   Height="56"
+                                   Progress="{Binding PomodoroProgress}"
+                                   RingBrush="{DynamicResource KairosTomato}"
+                                   TrackBrush="{DynamicResource KairosLineStrong}"
+                                   Thickness="4" />
+            <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding PomodoroRemainingLabel}"
+                         FontFamily="Consolas,Menlo"
+                         FontSize="26"
+                         FontWeight="SemiBold" />
+              <TextBlock Text="{Binding PomodoroStatus}"
+                         FontSize="10"
+                         Foreground="{DynamicResource KairosFaint}" />
+            </StackPanel>
+          </Grid>
+
+          <ComboBox ItemsSource="{Binding ProjectOptions}"
+                    SelectedItem="{Binding SelectedPomodoroProject}"
+                    PlaceholderText="No project">
+            <ComboBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding Label}" FontSize="11" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+
+          <TextBox Text="{Binding Pomodoro.Description, Mode=TwoWay}"
+                   PlaceholderText="Add details…"
+                   MaxLength="280" />
+
+          <Grid ColumnDefinitions="Auto,Auto,Auto,*">
+            <Button Classes="primary"
+                    Content="{Binding PomodoroActionLabel}"
+                    Command="{Binding PomodoroPrimaryCommand}"
+                    MinWidth="74"
+                    MinHeight="34" />
+            <Button Grid.Column="1"
+                    Classes="quiet"
+                    Content="Skip"
+                    Command="{Binding SkipPomodoroCommand}"
+                    Margin="6,0,0,0" />
+            <Button Grid.Column="2"
+                    Classes="quiet"
+                    Content="End"
+                    Foreground="{DynamicResource KairosRed}"
+                    Command="{Binding EndPomodoroCommand}"
+                    Margin="4,0,0,0" />
+            <TextBlock Grid.Column="3"
+                       Text="{Binding PomodoroRoundLabel}"
+                       FontSize="9"
+                       Foreground="{DynamicResource KairosFaint}"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Center" />
+          </Grid>
+
+          <Button Classes="link"
+                  Content="Pomodoro is a Pro feature · Upgrade"
+                  Command="{Binding OpenWebCommand}"
+                  CommandParameter="/billing"
+                  IsVisible="{Binding IsFree}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </Grid>
+</UserControl>

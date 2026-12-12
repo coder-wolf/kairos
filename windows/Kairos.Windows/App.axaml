@@ -1,0 +1,32 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Kairos.Windows.App"
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <Fluent2Theme />
+    <StyleInclude Source="avares://Kairos.Windows/Styles/Theme.axaml" />
+  </Application.Styles>
+
+  <TrayIcon.Icons>
+    <TrayIcons>
+      <TrayIcon
+                Icon="/Assets/kairos.ico"
+                ToolTipText="Kairos"
+                IsVisible="True">
+        <TrayIcon.Menu>
+          <NativeMenu>
+            <NativeMenuItem Header="Kairos · ready" IsEnabled="False" />
+            <NativeMenuItemSeparator />
+            <NativeMenuItem Header="Open Kairos" Click="OnTrayOpen" />
+            <NativeMenuItemSeparator />
+            <NativeMenuItem Header="Start / Pause" Click="OnTrayToggle" />
+            <NativeMenuItem Header="Stop" Click="OnTrayStop" />
+            <NativeMenuItemSeparator />
+            <NativeMenuItem Header="Settings" Click="OnTraySettings" />
+            <NativeMenuItem Header="Quit" Click="OnTrayQuit" />
+          </NativeMenu>
+        </TrayIcon.Menu>
+      </TrayIcon>
+    </TrayIcons>
+  </TrayIcon.Icons>
+</Application>

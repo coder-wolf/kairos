@@ -1,0 +1,238 @@
+package live.kairos.android.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import live.kairos.android.ui.components.KairosMark
+import live.kairos.android.ui.components.MessageBanner
+import live.kairos.android.data.FocusMode
+import live.kairos.android.ui.screens.CalendarScreen
+import live.kairos.android.ui.screens.FocusFullScreen
+import live.kairos.android.ui.screens.GoalsScreen
+import live.kairos.android.ui.screens.ProjectsScreen
+import live.kairos.android.ui.screens.SettingsScreen
+import live.kairos.android.ui.screens.SignInScreen
+import live.kairos.android.ui.screens.StatsScreen
+import live.kairos.android.ui.screens.TimerScreen
+import live.kairos.android.ui.theme.KairosColors
+
+@Composable
+fun KairosRoot(
+    viewModel: AppViewModel,
+    onSignIn: () -> Unit,
+    onOpenWeb: (String) -> Unit,
+) {
+    val state by viewModel.state.collectAsState()
+    when {
+        !state.initialized -> Splash()
+        !state.signedIn -> SignInScreen(
+            state = state,
+            onConnect = onSignIn,
+            onCancel = viewModel::cancelSignIn,
+            onOpenWeb = { onOpenWeb("/signup") },
+        )
+        else -> MainScreen(viewModel, state, onOpenWeb)
+    }
+}
+
+@Composable
+private fun Splash() {
+    Box(
+        modifier = Modifier.fillMaxSize().background(KairosColors.Bg),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            KairosMark(62.dp)
+            Spacer(Modifier.height(18.dp))
+            Text("kairos", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+            Spacer(Modifier.height(24.dp))
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = KairosColors.Accent.copy(alpha = 0.8f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (String) -> Unit) {
+    var fullScreenMode by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = state.tab != AppTab.TIMER) {
+        viewModel.selectTab(AppTab.TIMER)
+    }
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = KairosColors.Bg,
+            bottomBar = { KairosNavBar(state.tab, viewModel::selectTab) },
+        ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            if (state.message != null) {
+                MessageBanner(state.message!!, viewModel::dismissMessage)
+            }
+            Box(Modifier.weight(1f)) {
+                when (state.tab) {
+                    AppTab.TIMER -> TimerScreen(
+                        state = state,
+                        onOpenSettings = { viewModel.selectTab(AppTab.YOU) },
+                        onEnterFullScreen = { fullScreenMode = it.name },
+                        onSelectMode = viewModel::selectTimerMode,
+                        onStartTimer = viewModel::startTimer,
+                        onPauseTimer = viewModel::pauseTimer,
+                        onResumeTimer = viewModel::resumeTimer,
+                        onStopTimer = viewModel::stopTimer,
+                        onTimerProject = viewModel::selectProject,
+                        onStartPomodoro = viewModel::startPomodoro,
+                        onPausePomodoro = viewModel::pausePomodoro,
+                        onResumePomodoro = viewModel::resumePomodoro,
+                        onSkipPomodoro = viewModel::skipPomodoro,
+                        onEndPomodoro = viewModel::endPomodoro,
+                        onPomodoroProject = viewModel::setPomodoroProject,
+                        onSetPomodoroDuration = viewModel::setPomodoroDuration,
+                        onUpgrade = { onOpenWeb("/billing") },
+                    )
+                    AppTab.CALENDAR -> CalendarScreen(
+                        state = state,
+                        onSelectDate = viewModel::selectDate,
+                        onShiftDay = viewModel::shiftDate,
+                        onToday = viewModel::goToday,
+                        onSaveSession = viewModel::saveSession,
+                        onDeleteSession = viewModel::deleteSession,
+                    )
+                    AppTab.GOALS -> GoalsScreen(
+                        state = state,
+                        onOpenGoal = viewModel::openGoal,
+                        onCloseGoal = viewModel::closeGoal,
+                        onMonth = { viewModel.loadGoals(it) },
+                        onRefresh = { viewModel.loadGoals() },
+                        onCreateGoal = viewModel::createGoal,
+                        onUpdateGoal = viewModel::updateGoal,
+                        onToggleStatus = viewModel::toggleGoalStatus,
+                        onDeleteGoal = viewModel::deleteGoal,
+                    )
+                    AppTab.STATS -> StatsScreen(
+                        state = state,
+                        onLoad = viewModel::loadStats,
+                        onOpenYou = { viewModel.selectTab(AppTab.YOU) },
+                    )
+                    AppTab.PROJECTS -> ProjectsScreen(
+                        state = state,
+                        onLoadStats = viewModel::loadStats,
+                        onCreate = viewModel::createProject,
+                        onUpdate = viewModel::updateProject,
+                        onArchive = viewModel::archiveProject,
+                        onRestore = viewModel::restoreProject,
+                        onRefresh = viewModel::refreshProjects,
+                    )
+                    AppTab.YOU -> SettingsScreen(
+                        state = state,
+                        onRefresh = viewModel::refresh,
+                        onOpenWeb = onOpenWeb,
+                        onOpenProjects = { viewModel.selectTab(AppTab.PROJECTS) },
+                        onBack = { viewModel.selectTab(AppTab.TIMER) },
+                        onSignOut = viewModel::signOut,
+                        onPomodoroSettings = viewModel::updatePomodoroSettings,
+                        onUpdateReminder = viewModel::updateTimerReminder,
+                    )
+                }
+            }
+        }
+        }
+
+        val mode = fullScreenMode?.let { FocusMode.valueOf(it) }
+        if (mode != null) {
+            FocusFullScreen(
+                mode = mode,
+                state = state,
+                onClose = { fullScreenMode = null },
+                onStartTimer = viewModel::startTimer,
+                onPauseTimer = viewModel::pauseTimer,
+                onResumeTimer = viewModel::resumeTimer,
+                onStopTimer = viewModel::stopTimer,
+                onTimerProject = viewModel::selectProject,
+                onStartPomodoro = viewModel::startPomodoro,
+                onPausePomodoro = viewModel::pausePomodoro,
+                onResumePomodoro = viewModel::resumePomodoro,
+                onSkipPomodoro = viewModel::skipPomodoro,
+                onEndPomodoro = viewModel::endPomodoro,
+                onPomodoroProject = viewModel::setPomodoroProject,
+                onSetPomodoroDuration = viewModel::setPomodoroDuration,
+                onUpgrade = { onOpenWeb("/billing") },
+            )
+        }
+    }
+}
+
+@Composable
+private fun navColors() = NavigationBarItemDefaults.colors(
+    selectedIconColor = KairosColors.Accent,
+    selectedTextColor = KairosColors.Text,
+    unselectedIconColor = KairosColors.TextFaint,
+    unselectedTextColor = KairosColors.TextFaint,
+    indicatorColor = KairosColors.AccentSoft,
+)
+
+@Composable
+fun KairosNavBar(selected: AppTab, onSelect: (AppTab) -> Unit) {
+    NavigationBar(containerColor = KairosColors.Surface, tonalElevation = 0.dp) {
+        NavigationBarItem(
+            selected = selected == AppTab.TIMER,
+            onClick = { onSelect(AppTab.TIMER) },
+            icon = { Icon(if (selected == AppTab.TIMER) Icons.Filled.Timer else Icons.Outlined.Timer, contentDescription = null) },
+            label = { Text("Today", fontSize = 10.sp) },
+            colors = navColors(),
+        )
+        NavigationBarItem(
+            selected = selected == AppTab.GOALS,
+            onClick = { onSelect(AppTab.GOALS) },
+            icon = { Icon(if (selected == AppTab.GOALS) Icons.Filled.LocalFireDepartment else Icons.Outlined.LocalFireDepartment, contentDescription = null) },
+            label = { Text("Habits", fontSize = 10.sp) },
+            colors = navColors(),
+        )
+        NavigationBarItem(
+            selected = selected == AppTab.CALENDAR,
+            onClick = { onSelect(AppTab.CALENDAR) },
+            icon = { Icon(if (selected == AppTab.CALENDAR) Icons.Filled.CalendarMonth else Icons.Outlined.CalendarMonth, contentDescription = null) },
+            label = { Text("Calendar", fontSize = 10.sp) },
+            colors = navColors(),
+        )
+        NavigationBarItem(
+            selected = selected == AppTab.PROJECTS,
+            onClick = { onSelect(AppTab.PROJECTS) },
+            icon = { Icon(if (selected == AppTab.PROJECTS) Icons.Filled.Folder else Icons.Outlined.Folder, contentDescription = null) },
+            label = { Text("Projects", fontSize = 10.sp) },
+            colors = navColors(),
+        )
+        NavigationBarItem(
+            selected = selected == AppTab.STATS || selected == AppTab.YOU,
+            onClick = { onSelect(AppTab.STATS) },
+            icon = { Icon(if (selected == AppTab.STATS || selected == AppTab.YOU) Icons.Filled.BarChart else Icons.Outlined.BarChart, contentDescription = null) },
+            label = { Text("Stats", fontSize = 10.sp) },
+            colors = navColors(),
+        )
+    }
+}

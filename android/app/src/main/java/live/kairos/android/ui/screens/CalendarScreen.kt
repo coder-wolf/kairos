@@ -1,0 +1,466 @@
+package live.kairos.android.ui.screens
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import live.kairos.android.data.*
+import live.kairos.android.ui.UiState
+import live.kairos.android.ui.components.*
+import live.kairos.android.ui.theme.KairosColors
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+private val DefaultHourHeight = 52.dp
+private val MinHourHeight = 28.dp
+private val MaxHourHeight = 120.dp
+
+@Composable
+fun CalendarScreen(
+    state: UiState,
+    onSelectDate: (LocalDate) -> Unit,
+    onShiftDay: (Long) -> Unit,
+    onToday: () -> Unit,
+    onSaveSession: (String?, String?, Instant, Instant, String, (Boolean) -> Unit) -> Unit,
+    onDeleteSession: (String, (Boolean) -> Unit) -> Unit,
+) {
+    var editorSession by remember { mutableStateOf<SessionDto?>(null) }
+    var editorStart by remember { mutableStateOf<Instant?>(null) }
+    var editorEnd by remember { mutableStateOf<Instant?>(null) }
+    val configuration = LocalConfiguration.current
+    val wide = configuration.screenWidthDp >= 600
+    val columns = if (wide) 7 else 3
+    val weekStartsOn = state.me?.user?.weekStartsOn ?: 1
+    val selected = state.selectedDate
+    val visibleDays = if (columns == 7) {
+        List(7) { weekStart(selected, weekStartsOn).plusDays(it.toLong()) }
+    } else listOf(
+        selected.minusDays(1),
+        selected,
+        selected.plusDays(1),
+    )
+    val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val hourHeightState = remember { mutableStateOf(DefaultHourHeight) }
+    val hourHeight by hourHeightState
+    val now = LocalTime.now(state.zone)
+    val nowMinutes = now.hour * 60 + now.minute
+    val haptic = LocalHapticFeedback.current
+    val shiftDays = if (columns == 7) 7L else 1L
+
+    LaunchedEffect(selected, columns) {
+        val base = if (selected == state.today) nowMinutes else 8 * 60
+        val offset = ((base / 60f - 2.2f) * hourHeightState.value.value).coerceAtLeast(0f)
+        scrollState.scrollTo(with(density) { offset.dp.roundToPx() })
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 18.dp, top = 10.dp, end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                KLabel("Calendar")
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        formatMonth(selected),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.5).sp,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (columns == 7) {
+                            "${formatShortDate(visibleDays.first())} – ${formatShortDate(visibleDays.last())}"
+                        } else {
+                            formatShortDate(selected)
+                        },
+                        modifier = Modifier.padding(bottom = 2.dp),
+                        fontSize = 9.5.sp,
+                        color = KairosColors.TextFaint,
+                    )
+                }
+            }
+            if (selected != state.today) {
+                TextButton(onClick = onToday) { Text("Today", fontSize = 11.sp) }
+            }
+            TextButton(onClick = {
+                val start = defaultStart(selected, state.zone)
+                editorSession = null
+                editorStart = start
+                editorEnd = start.plusSeconds(3600)
+            }) {
+                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(3.dp))
+                Text("Add", fontSize = 11.sp)
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 46.dp, end = 8.dp, top = 4.dp, bottom = 6.dp),
+        ) {
+            visibleDays.forEach { day ->
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onSelectDate(day) }
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(formatWeekday(day).uppercase(), fontSize = 8.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.Bold, color = if (day == state.today) KairosColors.Accent else KairosColors.TextFaint)
+                    Text("${day.dayOfMonth}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (day == state.today) KairosColors.Accent else KairosColors.Text)
+                    Text(formatDuration(daySeconds(day, state)), fontSize = 7.5.sp, color = KairosColors.TextFaint)
+                }
+            }
+        }
+
+        Box(
+            Modifier
+                .weight(1f)
+                .pointerInput(columns) {
+                    val swipeThreshold = 56.dp.toPx()
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        var totalX = 0f
+                        var totalY = 0f
+                        var isPinch = false
+                        var event = awaitPointerEvent(PointerEventPass.Initial)
+                        do {
+                            val pressed = event.changes.filter { it.pressed }
+                            if (pressed.size >= 2) {
+                                isPinch = true
+                                val zoom = event.calculateZoom()
+                                if (zoom != 1f) {
+                                    val centroid = event.calculateCentroid(useCurrent = true)
+                                    event.changes.forEach { it.consume() }
+                                    val oldHeight = hourHeightState.value
+                                    val oldPx = oldHeight.toPx()
+                                    val newHeight = (oldHeight * zoom).coerceIn(MinHourHeight, MaxHourHeight)
+                                    val newPx = newHeight.toPx()
+                                    if (newPx != oldPx) {
+                                        val hour = (scrollState.value + centroid.y) / oldPx
+                                        val newScroll = (hour * newPx - centroid.y).roundToInt().coerceAtLeast(0)
+                                        hourHeightState.value = newHeight
+                                        scope.launch { scrollState.scrollTo(newScroll) }
+                                    }
+                                }
+                            } else if (!isPinch && pressed.size == 1) {
+                                val change = pressed.first()
+                                totalX += change.positionChange().x
+                                totalY += change.positionChange().y
+                            }
+                            event = awaitPointerEvent(PointerEventPass.Initial)
+                        } while (event.changes.any { it.pressed })
+                        if (!isPinch && abs(totalX) >= swipeThreshold && abs(totalX) > abs(totalY)) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onShiftDay(if (totalX < 0) shiftDays else -shiftDays)
+                        }
+                    }
+                },
+        ) {
+            Column(Modifier.verticalScroll(scrollState)) {
+                Row(Modifier.fillMaxWidth()) {
+                    Column(Modifier.width(46.dp)) {
+                        repeat(24) { hour ->
+                            Box(Modifier.fillMaxWidth().height(hourHeight), contentAlignment = Alignment.TopEnd) {
+                                Text(
+                                    formatHour(hour),
+                                    modifier = Modifier.padding(top = 2.dp, end = 8.dp),
+                                    fontSize = 8.sp,
+                                    color = KairosColors.TextFaint,
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.weight(1f).height(hourHeight * 24),
+                    ) {
+                        visibleDays.forEachIndexed { index, day ->
+                            DayColumn(
+                                day = day,
+                                sessions = sessionsForDay(day, state),
+                                timer = if (day == state.today) state.timer else null,
+                                timerElapsed = state.timerElapsed,
+                                pomodoro = if (day == state.today) state.pomodoro else null,
+                                zone = state.zone,
+                                isToday = day == state.today,
+                                isSelected = day == selected,
+                                hourHeight = hourHeight,
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                onOpenSession = {
+                                    editorSession = it
+                                    editorStart = instantOf(it.startTime)
+                                    editorEnd = instantOf(it.endTime)
+                                },
+                                onAddAt = { minute ->
+                                    val start = instantAt(day, LocalTime.of(minute / 60, minute % 60), state.zone)
+                                    editorSession = null
+                                    editorStart = start
+                                    editorEnd = start.plusSeconds(3600)
+                                },
+                            )
+                            if (index < visibleDays.lastIndex) {
+                                Box(Modifier.width(1.dp).fillMaxHeight().background(KairosColors.Line))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val start = editorStart
+    val end = editorEnd
+    if (start != null && end != null) {
+        SessionEditorSheet(
+            session = editorSession,
+            initialStart = start,
+            initialEnd = end,
+            projects = state.projects,
+            zone = state.zone,
+            onDismiss = {
+                editorSession = null
+                editorStart = null
+                editorEnd = null
+            },
+            onSave = onSaveSession,
+            onDelete = onDeleteSession,
+        )
+    }
+}
+
+
+@Composable
+private fun DayColumn(
+    day: LocalDate,
+    sessions: List<SessionDto>,
+    timer: ActiveTimer?,
+    timerElapsed: Long,
+    pomodoro: PomodoroState?,
+    zone: ZoneId,
+    isToday: Boolean,
+    isSelected: Boolean,
+    hourHeight: Dp,
+    modifier: Modifier,
+    onOpenSession: (SessionDto) -> Unit,
+    onAddAt: (Int) -> Unit,
+) {
+    val density = LocalDensity.current
+    Box(
+        modifier = modifier
+            .background(if (isSelected) KairosColors.Accent.copy(alpha = 0.035f) else Color.Transparent)
+            .pointerInput(day) {
+                detectTapGestures(
+                    onTap = { offset ->
+                        val minutes = ((offset.y / with(density) { hourHeight.toPx() }) * 60).toInt()
+                        onAddAt(snap(minutes))
+                    },
+                )
+            },
+    ) {
+        Canvas(Modifier.matchParentSize()) {
+            for (hour in 1..23) {
+                val y = hourHeight.toPx() * hour
+                drawLine(
+                    color = if (hour % 3 == 0) KairosColors.LineStrong else KairosColors.Line,
+                    start = androidx.compose.ui.geometry.Offset(0f, y),
+                    end = androidx.compose.ui.geometry.Offset(size.width, y),
+                    strokeWidth = 1f,
+                )
+            }
+        }
+        sessions.forEach { session ->
+            val block = blockBounds(session, day, zone) ?: return@forEach
+            val y = (block.first / 60f * hourHeight.value).dp
+            val height = max(14f, (block.second - block.first) / 60f * hourHeight.value).dp
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 2.dp)
+                    .offset(y = y)
+                    .height(height)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(colorFromHex(session.itemColor).copy(alpha = 0.16f))
+                    .border(
+                        1.dp,
+                        colorFromHex(session.itemColor).copy(alpha = 0.45f),
+                        RoundedCornerShape(6.dp),
+                    )
+                    .clickable { onOpenSession(session) }
+                    .padding(start = 6.dp, top = 3.dp, end = 3.dp),
+            ) {
+                Column {
+                    Text(
+                        session.itemName,
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = KairosColors.Text,
+                    )
+                    if (block.second - block.first >= 40) {
+                        Text(
+                            formatDuration((block.second - block.first).toLong() * 60),
+                            fontSize = 7.5.sp,
+                            color = KairosColors.TextFaint,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+        timer?.let {
+            val start = minutesFor(it.startedAt, day, zone) ?: return@let
+            val end = min(1440, start + (timerElapsed / 60).toInt())
+            if (end > start) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp)
+                        .offset(y = (start / 60f * hourHeight.value).dp)
+                        .height(max(14f, (end - start) / 60f * hourHeight.value).dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(colorFromHex(it.itemColor).copy(alpha = 0.28f))
+                        .border(1.5.dp, colorFromHex(it.itemColor), RoundedCornerShape(6.dp))
+                        .padding(start = 6.dp, top = 3.dp),
+                ) {
+                    Text("LIVE", fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, color = KairosColors.Success)
+                }
+            }
+        }
+        pomodoro?.let {
+            if (it.engaged && it.phase == PomodoroPhase.FOCUS && it.phaseStartedAtEpochMs != null) {
+                val start = minutesFor(it.phaseStartedAtEpochMs!!, day, zone) ?: return@let
+                val end = min(1440, start + (it.elapsedSeconds() / 60).toInt())
+                if (end > start) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 2.dp)
+                            .offset(y = (start / 60f * hourHeight.value).dp)
+                            .height(max(14f, (end - start) / 60f * hourHeight.value).dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(KairosColors.Tomato.copy(alpha = 0.22f))
+                            .border(1.5.dp, KairosColors.Tomato, RoundedCornerShape(6.dp))
+                            .padding(start = 6.dp, top = 3.dp),
+                    ) {
+                        Text("FOCUS", fontSize = 7.sp, fontWeight = FontWeight.ExtraBold, color = KairosColors.Tomato)
+                    }
+                }
+            }
+        }
+        if (isToday) {
+            val now = LocalTime.now(zone)
+            val y = ((now.hour * 60 + now.minute) / 60f * hourHeight.value).dp
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .offset(y = y)
+                    .height(1.5.dp)
+                    .background(KairosColors.Accent),
+            )
+            Box(
+                Modifier
+                    .offset(x = 0.dp, y = y - 2.dp)
+                    .size(5.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(KairosColors.Accent),
+            )
+        }
+    }
+}
+
+private fun snap(minutes: Int): Int = ((minutes + 7) / 15) * 15
+
+private fun defaultStart(day: LocalDate, zone: ZoneId): Instant {
+    val today = todayIn(zone)
+    if (day == today) {
+        val now = LocalTime.now(zone)
+        val rounded = ((now.minute + 14) / 15) * 15
+        return instantAt(day, LocalTime.of(now.hour, 0).plusMinutes(rounded.toLong()), zone)
+    }
+    return instantAt(day, LocalTime.of(9, 0), zone)
+}
+
+private fun formatHour(hour: Int): String = when {
+    hour == 0 -> "12a"
+    hour < 12 -> "${hour}a"
+    hour == 12 -> "12p"
+    else -> "${hour - 12}p"
+}
+
+private fun daySeconds(day: LocalDate, state: UiState): Long {
+    var total = sessionsForDay(day, state).sumOf { it.durationSeconds }
+    if (day == state.today) total += state.timerElapsed
+    if (day == state.today && state.pomodoro.engaged && state.pomodoro.phase == PomodoroPhase.FOCUS) {
+        total += state.pomodoro.elapsedSeconds()
+    }
+    return total
+}
+
+private fun sessionsForDay(day: LocalDate, state: UiState): List<SessionDto> =
+    state.calendarSessions.filter { overlaps(it, day, state.zone) }
+
+private fun overlaps(session: SessionDto, day: LocalDate, zone: ZoneId): Boolean {
+    val start = instantOf(session.startTime).atZone(zone).toLocalDate()
+    val end = instantOf(session.endTime).atZone(zone).toLocalDate()
+    return start <= day && end >= day
+}
+
+private fun blockBounds(session: SessionDto, day: LocalDate, zone: ZoneId): Pair<Int, Int>? {
+    val start = instantOf(session.startTime).atZone(zone)
+    val end = instantOf(session.endTime).atZone(zone)
+    val startMinutes = if (start.toLocalDate() < day) 0 else start.hour * 60 + start.minute
+    val endMinutes = if (end.toLocalDate() > day) 1440 else end.hour * 60 + end.minute
+    if (endMinutes <= startMinutes) return null
+    return startMinutes to endMinutes.coerceAtMost(1440)
+}
+
+private fun minutesFor(epochMs: Long, day: LocalDate, zone: ZoneId): Int? {
+    val time = Instant.ofEpochMilli(epochMs).atZone(zone)
+    if (time.toLocalDate() < day) return 0
+    if (time.toLocalDate() > day) return 1440
+    return time.hour * 60 + time.minute
+}
