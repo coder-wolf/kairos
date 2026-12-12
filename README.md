@@ -157,9 +157,14 @@ rather than checkboxes.
 
 <table>
   <tr>
+    <td width="33%" align="center"><img src="android/docs/screenshots/07-timer-running.png" alt="Running timer" width="100%"><br/><sub><b>Running timer</b></sub></td>
     <td width="33%" align="center"><img src="android/docs/screenshots/03-calendar.png" alt="Calendar" width="100%"><br/><sub><b>Calendar</b></sub></td>
     <td width="33%" align="center"><img src="android/docs/screenshots/04-habits.png" alt="Habits" width="100%"><br/><sub><b>Habits &amp; heatmaps</b></sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="android/docs/screenshots/05-projects.png" alt="Projects" width="100%"><br/><sub><b>Project hierarchy</b></sub></td>
     <td width="33%" align="center"><img src="android/docs/screenshots/06-stats.png" alt="Stats" width="100%"><br/><sub><b>Stats</b></sub></td>
+    <td width="33%" align="center"><img src="android/docs/screenshots/01-launch.png" alt="Sign in" width="100%"><br/><sub><b>Browser sign-in</b></sub></td>
   </tr>
 </table>
 
