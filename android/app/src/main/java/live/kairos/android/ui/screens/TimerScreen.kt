@@ -212,22 +212,38 @@ fun TimerScreen(
     }
 
     if (editingElapsed && !isPomodoro) {
-        ElapsedEditDialog(
-            elapsedSeconds = state.dialElapsed,
-            headStart = state.timer == null,
+        TimeStepperDialog(
+            title = "Elapsed time",
+            seconds = state.dialElapsed,
+            minSeconds = 0,
+            maxSeconds = 24 * 3600,
+            note = if (state.timer == null) {
+                "A minute per tap. The timer starts with this already on the clock, so its start is backdated to match."
+            } else {
+                "A minute per tap. The timer's start moves with it, so the entry matches the time shown."
+            },
             onStep = onSetElapsed,
             onDismiss = { editingElapsed = false },
         )
     }
 
     if (editingPomodoroDuration) {
-        PomodoroDurationDialog(
-            pomodoro = state.pomodoro,
+        val pomodoro = state.pomodoro
+        val phase = if (pomodoro.engaged) pomodoro.phase else PomodoroPhase.FOCUS
+        val configured = when (phase) {
+            PomodoroPhase.FOCUS -> pomodoro.focusMinutes
+            PomodoroPhase.SHORT_BREAK -> pomodoro.shortBreakMinutes
+            PomodoroPhase.LONG_BREAK -> pomodoro.longBreakMinutes
+        }
+        TimeStepperDialog(
+            title = if (phase == PomodoroPhase.FOCUS) "Focus duration" else "${phase.label} duration",
+            seconds = configured * 60L,
+            minSeconds = 60,
+            maxSeconds = 180 * 60,
+            note = "A minute per tap, 1–180 in all. Changes apply to the current " +
+                if (phase == PomodoroPhase.FOCUS) "focus block." else "break.",
+            onStep = { onSetPomodoroDuration((it / 60).toInt()) },
             onDismiss = { editingPomodoroDuration = false },
-            onSave = { minutes ->
-                onSetPomodoroDuration(minutes)
-                editingPomodoroDuration = false
-            },
         )
     }
 
@@ -317,7 +333,7 @@ private fun PomodoroDial(
     val remaining = if (engaged) pomodoro.remainingNow(state.now) else pomodoro.phaseTotalSeconds
     val progress = if (engaged) pomodoro.progress(state.now) else 0f
     val minutes = (pomodoro.phaseTotalSeconds / 60).coerceAtLeast(1)
-    BoxWithConstraints(modifier.clickable(onClick = onTap), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val dial = minOf(maxWidth - 16.dp, maxHeight - 8.dp).coerceIn(140.dp, 400.dp)
         val timeSize = (dial.value * 0.20f).coerceAtMost(78f).sp
         val labelSize = (dial.value * 0.034f).coerceAtLeast(8.5f).sp
@@ -325,6 +341,10 @@ private fun PomodoroDial(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     formatMinutes(remaining.toLong()),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onTap)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
                     fontFamily = FontFamily.Default,
                     fontSize = timeSize,
                     fontWeight = FontWeight.Bold,
@@ -344,12 +364,6 @@ private fun PomodoroDial(
                     fontSize = labelSize * 0.92f,
                     letterSpacing = 0.6.sp,
                     color = KairosColors.TextFaint,
-                )
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    "Tap to change",
-                    fontSize = labelSize * 0.8f,
-                    color = color.copy(alpha = 0.75f),
                 )
             }
         }
@@ -568,91 +582,5 @@ private fun ModePill(
                 color = color.copy(alpha = 0.85f),
             )
         }
-    }
-}
-
-@Composable
-private fun ElapsedEditDialog(
-    elapsedSeconds: Long,
-    headStart: Boolean,
-    onStep: (Long) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = KairosColors.Surface,
-        title = { Text("Elapsed time") },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(KairosColors.SurfaceAlt)
-                        .border(1.dp, KairosColors.Line, RoundedCornerShape(18.dp))
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    StepButton(
-                        icon = Icons.Outlined.Remove,
-                        description = "One minute less",
-                        enabled = elapsedSeconds > 0,
-                        onClick = { onStep(elapsedSeconds - 60) },
-                    )
-                    Text(
-                        formatDialClock(elapsedSeconds),
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        fontFamily = FontFamily.Default,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        style = TextStyle(fontFeatureSettings = "tnum"),
-                        letterSpacing = (-0.8).sp,
-                        maxLines = 1,
-                    )
-                    StepButton(
-                        icon = Icons.Outlined.Add,
-                        description = "One minute more",
-                        enabled = true,
-                        onClick = { onStep(elapsedSeconds + 60) },
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    if (headStart) {
-                        "A minute per tap. The timer starts with this already on the clock, so its start is backdated to match."
-                    } else {
-                        "A minute per tap. The timer's start moves with it, so the entry matches the time shown."
-                    },
-                    fontSize = 11.sp,
-                    color = KairosColors.TextFaint,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
-    )
-}
-
-@Composable
-private fun StepButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    description: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    FilledIconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.size(42.dp),
-        shape = CircleShape,
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = KairosColors.Surface,
-            contentColor = KairosColors.Text,
-            disabledContainerColor = KairosColors.SurfaceAlt,
-            disabledContentColor = KairosColors.TextFaint,
-        ),
-    ) {
-        Icon(icon, contentDescription = description, modifier = Modifier.size(20.dp))
     }
 }

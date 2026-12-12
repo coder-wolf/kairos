@@ -154,11 +154,14 @@ fun FocusFullScreen(
                                 progress = progress,
                                 size = dial,
                                 color = color,
-                                modifier = Modifier.clickable { editingDuration = true },
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
                                         formatMinutes(remaining.toLong()),
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { editingDuration = true }
+                                            .padding(horizontal = 6.dp, vertical = 2.dp),
                                         fontFamily = FontFamily.Default,
                                         fontSize = timeSize,
                                         fontWeight = FontWeight.Bold,
@@ -177,12 +180,6 @@ fun FocusFullScreen(
                                         "$minutes min ${if (pomodoro.phase == PomodoroPhase.FOCUS) "focus" else "break"}",
                                         fontSize = labelSize * 0.9f,
                                         color = KairosColors.TextFaint,
-                                    )
-                                    Spacer(Modifier.height(3.dp))
-                                    Text(
-                                        "Tap to change",
-                                        fontSize = labelSize * 0.8f,
-                                        color = color.copy(alpha = 0.75f),
                                     )
                                 }
                             }
@@ -334,13 +331,21 @@ fun FocusFullScreen(
     }
 
     if (editingDuration) {
-        PomodoroDurationDialog(
-            pomodoro = pomodoro,
+        val phase = if (pomodoro.engaged) pomodoro.phase else PomodoroPhase.FOCUS
+        val configured = when (phase) {
+            PomodoroPhase.FOCUS -> pomodoro.focusMinutes
+            PomodoroPhase.SHORT_BREAK -> pomodoro.shortBreakMinutes
+            PomodoroPhase.LONG_BREAK -> pomodoro.longBreakMinutes
+        }
+        TimeStepperDialog(
+            title = if (phase == PomodoroPhase.FOCUS) "Focus duration" else "${phase.label} duration",
+            seconds = configured * 60L,
+            minSeconds = 60,
+            maxSeconds = 180 * 60,
+            note = "A minute per tap, 1–180 in all. Changes apply to the current " +
+                if (phase == PomodoroPhase.FOCUS) "focus block." else "break.",
+            onStep = { onSetPomodoroDuration((it / 60).toInt()) },
             onDismiss = { editingDuration = false },
-            onSave = { minutes ->
-                onSetPomodoroDuration(minutes)
-                editingDuration = false
-            },
         )
     }
 }
