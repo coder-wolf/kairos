@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { startCheckout } from "@/app/actions/billing";
+import { openBillingPortal, startCheckout } from "@/app/actions/billing";
 import { CancelPlanButton } from "@/components/billing/cancel-plan-button";
 import { Button } from "@/components/ui/button";
 import { getBillingAccount } from "@/lib/billing";
@@ -20,8 +20,9 @@ import { FREE_GOAL_LIMIT, FREE_ITEM_LIMIT } from "@/lib/plan";
 export const metadata: Metadata = { title: "Plan & Billing" };
 
 const ERRORS: Record<string, string> = {
-  not_configured: "Payments are not configured yet. Add the Lemon Squeezy environment variables first.",
-  checkout_failed: "Lemon Squeezy could not start checkout. Please try again in a moment.",
+  not_configured: "Payments are not configured yet. Add the Paddle environment variables first.",
+  checkout_failed: "Paddle could not start checkout. Please try again in a moment.",
+  portal_unavailable: "Subscription management is not available for this account yet.",
 };
 
 function statusLabel(status: string) {
@@ -64,12 +65,18 @@ export default async function BillingPage({
   const params = await searchParams;
   const { user } = await getAppContext();
   const billing = await getBillingAccount(user.id);
-  const configured = Boolean(
-    process.env.LEMON_SQUEEZY_API_KEY &&
-      process.env.LEMON_SQUEEZY_STORE_ID &&
-      process.env.LEMON_SQUEEZY_MONTHLY_VARIANT_ID &&
-      process.env.LEMON_SQUEEZY_YEARLY_VARIANT_ID,
-  );
+  const configured =
+    Boolean(
+      process.env.PADDLE_API_KEY &&
+        process.env.PADDLE_MONTHLY_PRICE_ID &&
+        process.env.PADDLE_YEARLY_PRICE_ID,
+    ) ||
+    Boolean(
+      process.env.LEMON_SQUEEZY_API_KEY &&
+        process.env.LEMON_SQUEEZY_STORE_ID &&
+        process.env.LEMON_SQUEEZY_MONTHLY_VARIANT_ID &&
+        process.env.LEMON_SQUEEZY_YEARLY_VARIANT_ID,
+    );
   const monthlyPrice = process.env.NEXT_PUBLIC_PRO_MONTHLY_PRICE ?? null;
   const yearlyPrice = process.env.NEXT_PUBLIC_PRO_YEARLY_PRICE ?? null;
   const error = params.error ? ERRORS[params.error] ?? "Something went wrong starting checkout." : null;
@@ -101,7 +108,7 @@ export default async function BillingPage({
           <div className="flex-1">
             <p className="text-[12px] font-bold text-success">Checkout complete</p>
             <p className="mt-0.5 text-[11px] leading-5 text-muted">
-              Lemon Squeezy is confirming your subscription. This usually takes a few seconds.
+              Paddle is confirming your subscription. This usually takes a few seconds.
             </p>
           </div>
           <Link href="/billing" className="shrink-0 text-[11px] font-bold text-success hover:underline">
@@ -154,18 +161,18 @@ export default async function BillingPage({
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-                  {manageUrl && !isDemo ? (
-                    <a
-                      href={manageUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-[12px] font-semibold hover:bg-surface-2"
-                    >
-                      Manage subscription <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
+                  {!isDemo && (billing?.provider === "paddle" || manageUrl) ? (
+                    <form action={openBillingPortal}>
+                      <button
+                        type="submit"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-[12px] font-semibold hover:bg-surface-2"
+                      >
+                        Manage subscription <ExternalLink className="h-3.5 w-3.5" />
+                      </button>
+                    </form>
                   ) : (
                     <p className="text-[11px] text-muted-2">
-                      {isDemo ? "Demo Pro access — no live subscription is attached." : "Subscription management is available through Lemon Squeezy."}
+                      {isDemo ? "Demo Pro access — no live subscription is attached." : "Subscription management is not available for this account yet."}
                     </p>
                   )}
                   {canCancel ? <CancelPlanButton periodEnd={periodEnd} /> : null}

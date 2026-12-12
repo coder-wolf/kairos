@@ -6,6 +6,7 @@ import { requireWorkspace, revalidateApp } from "@/lib/authz";
 import { getBillingAccount, getPlanForUser } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { isBillingEntitled } from "@/lib/plan";
+import { createPaddlePortalUrl, paddleConfigured, paddleRequest } from "@/lib/paddle";
 
 function asDate(value: unknown) {
   if (typeof value !== "string") return null;
@@ -32,6 +33,38 @@ export async function startCheckout(formData: FormData) {
 
   const account = await getBillingAccount(user.id);
   if (account?.updateUrl) redirect(account.updateUrl);
+
+  if (paddleConfigured()) {
+    if (account?.provider === "paddle" && account.customerId) {
+      const portal = await createPaddlePortalUrl(account.customerId).catch(() => null);
+      if (portal) redirect(portal);
+    }
+    const priceId =
+      interval === "yearly"
+        ? process.env.PADDLE_YEARLY_PRICE_ID
+        : process.env.PADDLE_MONTHLY_PRICE_ID;
+    if (!priceId) redirect("/billing?error=not_configured");
+    try {
+      const result = await paddleRequest<{ data?: { checkout?: { url?: string } } }>("/transactions", {
+        method: "POST",
+        body: JSON.stringify({
+          collection_mode: "automatic",
+          items: [{ price_id: priceId, quantity: 1 }],
+          custom_data: {
+            user_id: user.id,
+            workspace_id: workspace.id,
+            interval,
+            source: "kairos",
+          },
+        }),
+      });
+      const checkoutUrl = result.data?.checkout?.url;
+      if (checkoutUrl && /^https?:\/\//.test(checkoutUrl)) redirect(checkoutUrl);
+    } catch (error) {
+      console.error("Paddle checkout error", error);
+    }
+    redirect("/billing?error=checkout_failed");
+  }
 
   const apiKey = process.env.LEMON_SQUEEZY_API_KEY;
   const storeId = process.env.LEMON_SQUEEZY_STORE_ID;
@@ -123,7 +156,36 @@ export async function cancelSubscription() {
     return { ok: true, message: "Your subscription is already scheduled to cancel." };
   }
   if (!account.subscriptionId) {
-    return { ok: false, error: "No active Lemon Squeezy subscription was found for this account." };
+    return { ok: false, error: "No active subscription was found for this account." };
+  }
+
+  if (account.provider === "paddle") {
+    try {
+      const result = await paddleRequest<{ data?: { status?: string; scheduled_change?: { effective_at?: string } | null; current_billing_period?: { ends_at?: string } | null } }>(
+        `/subscriptions/${encodeURIComponent(account.subscriptionId)}/cancel`,
+        { method: "POST", body: JSON.stringify({ effective_from: "next_billing_period" }) },
+      );
+      const data = result.data ?? {};
+      const status = "cancelled";
+      const endsAt = asDate(data.scheduled_change?.effective_at) ?? asDate(data.current_billing_period?.ends_at) ?? account.currentPeriodEnd;
+      await db.billingAccount.update({
+        where: { userId: user.id },
+        data: {
+          status,
+          plan: isBillingEntitled({ status, endsAt, currentPeriodEnd: endsAt, renewsAt: null }) ? "pro" : "free",
+          endsAt,
+          currentPeriodEnd: endsAt,
+        },
+      });
+      revalidateApp();
+      return {
+        ok: true,
+        message: "Subscription cancelled. Your Pro access continues until the end of the current billing period.",
+      };
+    } catch (error) {
+      console.error("Paddle cancellation error", error);
+      return { ok: false, error: "Paddle couldn't cancel this subscription. Please try again." };
+    }
   }
 
   const apiKey = process.env.LEMON_SQUEEZY_API_KEY;
@@ -185,4 +247,17 @@ export async function cancelSubscription() {
     ok: true,
     message: "Subscription cancelled. Your Pro access continues until the end of the current billing period.",
   };
+}
+
+
+export async function openBillingPortal() {
+  const { user } = await requireWorkspace();
+  const account = await getBillingAccount(user.id);
+  if (!account) redirect("/billing?error=portal_unavailable");
+  if (account.provider === "paddle" && account.customerId) {
+    const url = await createPaddlePortalUrl(account.customerId).catch(() => null);
+    if (url) redirect(url);
+  }
+  if (account.updateUrl?.startsWith("https://")) redirect(account.updateUrl);
+  redirect("/billing?error=portal_unavailable");
 }

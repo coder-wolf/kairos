@@ -84,6 +84,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ received: true, unmatched: true });
   }
 
+  const existing = await db.billingAccount.findUnique({ where: { userId }, select: { provider: true, subscriptionId: true } });
+  if (existing?.provider === "paddle" && existing.subscriptionId) {
+    return NextResponse.json({ received: true, ignored: "paddle account" });
+  }
+
   const variantId = asString(attrs.variant_id);
   const interval =
     variantId && variantId === process.env.LEMON_SQUEEZY_MONTHLY_VARIANT_ID
