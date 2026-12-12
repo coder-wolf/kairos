@@ -78,6 +78,95 @@
 
 ---
 
+## Native companions
+
+The web app is the source of truth. The desktop and mobile apps are thin, fast
+surfaces around the same API — and all of them sign in through the browser, so a
+password never enters the native app.
+
+### macOS
+
+<table>
+  <tr>
+    <td width="57%" align="center"><img src="web/public/brand/mac-timer.png" alt="Kairos for macOS — timer" width="100%"><br/><sub><b>Timer, Today panel and Pomodoro</b></sub></td>
+    <td width="43%" align="center"><img src="web/public/brand/mac-calendar.png" alt="Kairos for macOS — calendar" width="100%"><br/><sub><b>Editable 3 / 5 / 7-day calendar</b></sub></td>
+  </tr>
+</table>
+
+A **menu-bar-first** SwiftUI app: the timer lives in your menu bar and expands
+into a full window when you need it.
+
+<p align="center">
+  <img src="macos/Design/menu-bar-dark.png" alt="Kairos menu bar popover" width="270">
+  <br/><sub><b>The menu bar popover — start, pause, project and Pomodoro without leaving your current app</b></sub>
+</p>
+
+- **Menu bar popover** — start, pause, resume, stop, project picker and Pomodoro
+  controls, with distinct idle / running / paused / offline icons and an optional
+  elapsed-time readout.
+- **Native timer** with project hierarchy and debounced description saving.
+- **Pomodoro (Pro)** — focus/short/long phases, configurable durations, native
+  notifications, and state that survives relaunch (including a phase that ended
+  while the app was closed).
+- **Adaptive calendar** — 3, 5 or 7 days depending on window width, 24-hour
+  timeline, drag to create, drag the bottom edge to resize, click to edit.
+  Live timers and Pomodoro blocks render as growing entries.
+- **Offline mode** — local JSON cache, frozen elapsed time, exponential-backoff
+  reconnect (5s → 5min); the server wins on reconnect.
+- **Global shortcuts** — `⌃⌥Space` start/pause, `⌃⌥⇧Space` stop, `⌃⌥K` open,
+  `⌘1` Timer, `⌘2` Calendar.
+- **Deep links** — `kairos://timer`, `kairos://calendar`, `kairos://calendar/YYYY-MM-DD`.
+- Launch at login, native notifications, and a 900 × 800 minimum window.
+
+<sub><b>Requires</b> macOS 14 Sonoma or later · Universal binary (Apple silicon + Intel) · <a href="https://kairos-app.live/download">Download the DMG →</a> · <a href="macos/README.md">Build from source</a></sub>
+
+### Windows
+
+An **Avalonia 12 / .NET 10** desktop app that mirrors the Mac surfaces — tray
+access, timer, Today panel, Pomodoro, workspace projects and the editable
+3 / 5 / 7-day calendar — with global shortcuts, notifications, launch at login
+and single-instance activation. Avalonia was chosen over WinUI 3 so the same
+code can be built and visually checked on macOS; it cross-publishes a Windows
+executable from one machine.
+
+<sub><b>Requires</b> Windows 11 (x64) · <a href="windows/README.md">Build from source</a></sub>
+
+### Android
+
+<p align="center">
+  <img src="android/docs/screenshots/kairos-demo.gif" alt="Kairos for Android — start a timer, switch to the calendar" width="300">
+  <br/><sub><b>Start a timer, then move to the calendar</b></sub>
+</p>
+
+A single **focus surface** that switches between stopwatch and Pomodoro, a
+three-day calendar on phones (seven on tablets), and habits driven by time
+rather than checkboxes.
+
+- **One focus surface** — stopwatch and Pomodoro are mutually exclusive, both
+  live in the same dial, with an immersive full-screen mode.
+- **Editable calendar** — 3-day timeline on phones, 7-day on tablets and
+  landscape; tap to create, drag to move, drag the edge to resize.
+- **Habits** — every time-based goal is one entity with a monthly green heatmap,
+  current and longest streak, and a linked project.
+- **Stats** — week/month reports, 8-week trend, weekday and time-of-day patterns,
+  focus sources, session lengths, project heatmaps and consistency.
+- **Works offline** — local read cache plus a local timer fallback; the
+  foreground notification keeps the session alive.
+- **Browser sign-in** — device handoff, so the password never enters the app.
+  Billing stays on the web; there are no in-app purchases.
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="android/docs/screenshots/03-calendar.png" alt="Calendar" width="100%"><br/><sub><b>Calendar</b></sub></td>
+    <td width="33%" align="center"><img src="android/docs/screenshots/04-habits.png" alt="Habits" width="100%"><br/><sub><b>Habits &amp; heatmaps</b></sub></td>
+    <td width="33%" align="center"><img src="android/docs/screenshots/06-stats.png" alt="Stats" width="100%"><br/><sub><b>Stats</b></sub></td>
+  </tr>
+</table>
+
+<sub><b>Requires</b> Android 8 Oreo or later (minSdk 26) · <a href="android/README.md">Build from source</a></sub>
+
+---
+
 ## Architecture
 
 Four independent clients, one API. They share **no source code** — only the HTTP
