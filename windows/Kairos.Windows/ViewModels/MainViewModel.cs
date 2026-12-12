@@ -268,7 +268,7 @@ public partial class MainViewModel : ObservableObject
             var me = await _api.GetAsync<MeResponse>("me");
             var items = await _api.GetAsync<ItemsResponse>("items");
             var timer = await _api.GetAsync<TimerResponse>("timer");
-            Me = me;
+            Me = await SyncDeviceTimezoneAsync(me);
             SetItems(items.Items);
             SetTimer(timer.Timer);
             Offline = false;
@@ -299,6 +299,47 @@ public partial class MainViewModel : ObservableObject
         {
             Loading = false;
         }
+    }
+
+    /// <summary>
+    /// Mirrors the web's TimezoneSync and the Android client: the machine's zone
+    /// wins and is saved back to the profile, so the calendar renders and stamps
+    /// entries in the zone the user reads off the clock.
+    /// </summary>
+    private async Task<MeResponse> SyncDeviceTimezoneAsync(MeResponse me)
+    {
+        var device = DeviceIanaTimezone();
+        if (device is null || string.Equals(me.User.Timezone, device, StringComparison.Ordinal))
+        {
+            return me;
+        }
+
+        if (_api is not null)
+        {
+            try
+            {
+                await _api.PatchAsync<SimpleOk>("preferences", new Dictionary<string, object?> { ["timezone"] = device });
+            }
+            catch
+            {
+                // Keep the local zone for this run; the next bootstrap retries.
+            }
+        }
+
+        me.User.Timezone = device;
+        return me;
+    }
+
+    /// <summary>Windows reports zones like "Bangladesh Standard Time"; the API only stores IANA ids.</summary>
+    private static string? DeviceIanaTimezone()
+    {
+        var local = TimeZoneInfo.Local;
+        if (TimeZoneInfo.TryConvertWindowsIdToIanaId(local.Id, out var iana) && !string.IsNullOrWhiteSpace(iana))
+        {
+            return iana;
+        }
+
+        return local.HasIanaId ? local.Id : null;
     }
 
     public async Task LoadCalendarAsync()

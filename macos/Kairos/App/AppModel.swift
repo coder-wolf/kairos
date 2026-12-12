@@ -155,7 +155,7 @@ final class AppModel: ObservableObject {
             async let items: ItemsResponse = api.get("items")
             async let timer: TimerResponse = api.get("timer")
             let (meValue, itemsValue, timerValue) = try await (me, items, timer)
-            self.me = meValue
+            self.me = await syncDeviceTimezone(meValue)
             if followsToday, dayKey(for: selectedDate) != dayKey(for: Date()) {
                 selectedDate = Date()
             }
@@ -185,6 +185,22 @@ final class AppModel: ObservableObject {
                 scheduleRetry()
             }
         }
+    }
+
+    /// Same contract as the web's TimezoneSync and the Android client: the Mac's
+    /// own zone wins and is saved back to the profile, so the calendar renders
+    /// and stamps entries in the zone the user actually reads off the clock.
+    private func syncDeviceTimezone(_ me: MeResponse) async -> MeResponse {
+        let device = TimeZone.current.identifier
+        guard TimeZone(identifier: device) != nil, me.user.timezone != device else { return me }
+        if let api {
+            let _: SimpleOK? = try? await api.patch("preferences", json: ["timezone": device])
+        }
+        return MeResponse(
+            user: me.user.withTimezone(device),
+            workspace: me.workspace,
+            plan: me.plan
+        )
     }
 
     func refreshTimer() async {

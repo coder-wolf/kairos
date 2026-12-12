@@ -56,6 +56,20 @@ struct UserDTO: Codable {
             timerReminderRepeatMinutes: repeatMinutes
         )
     }
+
+    func withTimezone(_ identifier: String) -> UserDTO {
+        UserDTO(
+            id: id,
+            name: name,
+            email: email,
+            timezone: identifier,
+            weekStartsOn: weekStartsOn,
+            weekendDays: weekendDays,
+            timerReminderEnabled: timerReminderEnabled,
+            timerReminderMinutes: timerReminderMinutes,
+            timerReminderRepeatMinutes: timerReminderRepeatMinutes
+        )
+    }
 }
 
 struct WorkspaceDTO: Codable {
