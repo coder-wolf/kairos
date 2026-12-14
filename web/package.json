@@ -26,6 +26,8 @@
     ]
   },
   "dependencies": {
+    "@polar-sh/config": "^1.0.1",
+    "@polar-sh/sdk": "^1.6.0",
     "@prisma/client": "^6.19.3",
     "@radix-ui/react-context-menu": "^2.4.1",
     "@radix-ui/react-dialog": "^1.3.1",

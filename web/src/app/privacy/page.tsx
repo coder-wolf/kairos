@@ -41,7 +41,7 @@ export default function PrivacyPage() {
 
       <h3>Billing</h3>
       <p>
-        Payments are handled by <strong>Paddle</strong>, which acts as the merchant of record. Paddle
+        Payments are handled by <strong>Polar</strong>, which acts as the merchant of record. Polar
         processes your card details and handles applicable sales tax and VAT. Kairos never receives
         or stores your full card number, CVC, or bank details. We receive only the billing status and
         identifiers needed to enable your plan, plus the email and country associated with the
@@ -74,7 +74,7 @@ export default function PrivacyPage() {
       <ul>
         <li>Provide the service: sync your entries, compute totals, and render your goals and habits.</li>
         <li>Authenticate you and keep your sessions and devices secure.</li>
-        <li>Manage subscriptions, receipts, and tax through Paddle.</li>
+        <li>Manage subscriptions, receipts, and tax through Polar.</li>
         <li>Send transactional email such as verification, password resets, and billing notices.</li>
         <li>Diagnose failures, prevent abuse, and meet legal obligations.</li>
       </ul>
@@ -89,7 +89,7 @@ export default function PrivacyPage() {
         Your tracking data stays while your account is active. When you delete entries, projects, or
         your account, we remove the associated records from live systems promptly, and backups are
         purged on a rolling schedule. Security logs are kept briefly. Billing records are retained by
-        Paddle and by us as long as tax and accounting law requires, even after account deletion.
+        Polar and by us as long as tax and accounting law requires, even after account deletion.
       </p>
 
       <h2>Export, deletion, and your rights</h2>
@@ -119,7 +119,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Vercel</strong> — application hosting and delivery.</li>
         <li><strong>Neon</strong> — managed PostgreSQL database.</li>
-        <li><strong>Paddle</strong> — payments, subscriptions, tax, and receipts.</li>
+        <li><strong>Polar</strong> — payments, subscriptions, tax, and receipts.</li>
         <li><strong>Email provider</strong> — delivery of transactional messages.</li>
       </ul>
       <p>

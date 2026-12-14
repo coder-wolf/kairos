@@ -20,7 +20,7 @@ export default function RefundPolicyPage() {
       signedIn={false}
     >
       <p>
-        Kairos subscriptions are sold and billed by Paddle, our merchant of
+        Kairos subscriptions are sold and billed by Polar, our merchant of
         record. This policy explains when we approve refunds, how they are
         processed, and what happens to your access when you cancel. It applies to
         both new purchases and renewals, and it is part of our{" "}
@@ -48,8 +48,8 @@ export default function RefundPolicyPage() {
       <ul>
         <li>The email address associated with your Kairos account.</li>
         <li>
-          Your Paddle receipt or transaction ID (found in the confirmation email
-          Paddle sent you, or in your Paddle receipt portal).
+          Your Polar receipt or transaction ID (found in the confirmation email
+          Polar sent you, or in your Polar receipt portal).
         </li>
         <li>A short note about the issue, if there is one.</li>
       </ul>
@@ -61,9 +61,9 @@ export default function RefundPolicyPage() {
 
       <h2>Who processes the refund</h2>
       <p>
-        Paddle is the merchant of record for all Kairos purchases. That means
-        Paddle handles the payment, the receipt, applicable taxes, and any
-        approved refund. Once we approve a request, we instruct Paddle to refund
+        Polar is the merchant of record for all Kairos purchases. That means
+        Polar handles the payment, the receipt, applicable taxes, and any
+        approved refund. Once we approve a request, we instruct Polar to refund
         the charge to your original payment method. We cannot refund to a
         different card, account, or payment method.
       </p>
@@ -71,10 +71,10 @@ export default function RefundPolicyPage() {
       <h2>Timing</h2>
       <p>
         Refunds are typically issued within <strong>5–10 business days</strong>{" "}
-        after approval. The exact timing depends on Paddle and your bank or card
+        after approval. The exact timing depends on Polar and your bank or card
         issuer, and the refund may appear on your statement as a separate line
         item. If it has not appeared after 10 business days, contact us and we
-        will follow up with Paddle on your behalf.
+        will follow up with Polar on your behalf.
       </p>
 
       <h2>Cancellation</h2>
@@ -102,7 +102,7 @@ export default function RefundPolicyPage() {
         <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. We treat these
         cases as a priority and will investigate promptly, typically within one
         business day. Where a charge is confirmed to be duplicate or
-        unauthorized, we will arrange a full refund through Paddle.
+        unauthorized, we will arrange a full refund through Polar.
       </p>
 
       <h2>Chargebacks</h2>

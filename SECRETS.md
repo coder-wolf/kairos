@@ -14,11 +14,13 @@ lost laptop or a new machine is an afternoon of setup, not a dead product.
 | Android keystore passwords | `android/keystore.properties` | Android release signing | Keystore is unusable without it |
 | `DATABASE_URL` | `web/.env` | Web app, Prisma | App cannot start locally |
 | `SESSION_SECRET` | `web/.env` | Web session cookies (jose/HS256) | Rotating it signs out every user |
+| `POLAR_ACCESS_TOKEN` | `web/.env` | Web billing (Polar API) | Checkout, portal and cancellation stop; recreate in Polar → Settings → Access Tokens |
+| `POLAR_WEBHOOK_SECRET` | `web/.env` | Local webhook testing (`polar webhook listen`) | Run `polar webhook listen --print-secret` for local tests; production uses the webhook endpoint's secret in Vercel |
 | Android SDK path | `android/local.properties` | Local Android build | Regenerated automatically by Android Studio / Gradle |
 
 `web/.env.example` (committed) lists the full expected set, including keys not
 yet in use locally: `RESEND_API_KEY`, `EMAIL_FROM`, `REQUIRE_EMAIL_VERIFICATION`,
-`LEMON_SQUEEZY_*`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_PRO_*_PRICE`.
+`POLAR_*`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_PRO_*_PRICE`.
 
 ## What is recoverable from the repository
 

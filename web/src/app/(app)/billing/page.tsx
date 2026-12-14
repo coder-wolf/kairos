@@ -15,13 +15,14 @@ import { CancelPlanButton } from "@/components/billing/cancel-plan-button";
 import { Button } from "@/components/ui/button";
 import { getBillingAccount } from "@/lib/billing";
 import { getAppContext } from "@/lib/dal";
+import { polarConfigured } from "@/lib/polar";
 import { FREE_GOAL_LIMIT, FREE_ITEM_LIMIT } from "@/lib/plan";
 
 export const metadata: Metadata = { title: "Plan & Billing" };
 
 const ERRORS: Record<string, string> = {
-  not_configured: "Payments are not configured yet. Add the Paddle environment variables first.",
-  checkout_failed: "Paddle could not start checkout. Please try again in a moment.",
+  not_configured: "Payments are not configured yet. Add the Polar environment variables first.",
+  checkout_failed: "Polar could not start checkout. Please try again in a moment.",
   portal_unavailable: "Subscription management is not available for this account yet.",
 };
 
@@ -35,6 +36,8 @@ function statusLabel(status: string) {
     expired: "Expired",
     unpaid: "Unpaid",
     inactive: "Inactive",
+    incomplete: "Payment incomplete",
+    incomplete_expired: "Expired",
   };
   return labels[status.toLowerCase()] ?? status;
 }
@@ -65,18 +68,7 @@ export default async function BillingPage({
   const params = await searchParams;
   const { user } = await getAppContext();
   const billing = await getBillingAccount(user.id);
-  const configured =
-    Boolean(
-      process.env.PADDLE_API_KEY &&
-        process.env.PADDLE_MONTHLY_PRICE_ID &&
-        process.env.PADDLE_YEARLY_PRICE_ID,
-    ) ||
-    Boolean(
-      process.env.LEMON_SQUEEZY_API_KEY &&
-        process.env.LEMON_SQUEEZY_STORE_ID &&
-        process.env.LEMON_SQUEEZY_MONTHLY_VARIANT_ID &&
-        process.env.LEMON_SQUEEZY_YEARLY_VARIANT_ID,
-    );
+  const configured = polarConfigured();
   const monthlyPrice = process.env.NEXT_PUBLIC_PRO_MONTHLY_PRICE ?? null;
   const yearlyPrice = process.env.NEXT_PUBLIC_PRO_YEARLY_PRICE ?? null;
   const error = params.error ? ERRORS[params.error] ?? "Something went wrong starting checkout." : null;
@@ -86,7 +78,7 @@ export default async function BillingPage({
   const canCancel = Boolean(
     user.isPro &&
       billing?.subscriptionId &&
-      billing.provider !== "demo" &&
+      billing.provider === "polar" &&
       !["cancelled", "expired", "unpaid", "inactive"].includes(billing.status),
   );
 
@@ -108,7 +100,7 @@ export default async function BillingPage({
           <div className="flex-1">
             <p className="text-[12px] font-bold text-success">Checkout complete</p>
             <p className="mt-0.5 text-[11px] leading-5 text-muted">
-              Paddle is confirming your subscription. This usually takes a few seconds.
+              Polar is confirming your subscription. This usually takes a few seconds.
             </p>
           </div>
           <Link href="/billing" className="shrink-0 text-[11px] font-bold text-success hover:underline">
@@ -161,7 +153,7 @@ export default async function BillingPage({
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-                  {!isDemo && (billing?.provider === "paddle" || manageUrl) ? (
+                  {!isDemo && (billing?.provider === "polar" || manageUrl) ? (
                     <form action={openBillingPortal}>
                       <button
                         type="submit"
@@ -255,25 +247,21 @@ export default async function BillingPage({
                   <AlertTriangle className="h-4 w-4" />
                 </span>
                 <div>
-                  <p className="text-[13px] font-bold">Lemon Squeezy is not configured yet</p>
+                  <p className="text-[13px] font-bold">Polar is not configured yet</p>
                   <p className="mt-1 text-[11px] leading-5 text-muted">
-                    Add these environment variables, then create a monthly and yearly subscription variant in your
-                    Lemon Squeezy store:
+                    Add these environment variables, then publish the monthly and yearly products from{" "}
+                    <span className="font-mono">polar.config.ts</span>:
                   </p>
                   <code className="mt-2 block rounded-lg bg-surface-2 px-3 py-2 font-mono text-[10px] leading-5 text-muted">
-                    LEMON_SQUEEZY_API_KEY
+                    POLAR_ACCESS_TOKEN
                     <br />
-                    LEMON_SQUEEZY_STORE_ID
+                    POLAR_WEBHOOK_SECRET
                     <br />
-                    LEMON_SQUEEZY_MONTHLY_VARIANT_ID
-                    <br />
-                    LEMON_SQUEEZY_YEARLY_VARIANT_ID
-                    <br />
-                    LEMON_SQUEEZY_WEBHOOK_SECRET
+                    POLAR_ENVIRONMENT
                   </code>
                   <p className="mt-2 text-[10px] leading-4 text-muted-2">
-                    Webhook URL: <span className="font-mono">/api/webhooks/lemonsqueezy</span> · See README for the
-                    full setup.
+                    Webhook URL: <span className="font-mono">/api/webhooks/polar</span> · See README for the full
+                    setup.
                   </p>
                 </div>
               </div>
@@ -322,8 +310,8 @@ export default async function BillingPage({
               <h2 className="text-sm font-bold tracking-tight">Payments</h2>
             </div>
             <p className="mt-2 text-[11px] leading-5 text-muted">
-              Checkout and subscription management are handled securely by Lemon Squeezy. Kairos never sees your card
-              details.
+              Checkout and subscription management are handled securely by Polar, the merchant of record. Kairos
+              never sees your card details.
             </p>
           </section>
         </div>

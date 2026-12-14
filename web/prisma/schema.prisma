@@ -61,7 +61,7 @@ model AuthToken {
 model BillingAccount {
   id               String    @id @default(cuid())
   userId           String    @unique
-  provider         String    @default("lemonsqueezy")
+  provider         String    @default("polar")
   customerId       String?
   subscriptionId   String?   @unique
   variantId        String?

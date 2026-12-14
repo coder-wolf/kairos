@@ -160,24 +160,22 @@ Kairos is free for everyday time tracking, with an optional Pro plan.
 
 The seeded demo account is Pro so every screen is visible.
 
-## Billing setup (Lemon Squeezy)
+## Billing setup (Polar)
 
 Payments are optional; the app runs normally without them. To enable Pro checkout:
 
-1. Create a **Lemon Squeezy** store.
-2. Create a product with **two subscription variants**: monthly and yearly.
-3. Create an API key and copy the store ID and variant IDs.
-4. Add the environment variables below.
-5. Add a webhook pointing to `https://YOUR_DOMAIN/api/webhooks/lemonsqueezy`.
-6. Subscribe the webhook to subscription events (created, updated, cancelled, resumed, expired, paused, unpaused, payment success/failure).
+1. Create a **Polar** organization (use the [sandbox](https://sandbox.polar.sh) to test first) and set up a payout account.
+2. The product catalog is managed as code in `polar.config.ts` with the Polar CLI. The monthly and yearly products use the external IDs `kairos_monthly_subscription` and `kairos_yearly_subscription`. After editing the file, run `polar config validate`, then `polar config draft --confirm` and `polar config publish --confirm` to ship the change.
+3. Create an organization access token with the `checkouts:write`, `customer_sessions:write`, and `subscriptions:write` scopes.
+4. Add the environment variables below (`POLAR_ENVIRONMENT="sandbox"` to test, `"production"` for live).
+5. Add a webhook pointing to `https://YOUR_DOMAIN/api/webhooks/polar` with API version `2027-01`.
+6. Subscribe the webhook to subscription events (`subscription.created`, `subscription.updated`, `subscription.active`, `subscription.canceled`, `subscription.revoked`, `subscription.paused`, `subscription.resumed`, `subscription.past_due`, `subscription.uncanceled`, `subscription.cycled`, `subscription.migrated`).
 7. Run `pnpm db:migrate` (or `prisma migrate deploy` in production).
 
 ```env
-LEMON_SQUEEZY_API_KEY=""
-LEMON_SQUEEZY_STORE_ID=""
-LEMON_SQUEEZY_MONTHLY_VARIANT_ID=""
-LEMON_SQUEEZY_YEARLY_VARIANT_ID=""
-LEMON_SQUEEZY_WEBHOOK_SECRET=""
+POLAR_ACCESS_TOKEN=""
+POLAR_WEBHOOK_SECRET=""
+POLAR_ENVIRONMENT="production"
 NEXT_PUBLIC_APP_URL="https://your-domain.com"
 
 # Optional display values on the billing page
@@ -187,11 +185,13 @@ NEXT_PUBLIC_PRO_YEARLY_PRICE="$80"
 
 Billing flow:
 
-- `POST /api/webhooks/lemonsqueezy` verifies the `X-Signature` HMAC before writing anything.
-- Checkout custom data carries `user_id` and `workspace_id`, with email/customer fallback matching.
-- Subscriptions remain Pro until `ends_at` when cancelled.
+- If you create checkout links in the Polar dashboard instead of using the API checkout, set **Success URL** to `https://YOUR_DOMAIN/success?checkout_id={CHECKOUT_ID}` and **Return URL** to `https://YOUR_DOMAIN/return`.
+- `POST /api/webhooks/polar` verifies the Standard Webhooks HMAC signature with `@polar-sh/sdk/2027-01` before writing anything.
+- Checkouts reference products by external ID from `polar.config.ts`, so publishing a new catalog version does not break checkout.
+- Checkout metadata carries `user_id` and `workspace_id`; the Polar customer also uses the Kairos `user_id` as its `external_customer_id`.
+- Subscriptions remain Pro until the end of the billing period when cancelled.
 - Active subscribers can cancel from **Plan & Billing**; access continues through the paid period.
-- Checkout and subscription management are hosted by Lemon Squeezy; card data never touches Kairos.
+- Checkout and subscription management are hosted by Polar (merchant of record); card data never touches Kairos.
 
 ## Quick start
 
@@ -276,7 +276,7 @@ src/
     actions/           # Server Actions (auth, timer, goals, billing, settings)
     api/auth/          # Email verification callback
     api/export/        # JSON export
-    api/webhooks/      # Lemon Squeezy webhook
+    api/webhooks/      # Polar webhook
   components/          # UI, charts, dialogs, timer, calendar, dashboards
   lib/                 # Auth, email, timezone/time math, goals, analytics, Prisma
 ```
@@ -322,11 +322,9 @@ User ─── TimerState (one active timer per user)
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
 | `SESSION_SECRET` | Yes | HS256 signing key for session cookies |
-| `LEMON_SQUEEZY_API_KEY` | For billing | Lemon Squeezy API key |
-| `LEMON_SQUEEZY_STORE_ID` | For billing | Store ID |
-| `LEMON_SQUEEZY_MONTHLY_VARIANT_ID` | For billing | Monthly subscription variant |
-| `LEMON_SQUEEZY_YEARLY_VARIANT_ID` | For billing | Yearly subscription variant |
-| `LEMON_SQUEEZY_WEBHOOK_SECRET` | For billing | Webhook signing secret |
+| `POLAR_ACCESS_TOKEN` | For billing | Polar organization access token |
+| `POLAR_WEBHOOK_SECRET` | For billing | Polar webhook signing secret |
+| `POLAR_ENVIRONMENT` | Optional | `production` (default) or `sandbox` |
 | `NEXT_PUBLIC_APP_URL` | Recommended | Redirect base URL for checkout and email links |
 | `RESEND_API_KEY` | For email | Resend API key; enables verification and reset emails |
 | `EMAIL_FROM` | For email | Verified sender, e.g. `Kairos <hello@your-domain.com>` |

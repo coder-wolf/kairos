@@ -5,7 +5,7 @@ import { LegalPage, SUPPORT_EMAIL } from "@/components/layout/legal-page";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "The terms that govern your use of Kairos: your account, acceptable use, Kairos Pro subscriptions and billing through Paddle, availability, and support.",
+    "The terms that govern your use of Kairos: your account, acceptable use, Kairos Pro subscriptions and billing through Polar, availability, and support.",
   alternates: { canonical: "/terms" },
 };
 
@@ -74,10 +74,10 @@ export default function TermsPage() {
       <section>
         <h2>5. Subscriptions and billing</h2>
         <p>
-          Kairos Pro is a paid subscription. Purchases are sold and processed by <strong>Paddle</strong>, which
-          acts as the merchant of record for your transaction. Paddle handles payment processing, applicable
+          Kairos Pro is a paid subscription. Purchases are sold and processed by <strong>Polar</strong>, which
+          acts as the merchant of record for your transaction. Polar handles payment processing, applicable
           taxes, invoicing, and related compliance on our behalf. Your payment details are provided directly to
-          Paddle and are not stored by Kairos.
+          Polar and are not stored by Kairos.
         </p>
         <p>
           Prices and billing intervals are shown at checkout. Unless you cancel before your renewal date, your
@@ -86,7 +86,7 @@ export default function TermsPage() {
           tell you in advance.
         </p>
         <p>
-          You can cancel at any time from the billing page in your Kairos account or through the Paddle customer
+          You can cancel at any time from the billing page in your Kairos account or through the Polar customer
           portal linked there. Cancelling stops future renewals. Your Pro access continues through the end of the
           period you have already paid for, after which your account returns to the free plan.
         </p>
