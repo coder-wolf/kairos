@@ -59,6 +59,13 @@ export async function cancelSubscription() {
   if (!account || account.provider === "demo") {
     return { ok: false, error: "Demo Pro access can't be cancelled." };
   }
+  if (account.provider === "google_play") {
+    return {
+      ok: false,
+      error:
+        "This subscription is managed by Google Play. Cancel or change it in Google Play → Subscriptions.",
+    };
+  }
   if (account.provider !== "polar") {
     return {
       ok: false,

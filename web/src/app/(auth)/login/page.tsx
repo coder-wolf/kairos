@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Log in" };
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ demo?: string; reset?: string; next?: string }>;
+  searchParams: Promise<{ demo?: string; reset?: string; deleted?: string; next?: string }>;
 }) {
   const params = await searchParams;
   const next = params.next && params.next.startsWith("/") && !params.next.startsWith("//") ? params.next : "/dashboard";
@@ -26,6 +26,7 @@ export default async function LoginPage({
         demoMissing={params.demo === "missing"}
         demoRate={params.demo === "rate"}
         resetSuccess={params.reset === "success"}
+        deleted={params.deleted === "1"}
         next={next}
       />
     </AuthShell>

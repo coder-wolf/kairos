@@ -28,6 +28,16 @@ import {
   desktopUpdateTimer,
 } from "@/lib/desktop/service";
 import { revalidateApp } from "@/lib/authz";
+import { deleteAccountForUser } from "@/lib/account-deletion";
+import {
+  GOOGLE_PLAY_PRODUCT_IDS,
+  getPlaySubscription,
+  googlePlayConfigured,
+  playObfuscatedAccountId,
+  playSubscriptionToBilling,
+} from "@/lib/google-play";
+import { getPlanForUser } from "@/lib/billing";
+import { isBillingEntitled } from "@/lib/plan";
 
 export const dynamic = "force-dynamic";
 
@@ -200,6 +210,64 @@ export async function POST(request: Request, ctx: Ctx) {
     return NextResponse.json({ ok: true });
   }
 
+  if (path === "billing/verify-play") {
+    const body = (await request.json().catch(() => null)) as {
+      purchaseToken?: string;
+      productId?: string;
+    } | null;
+    if (!body?.purchaseToken || body.purchaseToken.length < 10 || body.purchaseToken.length > 4000) {
+      return jsonError("Missing purchase token.", 400);
+    }
+    if (!body.productId || !GOOGLE_PLAY_PRODUCT_IDS.includes(body.productId)) {
+      return jsonError("Unknown product.", 400);
+    }
+    if (!googlePlayConfigured()) {
+      return jsonError("Google Play billing isn't configured on the server yet.", 503);
+    }
+
+    let row;
+    try {
+      const purchase = await getPlaySubscription(body.purchaseToken);
+      const obfuscated = purchase.externalAccountIdentifiers?.obfuscatedExternalAccountId?.trim();
+      if (obfuscated && obfuscated !== playObfuscatedAccountId(user.id)) {
+        return jsonError("This purchase belongs to a different account.", 403);
+      }
+      row = playSubscriptionToBilling(purchase, body.purchaseToken, user.email);
+    } catch (error) {
+      console.error("Google Play verification failed", error);
+      return jsonError("Google Play couldn't verify this purchase.", 502);
+    }
+    if (row.productId !== body.productId) {
+      return jsonError("This purchase is for a different product.", 400);
+    }
+
+    // Never downgrade an entitled web (Polar) subscription because of an
+    // expired Play purchase the client happened to restore.
+    const existing = await db.billingAccount.findUnique({ where: { userId: user.id } });
+    if (existing && existing.provider !== "google_play" && isBillingEntitled(existing) && row.plan !== "pro") {
+      const plan = await getPlanForUser(user.id);
+      return NextResponse.json({ ok: true, plan: { plan: plan.plan, isPro: plan.isPro } });
+    }
+
+    await db.billingAccount.upsert({
+      where: { userId: user.id },
+      create: { userId: user.id, ...row },
+      update: row,
+    });
+    revalidateApp();
+    const plan = await getPlanForUser(user.id);
+    return NextResponse.json({
+      ok: true,
+      plan: {
+        plan: plan.plan,
+        isPro: plan.isPro,
+        provider: row.provider,
+        status: row.status,
+        currentPeriodEnd: row.currentPeriodEnd?.toISOString() ?? null,
+      },
+    });
+  }
+
   return jsonError("Not found.", 404);
 }
 
@@ -270,6 +338,13 @@ export async function DELETE(request: Request, ctx: Ctx) {
   const path = pathOf((await ctx.params).path);
   const auth = await requireDevice(request);
   if (!auth) return jsonError("Unauthorized.", 401);
+
+  if (path === "account") {
+    // In-app account deletion (Google Play requirement). Authorized by the
+    // device token; the client must confirm explicitly before calling.
+    await deleteAccountForUser(auth.user.id);
+    return NextResponse.json({ ok: true });
+  }
 
   if (path.startsWith("sessions/")) {
     const id = path.slice("sessions/".length);

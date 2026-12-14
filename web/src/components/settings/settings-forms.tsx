@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  deleteAccount,
   updatePassword,
   updatePreferences,
   updateProfile,
@@ -434,6 +435,61 @@ export function PasswordForm() {
       <div className="flex justify-end">
         <Button type="submit" variant="outline" loading={pending}>
           Change password
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function DeleteAccountForm() {
+  const router = useRouter();
+  const { pending, save } = useSaver();
+  const [password, setPassword] = React.useState("");
+  const [confirmation, setConfirmation] = React.useState("");
+  const confirmed = confirmation === "DELETE" && password.length > 0;
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!confirmed) return;
+        save(() => deleteAccount(password), "Account deleted", () => {
+          setPassword("");
+          setConfirmation("");
+          router.push("/login?deleted=1");
+          router.refresh();
+        });
+      }}
+      className="space-y-4"
+    >
+      <p className="text-[12px] leading-5 text-muted">
+        This permanently deletes your account, workspace, projects, goals, and every time entry. It cannot be
+        undone. Devices signed in to Kairos will be signed out, and any active web subscription is cancelled so
+        it does not renew. A subscription billed by Google Play must be cancelled in the Play Store app.
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Current password" hint="Required to confirm it's you.">
+          <Input
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password"
+            required
+          />
+        </Field>
+        <Field label="Type DELETE to confirm" hint="This cannot be undone.">
+          <Input
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+            autoComplete="off"
+            placeholder="DELETE"
+            required
+          />
+        </Field>
+      </div>
+      <div className="flex justify-end">
+        <Button type="submit" variant="danger" loading={pending} disabled={!confirmed}>
+          Delete my account
         </Button>
       </div>
     </form>

@@ -12,7 +12,15 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ITEM_NAME="Kairos secrets"
-KEYSTORE_NAME="kairos-preview.jks"
+
+# The keystore filename follows storeFile in keystore.properties
+# (kairos-upload.jks for production; the old preview key was kairos-preview.jks).
+keystore_name() {
+  local sf
+  sf="$(sed -n 's/^storeFile=//p' "$ROOT/android/keystore.properties" 2>/dev/null | head -1)"
+  [ -n "$sf" ] || sf="keystore/kairos-upload.jks"
+  basename "$sf"
+}
 SESSION_FILE="${BW_SESSION_FILE:-$HOME/.config/kairos/bw-session}"
 
 load_session() {
@@ -50,7 +58,7 @@ do_import() {
   load_session
   local session db sp kp ka sf b64
   { read -r session; read -r db; read -r sp; read -r kp; read -r ka; read -r sf; } < <(read_local)
-  b64="$(base64 -i "$ROOT/android/keystore/$KEYSTORE_NAME" | tr -d '\n')"
+  b64="$(base64 -i "$ROOT/android/keystore/$(keystore_name)" | tr -d '\n')"
   local notes
   notes="$(printf 'SESSION_SECRET=%s\nDATABASE_URL=%s\nANDROID_STORE_PASSWORD=%s\nANDROID_KEY_PASSWORD=%s\nANDROID_KEY_ALIAS=%s\nANDROID_STORE_FILE=%s\nANDROID_KEYSTORE_BASE64=%s\n' \
     "$session" "$db" "$sp" "$kp" "$ka" "$sf" "$b64")"
@@ -85,9 +93,10 @@ do_restore() {
   [ -n "$id" ] || { echo "Item '$ITEM_NAME' not found in Bitwarden" >&2; exit 1; }
 
   local data; data="$(bw get item "$id")"
-  ITEM_JSON="$data" python3 - "$ROOT" <<'PY'
+  ITEM_JSON="$data" KS_NAME="$(keystore_name)" python3 - "$ROOT" <<'PY'
 import base64, json, sys, os
 root = sys.argv[1]
+ks_name = os.environ["KS_NAME"] or "kairos-upload.jks"
 item = json.loads(os.environ["ITEM_JSON"])
 notes = dict(
     line.split("=", 1) for line in item.get("notes", "").splitlines() if "=" in line
@@ -103,11 +112,11 @@ with open(os.path.join(root, "android", "keystore.properties"), "w") as f:
     f.write(f"keyAlias={notes['ANDROID_KEY_ALIAS']}\n")
     f.write(f"keyPassword={notes['ANDROID_KEY_PASSWORD']}\n")
 if notes.get("ANDROID_KEYSTORE_BASE64"):
-    with open(os.path.join(root, "android", "keystore", "kairos-preview.jks"), "wb") as f:
+    with open(os.path.join(root, "android", "keystore", ks_name), "wb") as f:
         f.write(base64.b64decode(notes["ANDROID_KEYSTORE_BASE64"]))
 PY
-  chmod 600 "$ROOT/web/.env" "$ROOT/android/keystore.properties" "$ROOT/android/keystore/$KEYSTORE_NAME"
-  echo "Restored web/.env, android/keystore.properties, android/keystore/$KEYSTORE_NAME"
+  chmod 600 "$ROOT/web/.env" "$ROOT/android/keystore.properties" "$ROOT/android/keystore/$(keystore_name)"
+  echo "Restored web/.env, android/keystore.properties, android/keystore/$(keystore_name)"
 }
 
 case "${1:-}" in

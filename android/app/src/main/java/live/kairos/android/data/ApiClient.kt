@@ -199,6 +199,20 @@ class ApiClient(
         request("POST", "api/desktop/v1/devices/revoke")
     }
 
+    suspend fun deleteAccount(): SimpleOk = decode(request("DELETE", "api/desktop/v1/account"))
+
+    suspend fun verifyPlayPurchase(purchaseToken: String, productId: String): PlayVerifyResponse =
+        decode(
+            request(
+                "POST",
+                "api/desktop/v1/billing/verify-play",
+                body = buildJsonObject {
+                    put("purchaseToken", purchaseToken)
+                    put("productId", productId)
+                }.toString(),
+            ),
+        )
+
     companion object {
         suspend fun exchangeHandoff(code: String, verifier: String): ExchangeResponse {
             val client = ApiClient(null)

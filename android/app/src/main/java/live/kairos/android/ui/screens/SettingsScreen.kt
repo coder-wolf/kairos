@@ -47,11 +47,15 @@ fun SettingsScreen(
     onOpenProjects: () -> Unit,
     onBack: () -> Unit,
     onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
+    onShowPaywall: () -> Unit,
     onPomodoroSettings: (Int, Int, Int, Int) -> Unit,
     onUpdateReminder: (Boolean, Int, Int) -> Unit,
 ) {
     BackHandler(onBack = onBack)
     var showSignOut by remember { mutableStateOf(false) }
+    var showDeleteAccount by remember { mutableStateOf(false) }
+    var deleteConfirmation by remember { mutableStateOf("") }
     var showPomodoro by remember { mutableStateOf(false) }
     val lastSynced = state.lastSynced?.let {
         DateTimeFormatter.ofPattern("h:mm a", Locale.US).format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()))
@@ -101,16 +105,31 @@ fun SettingsScreen(
                     StatusChip(state.planLabel, if (state.isPro) KairosColors.Accent else KairosColors.TextMuted)
                 }
                 Spacer(Modifier.height(15.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = { onOpenWeb("/billing") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(13.dp)) {
-                        Text("Manage plan")
+                if (!state.isPro) {
+                    Button(
+                        onClick = onShowPaywall,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(13.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = KairosColors.Accent),
+                    ) {
+                        Text("Upgrade to Pro")
                     }
-                    OutlinedButton(onClick = { onOpenWeb("/settings") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(13.dp)) {
-                        Text("Devices")
+                    Spacer(Modifier.height(10.dp))
+                } else if (state.me?.plan?.provider == "google_play") {
+                    OutlinedButton(
+                        onClick = { openGooglePlaySubscriptions(context) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(13.dp),
+                    ) {
+                        Text("Manage subscription in Google Play")
                     }
+                    Spacer(Modifier.height(10.dp))
+                }
+                OutlinedButton(onClick = { onOpenWeb("/settings") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp)) {
+                    Text("Devices")
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Plan management and purchases happen on the web. There are no in-app purchases.", fontSize = 9.5.sp, color = KairosColors.TextFaint, lineHeight = 14.sp)
+                Text("Subscriptions bought here are billed by Google Play. Pro bought on the web is honoured here too.", fontSize = 9.5.sp, color = KairosColors.TextFaint, lineHeight = 14.sp)
             }
         }
 
@@ -299,6 +318,31 @@ fun SettingsScreen(
         }
 
         item {
+            SectionCard(modifier = Modifier.fillMaxWidth()) {
+                KLabel("Danger zone")
+                Spacer(Modifier.height(7.dp))
+                Text(
+                    "Permanently delete your Kairos account and all of its data — workspace, projects, goals, and every time entry. This cannot be undone. Any active web subscription is cancelled so it does not renew; a Google Play subscription must be cancelled in the Play Store app.",
+                    fontSize = 10.5.sp,
+                    lineHeight = 16.sp,
+                    color = KairosColors.TextMuted,
+                )
+                Spacer(Modifier.height(11.dp))
+                OutlinedButton(
+                    onClick = {
+                        deleteConfirmation = ""
+                        showDeleteAccount = true
+                    },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(15.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = KairosColors.Danger),
+                ) {
+                    Text("Delete account")
+                }
+            }
+        }
+
+        item {
             OutlinedButton(
                 onClick = { showSignOut = true },
                 modifier = Modifier.fillMaxWidth().height(50.dp),
@@ -311,7 +355,7 @@ fun SettingsScreen(
 
         item {
             Text(
-                "Kairos for Android · 1.0.0 preview",
+                "Kairos for Android · ${live.kairos.android.BuildConfig.VERSION_NAME}",
                 modifier = Modifier.fillMaxWidth(),
                 fontSize = 9.5.sp,
                 color = KairosColors.TextFaint,
@@ -336,6 +380,45 @@ fun SettingsScreen(
         )
     }
 
+    if (showDeleteAccount) {
+        AlertDialog(
+            onDismissRequest = { if (!state.deletingAccount) showDeleteAccount = false },
+            containerColor = KairosColors.Surface,
+            title = { Text("Delete your Kairos account?") },
+            text = {
+                Column {
+                    Text("This permanently deletes your account, workspace, projects, goals, and every time entry. It cannot be undone.")
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = deleteConfirmation,
+                        onValueChange = { deleteConfirmation = it },
+                        label = { Text("Type DELETE to confirm") },
+                        singleLine = true,
+                        enabled = !state.deletingAccount,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = deleteConfirmation == "DELETE" && !state.deletingAccount,
+                    onClick = {
+                        showDeleteAccount = false
+                        onDeleteAccount()
+                    },
+                ) {
+                    Text(if (state.deletingAccount) "Deleting…" else "Delete my account", color = KairosColors.Danger)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !state.deletingAccount,
+                    onClick = { showDeleteAccount = false },
+                ) { Text("Cancel") }
+            },
+        )
+    }
+
     if (showPomodoro) {
         PomodoroSettingsSheet(
             state = state,
@@ -343,6 +426,11 @@ fun SettingsScreen(
             onSave = onPomodoroSettings,
         )
     }
+}
+
+private fun openGooglePlaySubscriptions(context: Context) {
+    val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/account/subscriptions"))
+    runCatching { context.startActivity(intent) }
 }
 
 private fun notificationsEnabled(context: Context): Boolean =

@@ -28,7 +28,9 @@ android {
 
     signingConfigs {
         if (keystoreProperties.isNotEmpty()) {
-            create("preview") {
+            // Upload key for Google Play App Signing (see docs/PLAY_STORE.md).
+            // Google holds the app-signing key; this only signs uploads.
+            create("upload") {
                 storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
@@ -41,7 +43,7 @@ android {
         release {
             isMinifyEnabled = false
             if (keystoreProperties.isNotEmpty()) {
-                signingConfig = signingConfigs.getByName("preview")
+                signingConfig = signingConfigs.getByName("upload")
             }
         }
     }
@@ -83,4 +85,5 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    implementation("com.android.billingclient:billing:9.2.1")
 }

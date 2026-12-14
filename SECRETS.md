@@ -85,17 +85,19 @@ Still to add when you wire up release signing:
 Note: GitHub secrets are **write-only** — they can be used by workflows but not
 read back, so they are not a backup. The Bitwarden item is.
 
-## Android signing: decide before the first production upload
+## Android signing: Play App Signing + upload key
 
-The keystore currently in use is a **preview** key (`kairos-preview`). That is
-fine for test builds, but app identity on Google Play is tied to the signing key:
+Decided 2026-12-15 for the first Play upload (see `android/docs/PLAY_STORE.md`):
 
-- **Enable Play App Signing** before the first production upload. Google then
-  holds the real signing key and your `.jks` becomes only the *upload* key.
-  Losing it is then recoverable via Google's "upload key reset" flow.
-- **Without Play App Signing**, losing the keystore means you can never update
-  that listing again — only publish a new app under a new package name, losing
-  installs and reviews.
-
-Generate the production keystore only when you choose to ship, store it per the
-procedure above, and back it up in two separate places.
+- **Enrol in Play App Signing** when creating the Play listing. Google holds
+  the real app-signing key; the local `.jks` is only the *upload* key, and
+  losing it is recoverable via Google's "upload key reset" flow.
+- The upload key is **`android/keystore/kairos-upload.jks`** (alias
+  `kairos-upload`, PKCS12 — store and key passwords are the same). The old
+  `kairos-preview` key is retired for releases and kept only so previously
+  distributed preview APKs remain verifiable.
+- `scripts/secrets.sh` derives the keystore filename from `storeFile` in
+  `keystore.properties`, so it backs up whichever key is current.
+- **Back the upload key up in Bitwarden (`scripts/secrets.sh import`) and in
+  a second separate place before the first upload.** Without Play App
+  Signing or the upload key you cannot update the listing again.

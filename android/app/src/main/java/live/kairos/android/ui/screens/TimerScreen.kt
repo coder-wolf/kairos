@@ -77,7 +77,7 @@ fun TimerScreen(
         else -> KairosColors.TextFaint
     }
 
-    BoxWithConstraints(
+    Box(
         Modifier
             .fillMaxSize()
             .background(

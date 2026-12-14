@@ -11,11 +11,13 @@ export function LoginForm({
   demoMissing = false,
   demoRate = false,
   resetSuccess = false,
+  deleted = false,
   next = "/dashboard",
 }: {
   demoMissing?: boolean;
   demoRate?: boolean;
   resetSuccess?: boolean;
+  deleted?: boolean;
   next?: string;
 }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(login, undefined);
@@ -48,6 +50,12 @@ export function LoginForm({
       {resetSuccess ? (
         <div className="mb-5 rounded-xl border border-success/20 bg-success-soft px-4 py-3 text-[13px] font-medium text-success">
           Your password was updated. Log in with the new password.
+        </div>
+      ) : null}
+
+      {deleted ? (
+        <div className="mb-5 rounded-xl border border-success/20 bg-success-soft px-4 py-3 text-[13px] font-medium text-success">
+          Your Kairos account and its data have been deleted.
         </div>
       ) : null}
 

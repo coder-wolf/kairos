@@ -33,6 +33,7 @@ import live.kairos.android.data.FocusMode
 import live.kairos.android.ui.screens.CalendarScreen
 import live.kairos.android.ui.screens.FocusFullScreen
 import live.kairos.android.ui.screens.GoalsScreen
+import live.kairos.android.ui.screens.PaywallSheet
 import live.kairos.android.ui.screens.ProjectsScreen
 import live.kairos.android.ui.screens.SettingsScreen
 import live.kairos.android.ui.screens.SignInScreen
@@ -114,7 +115,7 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
                         onPomodoroProject = viewModel::setPomodoroProject,
                         onSetPomodoroDuration = viewModel::setPomodoroDuration,
                         onSetElapsed = viewModel::adjustTimerElapsed,
-                        onUpgrade = { onOpenWeb("/billing") },
+                        onUpgrade = viewModel::showPaywall,
                     )
                     AppTab.CALENDAR -> CalendarScreen(
                         state = state,
@@ -156,6 +157,8 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
                         onOpenProjects = { viewModel.selectTab(AppTab.PROJECTS) },
                         onBack = { viewModel.selectTab(AppTab.TIMER) },
                         onSignOut = viewModel::signOut,
+                        onDeleteAccount = viewModel::deleteAccount,
+                        onShowPaywall = viewModel::showPaywall,
                         onPomodoroSettings = viewModel::updatePomodoroSettings,
                         onUpdateReminder = viewModel::updateTimerReminder,
                     )
@@ -182,7 +185,17 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
                 onEndPomodoro = viewModel::endPomodoro,
                 onPomodoroProject = viewModel::setPomodoroProject,
                 onSetPomodoroDuration = viewModel::setPomodoroDuration,
-                onUpgrade = { onOpenWeb("/billing") },
+                onUpgrade = viewModel::showPaywall,
+            )
+        }
+
+        if (state.showPaywall) {
+            PaywallSheet(
+                state = state,
+                onDismiss = viewModel::dismissPaywall,
+                onPurchase = viewModel::purchasePlay,
+                onRestore = viewModel::restorePlayPurchases,
+                onOpenWeb = onOpenWeb,
             )
         }
     }

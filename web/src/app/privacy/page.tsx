@@ -95,8 +95,9 @@ export default function PrivacyPage() {
       <h2>Export, deletion, and your rights</h2>
       <p>
         You can export your data from the app and delete individual entries or projects at any time.
-        To delete your account, use the delete option in account settings, or email{" "}
-        <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> if you cannot sign in. Account
+        To delete your account, use the delete option in account settings in the Kairos app or on the
+        web — see <a href="/delete-account">Delete your account</a> for step-by-step instructions — or
+        email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> if you cannot sign in. Account
         deletion removes your profile and tracking data; residual billing records are kept only as
         required by law.
       </p>

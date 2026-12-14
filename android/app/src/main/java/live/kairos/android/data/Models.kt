@@ -18,7 +18,16 @@ data class UserDto(
 data class WorkspaceDto(val id: String = "", val name: String = "")
 
 @Serializable
-data class PlanDto(val plan: String = "free", val isPro: Boolean = false)
+data class PlanDto(
+    val plan: String = "free",
+    val isPro: Boolean = false,
+    val provider: String? = null,
+    val status: String? = null,
+    val currentPeriodEnd: String? = null,
+)
+
+@Serializable
+data class PlayVerifyResponse(val ok: Boolean = true, val plan: PlanDto = PlanDto())
 
 @Serializable
 data class MeResponse(

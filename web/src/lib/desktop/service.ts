@@ -16,7 +16,11 @@ function fail(error: string, status = 400): DesktopError {
 }
 
 export async function desktopMe(userId: string, workspaceId: string) {
-  const [user, plan] = await Promise.all([
+  const [billing, user, plan] = await Promise.all([
+    db.billingAccount.findUnique({
+      where: { userId },
+      select: { provider: true, status: true, currentPeriodEnd: true },
+    }),
     db.user.findUnique({
       where: { id: userId },
       select: {
@@ -44,7 +48,13 @@ export async function desktopMe(userId: string, workspaceId: string) {
   return {
     user,
     workspace,
-    plan: { plan: plan.plan, isPro: plan.isPro },
+    plan: {
+      plan: plan.plan,
+      isPro: plan.isPro,
+      provider: billing?.provider ?? null,
+      status: billing?.status ?? null,
+      currentPeriodEnd: billing?.currentPeriodEnd?.toISOString() ?? null,
+    },
   };
 }
 

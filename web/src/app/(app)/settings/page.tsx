@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2, CreditCard, Crown, Database, Download, Laptop, LogOut, Palette, ShieldCheck, UserRound, Clock3 } from "lucide-react";
+import { AlertTriangle, Building2, CreditCard, Crown, Database, Download, Laptop, LogOut, Palette, ShieldCheck, UserRound, Clock3 } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 import { revokeDesktopDevice } from "@/app/actions/desktop";
-import { PasswordForm, PreferencesForm, ProfileForm, WorkspaceForm } from "@/components/settings/settings-forms";
+import { DeleteAccountForm, PasswordForm, PreferencesForm, ProfileForm, WorkspaceForm } from "@/components/settings/settings-forms";
 import { SettingsTimezoneSync } from "@/components/settings/settings-timezone-sync";
 import { Button } from "@/components/ui/button";
 import { getAppContext, getCurrentUser } from "@/lib/dal";
@@ -100,6 +100,14 @@ export default async function SettingsPage() {
             description="Update the password that protects your workspace."
           >
             <PasswordForm />
+          </Section>
+
+          <Section
+            icon={<AlertTriangle className="h-3.5 w-3.5" />}
+            title="Danger zone"
+            description="Permanently delete your Kairos account and all of its data. This is immediate and cannot be undone."
+          >
+            <DeleteAccountForm />
           </Section>
 
           <Section

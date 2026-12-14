@@ -1,10 +1,13 @@
 package live.kairos.android.ui
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.Purchase
 import live.kairos.android.KairosApplication
 import live.kairos.android.data.*
 import live.kairos.android.service.FocusService
@@ -32,6 +35,11 @@ data class UiState(
     val signedIn: Boolean = false,
     val loading: Boolean = false,
     val signingIn: Boolean = false,
+    val deletingAccount: Boolean = false,
+    val showPaywall: Boolean = false,
+    val paywallLoading: Boolean = false,
+    val paywallProducts: List<PlayProduct> = emptyList(),
+    val purchasing: Boolean = false,
     val offline: Boolean = false,
     val me: MeResponse? = null,
     val items: List<ItemDto> = emptyList(),
@@ -113,6 +121,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     private var api: ApiClient? = null
+    private val billing = PlayBillingManager(context)
     private var ticker: Job? = null
     private var messageJob: Job? = null
     private var statsJob: Job? = null
@@ -123,6 +132,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var lastDay: LocalDate = LocalDate.now()
 
     init {
+        billing.onPurchases = { purchases ->
+            viewModelScope.launch { handlePlayPurchases(purchases) }
+        }
         restoreLocalFocus()
         val token = auth.token()
         if (!token.isNullOrBlank()) prefillFromCache()
@@ -169,6 +181,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 bootstrap()
+                runCatching { handlePlayPurchases(billing.ownedPurchases()) }
             } catch (error: ApiException) {
                 Log.e("Kairos", "bootstrap api failed: ${error.status} ${error.message}", error)
                 if (error.status == 401) {
@@ -333,7 +346,126 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun deleteAccount() {
+        if (_state.value.deletingAccount) return
+        _state.update { it.copy(deletingAccount = true) }
+        viewModelScope.launch {
+            try {
+                (api ?: throw ApiException("You're not signed in.", 401)).deleteAccount()
+                clearSession("Your account has been deleted.")
+            } catch (error: Exception) {
+                _state.update { it.copy(deletingAccount = false) }
+                setMessage(error.message ?: "Could not delete your account. Check your connection and try again.")
+            }
+        }
+    }
+
+    fun showProMessage() {
+        setMessage("Pomodoro is a Pro feature.")
+    }
+
+    fun showPaywall() {
+        if (_state.value.isPro) {
+            setMessage("You're already Pro.")
+            return
+        }
+        _state.update { it.copy(showPaywall = true, paywallLoading = true) }
+        viewModelScope.launch {
+            try {
+                val products = billing.queryProducts()
+                _state.update { it.copy(paywallProducts = products, paywallLoading = false) }
+                if (products.isEmpty()) {
+                    setMessage("Subscriptions aren't available right now. Try again later.")
+                }
+            } catch (_: Exception) {
+                _state.update { it.copy(paywallLoading = false) }
+                setMessage("Couldn't load subscription options. Check your connection and try again.")
+            }
+        }
+    }
+
+    fun dismissPaywall() {
+        if (!_state.value.purchasing) _state.update { it.copy(showPaywall = false) }
+    }
+
+    fun purchasePlay(activity: Activity, product: PlayProduct) {
+        val userId = _state.value.me?.user?.id
+        if (userId.isNullOrBlank()) {
+            setMessage("Sign in first to subscribe.")
+            return
+        }
+        _state.update { it.copy(purchasing = true) }
+        val result = billing.launchPurchase(activity, product, playObfuscatedAccountId(userId))
+        _state.update { it.copy(purchasing = false) }
+        if (
+            result.responseCode != BillingClient.BillingResponseCode.OK &&
+            result.responseCode != BillingClient.BillingResponseCode.USER_CANCELED
+        ) {
+            setMessage("The purchase couldn't be started. Please try again.")
+        }
+    }
+
+    fun restorePlayPurchases() {
+        viewModelScope.launch {
+            _state.update { it.copy(paywallLoading = true) }
+            try {
+                val owned = billing.ownedPurchases()
+                if (owned.isEmpty()) {
+                    setMessage("No previous subscription was found on this Google account.")
+                } else {
+                    handlePlayPurchases(owned)
+                }
+            } catch (_: Exception) {
+                setMessage("Restore didn't finish. Check your connection and try again.")
+            } finally {
+                _state.update { it.copy(paywallLoading = false) }
+            }
+        }
+    }
+
+    private suspend fun handlePlayPurchases(purchases: List<Purchase>) {
+        val client = api ?: return
+        var changed = false
+        for (purchase in purchases) {
+            if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) continue
+            val productId = purchase.getProductsList().firstOrNull()?.productId ?: continue
+            if (productId !in PlayBillingManager.PRODUCT_IDS) continue
+            if (billing.isVerified(purchase.purchaseToken)) {
+                billing.acknowledge(purchase)
+                continue
+            }
+            try {
+                client.verifyPlayPurchase(purchase.purchaseToken, productId)
+                billing.markVerified(purchase.purchaseToken)
+                billing.acknowledge(purchase)
+                changed = true
+            } catch (error: ApiException) {
+                if (error.status == 503) {
+                    // Billing isn't configured on the server yet: acknowledge so
+                    // the purchase isn't auto-refunded; a later restore verifies it.
+                    billing.acknowledge(purchase)
+                    Log.w("Kairos", "Play billing not configured on server; acknowledged without entitlement")
+                } else {
+                    setMessage(error.message ?: "Couldn't verify your purchase.")
+                }
+            } catch (_: Exception) {
+                setMessage("Couldn't verify your purchase. Use Restore purchases if Pro doesn't appear.")
+            }
+        }
+        if (changed) {
+            _state.update { it.copy(showPaywall = false) }
+            refresh()
+            setMessage("Welcome to Kairos Pro.")
+        }
+    }
+
+    private fun playObfuscatedAccountId(userId: String): String =
+        java.security.MessageDigest.getInstance("SHA-256")
+            .digest(userId.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
     private fun clearSession(message: String? = null) {
+        billing.clearVerified()
         auth.clearToken()
         store.clearAll()
         api = null
@@ -857,7 +989,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun startPomodoro() {
         val current = _state.value
         if (!current.isPro) {
-            setMessage("Pomodoro is a Pro feature. Upgrade on the web to use it.")
+            setMessage("Pomodoro is a Pro feature.")
             return
         }
         if (current.timer != null) {

@@ -32,12 +32,10 @@ The release build ignores `devToken` and uses the browser handoff.
 
 Built locally:
 
-- `dist/Kairos-Android-1.0.0.apk` — signed preview APK (production API, installable)
-  - SHA-256: `e7957188f996a538958a1a97461fd0f6c316b05a72b17c91a8903e4711e3a89e`
-  - Signed with APK Signature Scheme v2 using the local preview key
-- `dist/Kairos-Android-1.0.0.aab` — signed preview Android App Bundle for Play upload testing
+- `dist/Kairos-Android-1.4.8.aab` — release Android App Bundle for Play upload (current `versionName`)
+- Older `dist/Kairos-Android-1.0.0.*` files are historical preview artifacts signed with the retired preview key
 
-The preview signing key lives in `keystore/` and is intentionally **not** a Play Store production key. Replace it with your own upload key before publishing.
+Releases are signed with the Play **upload key** in `keystore/` (`kairos-upload.jks`, signing config `upload`) for Google Play App Signing — Google holds the app-signing key. The old `kairos-preview` key is retired for releases. See [docs/PLAY_STORE.md](docs/PLAY_STORE.md) for the full publishing checklist, including Play Billing setup.
 
 If an older debug build is already installed, uninstall it first because it is signed with a different key:
 
@@ -58,7 +56,7 @@ adb install dist/Kairos-Android-1.0.0.apk
 - Foreground notification and completion notification for a running focus session
 - Stats tab: week/month reports, 8-week trend, weekday and time-of-day patterns, focus sources, session lengths, project heatmaps, habit streaks, consistency, and time entries
 
-Still next: Play Store production signing, cross-device focus enforcement on the backend, real-device end-to-end auth/handoff testing, and a release policy review.
+Still next: cross-device focus enforcement on the backend, real-device end-to-end auth/handoff testing, and a purchase test with a licence tester once Play Console products exist (see [docs/PLAY_STORE.md](docs/PLAY_STORE.md)).
 
 ## Documents
 

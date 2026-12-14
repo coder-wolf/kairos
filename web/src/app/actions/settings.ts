@@ -6,7 +6,8 @@ import type { ActionResult, PreferencesInput, ProfileInput, WorkspaceInput } fro
 import { sendVerificationForUser } from "@/lib/account-email";
 import { requireWorkspace, revalidateApp } from "@/lib/authz";
 import { db } from "@/lib/db";
-import { createSession, setThemeCookie } from "@/lib/session";
+import { deleteAccountForUser } from "@/lib/account-deletion";
+import { createSession, deleteSession, setThemeCookie } from "@/lib/session";
 
 export async function updateProfile(input: ProfileInput): Promise<ActionResult> {
   const { user } = await requireWorkspace();
@@ -166,4 +167,21 @@ export async function updatePassword(currentPassword: string, newPassword: strin
   await createSession(user.id, updated.sessionVersion);
 
   return { ok: true, message: "Password updated. Other sessions have been signed out." };
+}
+
+/**
+ * Permanently delete the signed-in user's account. Requires the current
+ * password (re-authentication) on top of the session cookie. On success
+ * the session is cleared and the client navigates to /login?deleted=1.
+ */
+export async function deleteAccount(password: string): Promise<ActionResult> {
+  const { user } = await requireWorkspace();
+
+  if (!password) return { ok: false, error: "Enter your password to delete your account." };
+  const valid = await bcrypt.compare(password, user.passwordHash);
+  if (!valid) return { ok: false, error: "Your current password doesn't match." };
+
+  await deleteAccountForUser(user.id);
+  await deleteSession();
+  return { ok: true, message: "Your account has been deleted." };
 }
