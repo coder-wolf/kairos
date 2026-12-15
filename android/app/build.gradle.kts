@@ -21,8 +21,8 @@ android {
         applicationId = "live.kairos.android"
         minSdk = 26
         targetSdk = 37
-        versionCode = 34
-        versionName = "1.4.8"
+        versionCode = 35
+        versionName = "1.4.9"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -41,7 +41,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             if (keystoreProperties.isNotEmpty()) {
                 signingConfig = signingConfigs.getByName("upload")
             }
