@@ -1,6 +1,7 @@
 package live.kairos.android.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,12 +29,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import live.kairos.android.R
 import live.kairos.android.data.*
 import live.kairos.android.ui.theme.KairosColors
 import java.time.LocalDate
@@ -44,24 +48,16 @@ import kotlin.math.sin
 
 @Composable
 fun KairosMark(size: Dp = 38.dp) {
-    Box(
+    // Actual brand mark (purple rounded square, drawn K + dot) — see
+    // web/public/brand/kairos-mark.png, kept in sync from there.
+    Image(
+        painter = painterResource(R.drawable.kairos_mark),
+        contentDescription = null,
+        contentScale = ContentScale.FillBounds,
         modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(size * 0.29f))
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0xFFA99CFF), KairosColors.Accent),
-                ),
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            "K",
-            color = Color.White,
-            fontSize = (size.value * 0.5f).sp,
-            fontWeight = FontWeight.ExtraBold,
-        )
-    }
+            .clip(RoundedCornerShape(size * 0.29f)),
+    )
 }
 
 @Composable
