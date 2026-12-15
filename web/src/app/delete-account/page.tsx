@@ -49,6 +49,14 @@ export default function DeleteAccountPage() {
         delete it for you.
       </p>
 
+      <h2>Delete individual items without deleting your account</h2>
+      <p>
+        You don't need to delete your account to remove data: time entries, projects, and goals can be
+        deleted individually in the Kairos app or on the web at any time. To request deletion of other data
+        associated with your account, email{" "}
+        <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and we will delete it.
+      </p>
+
       <h2>What gets deleted</h2>
       <ul>
         <li>Your profile (name, email, timezone, and preferences).</li>

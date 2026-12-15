@@ -4,6 +4,34 @@ Prepared 2026-12-15 for version **1.4.8 (versionCode 34)**, package
 `live.kairos.android`. Account type: **personal, verified** (12-tester rule
 applies only if the account was created after 13 Nov 2023 — check yours).
 
+## Status (2026-12-15, evening)
+
+Done: web deployed with account deletion + Play Billing verification;
+Play app created with Play App Signing; internal releases 34 (14 MB) and
+35 (R8-shrunk, 1.94 MB new-install size) published; store listing created
+(icon/feature/screenshots/descriptions, saved); **all 12 dashboard setup
+tasks complete** (privacy, sign-in demo instructions, ads, content rating
+(ESRB Everyone/PEGI 3), target audience 13+, data safety via CSV import,
+government/financial/health declarations, trader status, category +
+contact); advertising ID declaration (No); foreground-service declaration
+with demo video (youtu.be/Z5qQ739O-FE); closed testing track “Alpha”
+created with 1.4.9 promoted, 178 countries; **14 changes submitted for
+review** (closed release + listing + declarations) and in review.
+
+Still required, in order:
+
+1. **Google Payments merchant account** (owner-only: legal/tax/bank) —
+   blocks creating subscription products.
+2. **Recruit ≥12 closed testers** (emails), add to the Alpha track's
+   Testers tab; 14 continuous opted-in days, then apply for production.
+3. **Play Developer API service account** → Vercel env
+   `GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL` / `GOOGLE_PLAY_PRIVATE_KEY`
+   (billing verification returns 503 until set).
+4. **Subscription products** `kairos_pro_monthly` $6 / `kairos_pro_yearly`
+   $60 + licence tester (account email) after merchant setup.
+5. **Bitwarden backup** of `kairos-upload.jks` (`scripts/secrets.sh
+   import`) — still outstanding.
+
 ## 0. Before you upload (blocking)
 
 - [ ] **Deploy the web changes.** Account deletion and `/delete-account`
