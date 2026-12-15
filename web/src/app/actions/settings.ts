@@ -28,7 +28,7 @@ export async function updateProfile(input: ProfileInput): Promise<ActionResult> 
   if (clash) return { ok: false, error: "That email is already in use." };
 
   const emailChanged = parsed.data.email !== user.email;
-  if (emailChanged) {
+  if (emailChanged && user.passwordHash) {
     if (!input.currentPassword) {
       return { ok: false, error: "Enter your current password to change your email." };
     }
@@ -148,8 +148,11 @@ export async function updatePassword(currentPassword: string, newPassword: strin
     return { ok: false, error: "New passwords need 8+ characters, including a letter and a number." };
   }
 
-  const valid = await bcrypt.compare(currentPassword, user.passwordHash);
-  if (!valid) return { ok: false, error: "Your current password doesn't match." };
+  const hadPassword = Boolean(user.passwordHash);
+  if (hadPassword) {
+    const valid = await bcrypt.compare(currentPassword, user.passwordHash!);
+    if (!valid) return { ok: false, error: "Your current password doesn't match." };
+  }
 
   const [updated] = await db.$transaction([
     db.user.update({
@@ -166,20 +169,29 @@ export async function updatePassword(currentPassword: string, newPassword: strin
   // Keep this browser signed in while invalidating every other session.
   await createSession(user.id, updated.sessionVersion);
 
-  return { ok: true, message: "Password updated. Other sessions have been signed out." };
+  return {
+    ok: true,
+    message: hadPassword
+      ? "Password updated. Other sessions have been signed out."
+      : "Password set. You can now also sign in with this password.",
+  };
 }
 
 /**
  * Permanently delete the signed-in user's account. Requires the current
- * password (re-authentication) on top of the session cookie. On success
- * the session is cleared and the client navigates to /login?deleted=1.
+ * password (re-authentication) when the account has one; Google-only
+ * accounts have no password, so the session plus the typed DELETE
+ * confirmation in the UI protect the action. On success the session is
+ * cleared and the client navigates to /login?deleted=1.
  */
 export async function deleteAccount(password: string): Promise<ActionResult> {
   const { user } = await requireWorkspace();
 
-  if (!password) return { ok: false, error: "Enter your password to delete your account." };
-  const valid = await bcrypt.compare(password, user.passwordHash);
-  if (!valid) return { ok: false, error: "Your current password doesn't match." };
+  if (user.passwordHash) {
+    if (!password) return { ok: false, error: "Enter your password to delete your account." };
+    const valid = await bcrypt.compare(password, user.passwordHash);
+    if (!valid) return { ok: false, error: "Your current password doesn't match." };
+  }
 
   await deleteAccountForUser(user.id);
   await deleteSession();

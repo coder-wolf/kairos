@@ -11,7 +11,10 @@ model User {
   id           String   @id @default(cuid())
   name         String
   email        String   @unique
-  passwordHash    String
+  // Null for Google-sign-in-only accounts (no local password).
+  passwordHash    String?
+  // Google OAuth subject id, set when the account is linked to Google.
+  googleSub       String?   @unique
   emailVerifiedAt DateTime?
   sessionVersion  Int      @default(0)
   timezone        String   @default("UTC")

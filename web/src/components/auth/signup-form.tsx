@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Check, Eye, EyeOff } from "lucide-react";
 import { signup, type AuthState } from "@/app/actions/auth";
+import { GoogleButton, OrDivider } from "@/components/auth/google-button";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 
-export function SignupForm() {
+export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signup, undefined);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -27,6 +28,13 @@ export function SignupForm() {
         <div className="mb-5 rounded-xl border border-danger/20 bg-danger-soft px-4 py-3 text-[13px] font-medium text-danger">
           {state.message}
         </div>
+      ) : null}
+
+      {googleEnabled ? (
+        <>
+          <GoogleButton label="Sign up with Google" />
+          <OrDivider label="or sign up with email" />
+        </>
       ) : null}
 
       <form action={action} className="space-y-4">

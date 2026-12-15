@@ -40,7 +40,7 @@ function useSaver() {
   };
 }
 
-export function ProfileForm({ user }: { user: UserSummary }) {
+export function ProfileForm({ user, hasPassword = true }: { user: UserSummary; hasPassword?: boolean }) {
   const { pending, save } = useSaver();
   const [name, setName] = React.useState(user.name);
   const [email, setEmail] = React.useState(user.email);
@@ -63,7 +63,7 @@ export function ProfileForm({ user }: { user: UserSummary }) {
           <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
         </Field>
       </div>
-      {emailChanged ? (
+      {emailChanged && hasPassword ? (
         <Field label="Current password" hint="Required to confirm an email change.">
           <Input
             type="password"
@@ -379,7 +379,7 @@ export function PreferencesForm({ user }: { user: UserSummary }) {
   );
 }
 
-export function PasswordForm() {
+export function PasswordForm({ hasPassword = true }: { hasPassword?: boolean }) {
   const { pending, save } = useSaver();
   const [current, setCurrent] = React.useState("");
   const [next, setNext] = React.useState("");
@@ -401,16 +401,18 @@ export function PasswordForm() {
       }}
       className="space-y-4"
     >
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Current password">
-          <Input
-            type="password"
-            value={current}
-            onChange={(event) => setCurrent(event.target.value)}
-            autoComplete="current-password"
-            required
-          />
-        </Field>
+      <div className={`grid gap-4 ${hasPassword ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        {hasPassword ? (
+          <Field label="Current password">
+            <Input
+              type="password"
+              value={current}
+              onChange={(event) => setCurrent(event.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </Field>
+        ) : null}
         <Field label="New password">
           <Input
             type="password"
@@ -434,19 +436,19 @@ export function PasswordForm() {
       </div>
       <div className="flex justify-end">
         <Button type="submit" variant="outline" loading={pending}>
-          Change password
+          {hasPassword ? "Change password" : "Set password"}
         </Button>
       </div>
     </form>
   );
 }
 
-export function DeleteAccountForm() {
+export function DeleteAccountForm({ hasPassword = true }: { hasPassword?: boolean }) {
   const router = useRouter();
   const { pending, save } = useSaver();
   const [password, setPassword] = React.useState("");
   const [confirmation, setConfirmation] = React.useState("");
-  const confirmed = confirmation === "DELETE" && password.length > 0;
+  const confirmed = confirmation === "DELETE" && (hasPassword ? password.length > 0 : true);
 
   return (
     <form
@@ -467,16 +469,18 @@ export function DeleteAccountForm() {
         undone. Devices signed in to Kairos will be signed out, and any active web subscription is cancelled so
         it does not renew. A subscription billed by Google Play must be cancelled in the Play Store app.
       </p>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Current password" hint="Required to confirm it's you.">
-          <Input
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="current-password"
-            required
-          />
-        </Field>
+      <div className={`grid gap-4 ${hasPassword ? "sm:grid-cols-2" : ""}`}>
+        {hasPassword ? (
+          <Field label="Current password" hint="Required to confirm it's you.">
+            <Input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </Field>
+        ) : null}
         <Field label="Type DELETE to confirm" hint="This cannot be undone.">
           <Input
             value={confirmation}

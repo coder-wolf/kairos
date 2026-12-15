@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { SignupForm } from "@/components/auth/signup-form";
 import { getSession } from "@/lib/session";
+import { googleAuthConfigured } from "@/lib/google-auth";
 import { db } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Create your workspace" };
@@ -16,7 +17,7 @@ export default async function SignupPage() {
 
   return (
     <AuthShell>
-      <SignupForm />
+      <SignupForm googleEnabled={googleAuthConfigured()} />
     </AuthShell>
   );
 }

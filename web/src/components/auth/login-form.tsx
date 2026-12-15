@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Eye, EyeOff, Sparkles } from "lucide-react";
 import { login, loginAsDemo, type AuthState } from "@/app/actions/auth";
+import { GoogleButton, OrDivider } from "@/components/auth/google-button";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 
@@ -12,12 +13,16 @@ export function LoginForm({
   demoRate = false,
   resetSuccess = false,
   deleted = false,
+  googleEnabled = false,
+  googleError = false,
   next = "/dashboard",
 }: {
   demoMissing?: boolean;
   demoRate?: boolean;
   resetSuccess?: boolean;
   deleted?: boolean;
+  googleEnabled?: boolean;
+  googleError?: boolean;
   next?: string;
 }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(login, undefined);
@@ -65,10 +70,23 @@ export function LoginForm({
         </div>
       ) : null}
 
+      {googleError ? (
+        <div className="mb-5 rounded-xl border border-danger/20 bg-danger-soft px-4 py-3 text-[13px] font-medium text-danger">
+          Google sign-in didn&apos;t work. You can try again, or log in with your email below.
+        </div>
+      ) : null}
+
       {demoRate ? (
         <div className="mb-5 rounded-xl border border-warning/20 bg-warning-soft px-4 py-3 text-[13px] font-medium text-warning">
           The demo workspace has had a lot of visits. Please try again in a little while.
         </div>
+      ) : null}
+
+      {googleEnabled ? (
+        <>
+          <GoogleButton next={next} />
+          <OrDivider label="or continue with email" />
+        </>
       ) : null}
 
       <form action={action} className="space-y-4">

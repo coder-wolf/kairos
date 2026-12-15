@@ -72,7 +72,7 @@ export default async function SettingsPage() {
             title="Profile"
             description="How you appear inside Kairos. Your email is never shared."
           >
-            <ProfileForm user={user} />
+            <ProfileForm user={user} hasPassword={Boolean(account.passwordHash)} />
           </Section>
 
           <Section
@@ -99,7 +99,7 @@ export default async function SettingsPage() {
             title="Security"
             description="Update the password that protects your workspace."
           >
-            <PasswordForm />
+            <PasswordForm hasPassword={Boolean(account.passwordHash)} />
           </Section>
 
           <Section
@@ -107,7 +107,7 @@ export default async function SettingsPage() {
             title="Danger zone"
             description="Permanently delete your Kairos account and all of its data. This is immediate and cannot be undone."
           >
-            <DeleteAccountForm />
+            <DeleteAccountForm hasPassword={Boolean(account.passwordHash)} />
           </Section>
 
           <Section

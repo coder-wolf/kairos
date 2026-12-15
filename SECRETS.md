@@ -14,6 +14,7 @@ lost laptop or a new machine is an afternoon of setup, not a dead product.
 | Android keystore passwords | `android/keystore.properties` | Android release signing | Keystore is unusable without it |
 | `DATABASE_URL` | `web/.env` | Web app, Prisma | App cannot start locally |
 | `SESSION_SECRET` | `web/.env` | Web session cookies (jose/HS256) | Rotating it signs out every user |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | `web/.env`, Vercel env | Web "Sign in with Google" OAuth | Recreate the OAuth client in Google Cloud Console; button hides while unset |
 | `POLAR_ACCESS_TOKEN` | `web/.env` | Web billing (Polar API) | Checkout, portal and cancellation stop; recreate in Polar → Settings → Access Tokens |
 | `POLAR_WEBHOOK_SECRET` | `web/.env` | Local webhook testing (`polar webhook listen`) | Run `polar webhook listen --print-secret` for local tests; production uses the webhook endpoint's secret in Vercel |
 | Android SDK path | `android/local.properties` | Local Android build | Regenerated automatically by Android Studio / Gradle |
