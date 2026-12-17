@@ -7,13 +7,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Shader
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Handler
@@ -122,7 +115,6 @@ class FocusService : Service() {
         }
         val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_kairos)
-            .setLargeIcon(timerIcon(accentColor, progress))
             .setColor(accentColor)
             .setContentTitle(clock)
             .setSubText(projectName)
@@ -142,72 +134,6 @@ class FocusService : Service() {
             builder.setProgress(100, (progress * 100).toInt(), false)
         }
         return builder.build()
-    }
-
-    private fun timerIcon(color: Int, progress: Float): Bitmap {
-        val size = 192
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val center = size / 2f
-
-        val dark = Color.rgb(
-            (Color.red(color) * 0.55f).toInt().coerceIn(0, 255),
-            (Color.green(color) * 0.55f).toInt().coerceIn(0, 255),
-            (Color.blue(color) * 0.55f).toInt().coerceIn(0, 255),
-        )
-        canvas.drawCircle(
-            center,
-            center,
-            center,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = LinearGradient(0f, 0f, size.toFloat(), size.toFloat(), color, dark, Shader.TileMode.CLAMP)
-            },
-        )
-        canvas.drawCircle(
-            center,
-            size * 0.36f,
-            size * 0.34f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = Color.argb(34, 255, 255, 255) },
-        )
-
-        if (progress > 0f) {
-            canvas.drawArc(
-                RectF(size * 0.07f, size * 0.07f, size * 0.93f, size * 0.93f),
-                -90f,
-                progress.coerceIn(0f, 1f) * 360f,
-                false,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    this.color = Color.WHITE
-                    style = Paint.Style.STROKE
-                    strokeWidth = size * 0.045f
-                    strokeCap = Paint.Cap.ROUND
-                    alpha = 232
-                },
-            )
-        }
-
-        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = Color.WHITE
-            style = Paint.Style.STROKE
-            strokeWidth = size * 0.05f
-            strokeCap = Paint.Cap.ROUND
-        }
-        val cx = center
-        val cy = center + size * 0.04f
-        val radius = size * 0.24f
-        canvas.drawCircle(cx, cy, radius, stroke)
-        canvas.drawLine(cx, cy, cx, cy - radius * 0.62f, stroke)
-        canvas.drawLine(cx, cy - radius, cx, cy - radius - size * 0.045f, stroke)
-        canvas.drawCircle(
-            cx,
-            cy - radius - size * 0.075f,
-            size * 0.032f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                this.color = Color.WHITE
-                style = Paint.Style.FILL
-            },
-        )
-        return bitmap
     }
 
     private fun checkReminder(now: Long) {

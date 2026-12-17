@@ -59,6 +59,18 @@ export type SpreadsheetDay = {
   isFuture: boolean;
 };
 
+export type HeatmapDay = {
+  key: string;
+  label: string;
+  seconds: number;
+  percent: number;
+  level: 0 | 1 | 2 | 3 | 4;
+  active: boolean;
+  scheduled: boolean;
+  isFuture: boolean;
+  isToday: boolean;
+};
+
 export type GoalsSpreadsheetRow = {
   goal: GoalSummary;
   itemPath: string;
@@ -73,6 +85,7 @@ export type GoalsSpreadsheetRow = {
   cells: Record<string, { seconds: number; scheduled: boolean; active: boolean }>;
   expectedDailySeconds: number;
   monthSeconds: number;
+  heatmap: HeatmapDay[];
 };
 
 const FILTERS = [
@@ -125,6 +138,27 @@ function cellTone(seconds: number, expected: number) {
   if (ratio >= 1) return { background: "color-mix(in srgb, var(--success) 22%, var(--surface))", color: "var(--success)" };
   if (ratio >= 0.5) return { background: "color-mix(in srgb, var(--warning) 20%, var(--surface))", color: "var(--warning)" };
   return { background: "color-mix(in srgb, var(--primary) 13%, var(--surface))", color: "var(--primary)" };
+}
+
+function heatCellStyle(day: HeatmapDay) {
+  if (!day.active) {
+    if (day.isFuture || !day.scheduled) {
+      return {
+        background: "transparent",
+        boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent)",
+      };
+    }
+    return { background: "var(--surface-2)" };
+  }
+  if (day.seconds <= 0) return { background: "var(--surface-2)" };
+  const mix = day.level === 4 ? 88 : day.level === 3 ? 64 : day.level === 2 ? 42 : 22;
+  return { background: `color-mix(in srgb, var(--success) ${mix}%, var(--surface))` };
+}
+
+function heatLegendMix(level: 0 | 1 | 2 | 3 | 4) {
+  if (level === 0) return "var(--surface-2)";
+  const mix = level === 4 ? 88 : level === 3 ? 64 : level === 2 ? 42 : 22;
+  return `color-mix(in srgb, var(--success) ${mix}%, var(--surface))`;
 }
 
 type GoalAction = {
@@ -296,192 +330,6 @@ export function GoalsWorkspace({
           </Select>
         </div>
       </div>
-
-      <section aria-label="Goals overview">
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-2">Current focus</p>
-            <h2 className="mt-0.5 text-[20px] font-extrabold tracking-[-0.035em]">Your goals</h2>
-          </div>
-          <span className="pb-0.5 text-[11px] font-medium text-muted">
-            {filtered.length} of {rows.length} {pluralize(rows.length, "goal")}
-          </span>
-        </div>
-
-        {filtered.length === 0 ? (
-          <div className="card flex flex-col items-center px-6 py-12 text-center">
-            <Target className="h-5 w-5 text-muted-2" />
-            <p className="mt-2 text-sm font-semibold">No goals match this view</p>
-            <p className="mt-1 max-w-sm text-xs text-muted">Try another filter, month, or search term.</p>
-            <Button
-              className="mt-4"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setFilter("all");
-                setQuery("");
-              }}
-            >
-              Clear filters
-            </Button>
-          </div>
-        ) : (
-          <div className="grid gap-4 xl:grid-cols-2">
-            {filtered.map((row) => {
-              const meta = GOAL_STATUS_META[row.progress.status as keyof typeof GOAL_STATUS_META] ?? GOAL_STATUS_META.in_progress;
-              const isPaused = row.goal.status === "PAUSED";
-              const color = STATUS_COLOR[row.progress.status] ?? "var(--primary)";
-              const remaining = Math.max(0, row.progress.targetSeconds - row.progress.actualSeconds);
-              const over = Math.max(0, row.progress.actualSeconds - row.progress.targetSeconds);
-              const activeDays = Object.values(row.cells).filter((cell) => cell.seconds > 0).length;
-              const actions = actionsFor(row);
-
-              return (
-                <ContextMenu key={row.goal.id}>
-                  <ContextMenuTrigger asChild>
-                    <article
-                      className={cn(
-                        "group relative flex flex-col rounded-2xl border border-border bg-surface p-4 transition-all hover:border-border-strong/80 hover:shadow-[var(--shadow-card)] sm:p-5",
-                        isPaused && "opacity-75",
-                      )}
-                    >
-                      <div className="flex items-start gap-3">
-                        <span
-                          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
-                          style={{
-                            background: `${row.goal.color ?? "#6366f1"}14`,
-                            color: row.goal.color ?? "#6366f1",
-                          }}
-                        >
-                          <Target className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Link
-                              href={`/goals/${row.goal.id}`}
-                              className="truncate text-[15px] font-bold tracking-[-0.02em] hover:text-primary"
-                            >
-                              {row.goal.name}
-                            </Link>
-                            <Badge tone={TONE[row.progress.status] ?? "neutral"}>{meta.label}</Badge>
-                            {isPaused ? <Badge tone="neutral">Paused</Badge> : null}
-                          </div>
-                          <p className="mt-1 truncate text-[11px] text-muted">{row.itemPath || row.goal.itemName}</p>
-                        </div>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <button
-                              type="button"
-                              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-2 transition-colors hover:bg-surface-2 hover:text-text"
-                              aria-label="Goal options"
-                            >
-                              <MoreHorizontal className="h-4 w-4" />
-                            </button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            {actions.map((action) => (
-                              <React.Fragment key={action.label}>
-                                {action.separatorBefore ? <DropdownMenuSeparator /> : null}
-                                <DropdownMenuItem destructive={action.destructive} onSelect={action.onSelect}>
-                                  <action.icon className="h-4 w-4" /> {action.label}
-                                </DropdownMenuItem>
-                              </React.Fragment>
-                            ))}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-
-                      <div className="mt-4">
-                        <div className="flex items-end justify-between gap-4">
-                          <div>
-                            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-2">Progress</p>
-                            <p className="mt-1 text-[28px] font-extrabold leading-none tracking-[-0.05em]">
-                              {Math.round(row.progress.percent)}
-                              <span className="ml-0.5 text-[14px] font-bold text-muted-2">%</span>
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-[12px] font-semibold tabular-nums">
-                              {formatDuration(row.progress.actualSeconds)}
-                              <span className="font-medium text-muted-2"> / {formatDuration(row.progress.targetSeconds)}</span>
-                            </p>
-                            <p className="mt-1 text-[10px] font-medium text-muted-2">
-                              {remaining > 0 ? `${formatDuration(remaining)} to go` : `${formatDuration(over)} over target`}
-                            </p>
-                          </div>
-                        </div>
-                        <Progress value={row.progress.percent} color={color} height={8} className="mt-3" />
-                      </div>
-
-                      <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-xl bg-surface-2/60 p-2.5 sm:gap-2 sm:p-3">
-                        <div className="min-w-0">
-                          <p className="text-[8px] font-bold uppercase tracking-[0.08em] text-muted-2 sm:text-[9px] sm:tracking-[0.1em]">Period</p>
-                          <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold sm:text-[11px]">
-                            <CalendarRange className="hidden h-3 w-3 text-muted-2 sm:block" /> {periodName(row.goal.periodType)}
-                          </p>
-                          <p className="mt-0.5 truncate text-[8px] text-muted-2 sm:text-[9px]" title={row.progress.periodLabel}>
-                            {row.progress.periodLabel}
-                          </p>
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[8px] font-bold uppercase tracking-[0.08em] text-muted-2 sm:text-[9px] sm:tracking-[0.1em]">Streak</p>
-                          <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold sm:text-[11px]">
-                            <Flame className={cn("h-3 w-3", row.streak ? "text-warning" : "text-muted-2")} />
-                            {row.streak ? row.streak.current : "—"}
-                          </p>
-                          <p className="mt-0.5 truncate text-[8px] text-muted-2 sm:text-[9px]">
-                            {row.streak ? `best ${row.streak.longest}` : "not a habit"}
-                          </p>
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[8px] font-bold uppercase tracking-[0.08em] text-muted-2 sm:text-[9px] sm:tracking-[0.1em]">This month</p>
-                          <p className="mt-1 text-[10px] font-semibold tabular-nums sm:text-[11px]">{formatDuration(row.monthSeconds)}</p>
-                          <p className="mt-0.5 truncate text-[8px] text-muted-2 sm:text-[9px]">
-                            {activeDays} active {pluralize(activeDays, "day")}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-3 flex items-center gap-2">
-                        {timer?.itemId === row.goal.itemId ? (
-                          <LiveTimer itemId={row.goal.itemId} name={row.goal.name} variant="compact" />
-                        ) : (
-                          <Button
-                            variant="soft"
-                            size="sm"
-                            className="gap-1.5"
-                            onClick={() => start(row.goal.itemId)}
-                            disabled={isPaused}
-                          >
-                            <Play className="h-3.5 w-3.5" /> Start timer
-                          </Button>
-                        )}
-                        <Link
-                          href={`/goals/${row.goal.id}`}
-                          className="ml-auto inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[12px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
-                        >
-                          View details <ArrowUpRight className="h-3.5 w-3.5" />
-                        </Link>
-                      </div>
-                    </article>
-                  </ContextMenuTrigger>
-                  <ContextMenuContent>
-                    <ContextMenuLabel>{row.goal.name}</ContextMenuLabel>
-                    {actions.map((action) => (
-                      <React.Fragment key={action.label}>
-                        {action.separatorBefore ? <ContextMenuSeparator /> : null}
-                        <ContextMenuItem destructive={action.destructive} onSelect={action.onSelect}>
-                          <action.icon className="h-4 w-4" /> {action.label}
-                        </ContextMenuItem>
-                      </React.Fragment>
-                    ))}
-                  </ContextMenuContent>
-                </ContextMenu>
-              );
-            })}
-          </div>
-        )}
-      </section>
 
       {filtered.length > 0 ? (
         <section className="card overflow-hidden" aria-label="Monthly rhythm">
@@ -657,6 +505,230 @@ export function GoalsWorkspace({
           </div>
         </section>
       ) : null}
+
+      <section aria-label="Goals overview">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-2">Current focus</p>
+            <h2 className="mt-0.5 text-[20px] font-extrabold tracking-[-0.035em]">Your goals</h2>
+          </div>
+          <span className="pb-0.5 text-[11px] font-medium text-muted">
+            {filtered.length} of {rows.length} {pluralize(rows.length, "goal")}
+          </span>
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="card flex flex-col items-center px-6 py-12 text-center">
+            <Target className="h-5 w-5 text-muted-2" />
+            <p className="mt-2 text-sm font-semibold">No goals match this view</p>
+            <p className="mt-1 max-w-sm text-xs text-muted">Try another filter, month, or search term.</p>
+            <Button
+              className="mt-4"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setFilter("all");
+                setQuery("");
+              }}
+            >
+              Clear filters
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {filtered.map((row) => {
+              const meta = GOAL_STATUS_META[row.progress.status as keyof typeof GOAL_STATUS_META] ?? GOAL_STATUS_META.in_progress;
+              const isPaused = row.goal.status === "PAUSED";
+              const color = STATUS_COLOR[row.progress.status] ?? "var(--primary)";
+              const remaining = Math.max(0, row.progress.targetSeconds - row.progress.actualSeconds);
+              const over = Math.max(0, row.progress.actualSeconds - row.progress.targetSeconds);
+              const activeDays = Object.values(row.cells).filter((cell) => cell.seconds > 0).length;
+              const actions = actionsFor(row);
+
+              return (
+                <ContextMenu key={row.goal.id}>
+                  <ContextMenuTrigger asChild>
+                    <article
+                      className={cn(
+                        "group relative flex flex-col rounded-2xl border border-border bg-surface p-4 transition-all hover:border-border-strong/80 hover:shadow-[var(--shadow-card)] sm:p-5",
+                        isPaused && "opacity-75",
+                      )}
+                    >
+                      <div className="flex items-start gap-3">
+                        <span
+                          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl"
+                          style={{
+                            background: `${row.goal.color ?? "#6366f1"}14`,
+                            color: row.goal.color ?? "#6366f1",
+                          }}
+                        >
+                          <Target className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              href={`/goals/${row.goal.id}`}
+                              className="truncate text-[15px] font-bold tracking-[-0.02em] hover:text-primary"
+                            >
+                              {row.goal.name}
+                            </Link>
+                            <Badge tone={TONE[row.progress.status] ?? "neutral"}>{meta.label}</Badge>
+                            {isPaused ? <Badge tone="neutral">Paused</Badge> : null}
+                          </div>
+                          <p className="mt-1 truncate text-[11px] text-muted">{row.itemPath || row.goal.itemName}</p>
+                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-2 transition-colors hover:bg-surface-2 hover:text-text"
+                              aria-label="Goal options"
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            {actions.map((action) => (
+                              <React.Fragment key={action.label}>
+                                {action.separatorBefore ? <DropdownMenuSeparator /> : null}
+                                <DropdownMenuItem destructive={action.destructive} onSelect={action.onSelect}>
+                                  <action.icon className="h-4 w-4" /> {action.label}
+                                </DropdownMenuItem>
+                              </React.Fragment>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+
+                      <div className="mt-4">
+                        <div className="flex items-end justify-between gap-4">
+                          <div>
+                            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-2">Progress</p>
+                            <p className="mt-1 text-[28px] font-extrabold leading-none tracking-[-0.05em]">
+                              {Math.round(row.progress.percent)}
+                              <span className="ml-0.5 text-[14px] font-bold text-muted-2">%</span>
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-[12px] font-semibold tabular-nums">
+                              {formatDuration(row.progress.actualSeconds)}
+                              <span className="font-medium text-muted-2"> / {formatDuration(row.progress.targetSeconds)}</span>
+                            </p>
+                            <p className="mt-1 text-[10px] font-medium text-muted-2">
+                              {remaining > 0 ? `${formatDuration(remaining)} to go` : `${formatDuration(over)} over target`}
+                            </p>
+                          </div>
+                        </div>
+                        <Progress value={row.progress.percent} color={color} height={8} className="mt-3" />
+                      </div>
+
+                      <div className="mt-3 rounded-xl border border-border/70 bg-surface-2/30 p-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2">
+                            Last 24 weeks
+                          </p>
+                          <div className="flex items-center gap-1 text-[8px] font-medium text-muted-2">
+                            <span>Less</span>
+                            {([0, 1, 2, 3, 4] as const).map((level) => (
+                              <span
+                                key={level}
+                                className="h-2 w-2 rounded-[2px]"
+                                style={{ background: heatLegendMix(level) }}
+                              />
+                            ))}
+                            <span>More</span>
+                          </div>
+                        </div>
+                        <div className="mt-2 w-max">
+                          <div className="grid grid-flow-col grid-rows-7 gap-[2px] sm:gap-[3px]">
+                            {row.heatmap.map((day) => (
+                              <span
+                                key={day.key}
+                                title={
+                                  day.active
+                                    ? `${day.label} · ${formatDuration(day.seconds)}${day.percent > 0 ? ` · ${Math.round(day.percent)}% of pace` : ""}`
+                                    : `${day.label} · ${day.isFuture ? "upcoming" : "no time"}`
+                                }
+                                className={cn(
+                                  "h-[7px] w-[7px] rounded-[2px] sm:h-2.5 sm:w-2.5",
+                                  day.isToday && "ring-1 ring-primary ring-offset-1 ring-offset-surface",
+                                )}
+                                style={heatCellStyle(day)}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 grid grid-cols-3 gap-1.5 rounded-xl bg-surface-2/60 p-2.5 sm:gap-2 sm:p-3">
+                        <div className="min-w-0">
+                          <p className="text-[8px] font-bold uppercase tracking-[0.08em] text-muted-2 sm:text-[9px] sm:tracking-[0.1em]">Period</p>
+                          <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold sm:text-[11px]">
+                            <CalendarRange className="hidden h-3 w-3 text-muted-2 sm:block" /> {periodName(row.goal.periodType)}
+                          </p>
+                          <p className="mt-0.5 truncate text-[8px] text-muted-2 sm:text-[9px]" title={row.progress.periodLabel}>
+                            {row.progress.periodLabel}
+                          </p>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[8px] font-bold uppercase tracking-[0.08em] text-muted-2 sm:text-[9px] sm:tracking-[0.1em]">Streak</p>
+                          <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold sm:text-[11px]">
+                            <Flame className={cn("h-3 w-3", row.streak ? "text-warning" : "text-muted-2")} />
+                            {row.streak ? row.streak.current : "—"}
+                          </p>
+                          <p className="mt-0.5 truncate text-[8px] text-muted-2 sm:text-[9px]">
+                            {row.streak ? `best ${row.streak.longest}` : "not a habit"}
+                          </p>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[8px] font-bold uppercase tracking-[0.08em] text-muted-2 sm:text-[9px] sm:tracking-[0.1em]">This month</p>
+                          <p className="mt-1 text-[10px] font-semibold tabular-nums sm:text-[11px]">{formatDuration(row.monthSeconds)}</p>
+                          <p className="mt-0.5 truncate text-[8px] text-muted-2 sm:text-[9px]">
+                            {activeDays} active {pluralize(activeDays, "day")}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex items-center gap-2">
+                        {timer?.itemId === row.goal.itemId ? (
+                          <LiveTimer itemId={row.goal.itemId} name={row.goal.name} variant="compact" />
+                        ) : (
+                          <Button
+                            variant="soft"
+                            size="sm"
+                            className="gap-1.5"
+                            onClick={() => start(row.goal.itemId)}
+                            disabled={isPaused}
+                          >
+                            <Play className="h-3.5 w-3.5" /> Start timer
+                          </Button>
+                        )}
+                        <Link
+                          href={`/goals/${row.goal.id}`}
+                          className="ml-auto inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[12px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                        >
+                          View details <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </article>
+                  </ContextMenuTrigger>
+                  <ContextMenuContent>
+                    <ContextMenuLabel>{row.goal.name}</ContextMenuLabel>
+                    {actions.map((action) => (
+                      <React.Fragment key={action.label}>
+                        {action.separatorBefore ? <ContextMenuSeparator /> : null}
+                        <ContextMenuItem destructive={action.destructive} onSelect={action.onSelect}>
+                          <action.icon className="h-4 w-4" /> {action.label}
+                        </ContextMenuItem>
+                      </React.Fragment>
+                    ))}
+                  </ContextMenuContent>
+                </ContextMenu>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       <ConfirmDialog
         open={Boolean(toDelete)}

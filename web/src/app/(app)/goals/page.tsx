@@ -8,7 +8,9 @@ import { computeGoalProgress, computeStreaks, dailyTotalsForGoal, goalItemIds } 
 import { getSessionsWindow } from "@/lib/queries";
 import { getAncestorPath } from "@/lib/items";
 import { FREE_GOAL_LIMIT } from "@/lib/plan";
-import { getDateRange, startOfDayKey, toDateKey, weekdayOfKey } from "@/lib/time";
+import { getDateRange, addDaysToKey, startOfDayKey, toDateKey, weekStartKey, weekdayOfKey } from "@/lib/time";
+
+const HEATMAP_WEEKS = 24;
 
 export const metadata: Metadata = { title: "Goals & Habits" };
 
@@ -95,6 +97,36 @@ export default async function GoalsPage({
     const scheduledCount = goal.daysOfWeek.length > 0 ? goal.daysOfWeek.length : periodDays;
     const expectedDailySeconds = goal.periodType === "DAILY" ? goal.targetSeconds : goal.targetSeconds / Math.max(1, scheduledCount);
 
+    const lifetimeTotals = dailyTotalsForGoal(goal, items, sessions, tz);
+    const heatmapStartKey = addDaysToKey(
+      weekStartKey(now, tz, user.weekStartsOn),
+      -7 * (HEATMAP_WEEKS - 1),
+    );
+    const heatmap = Array.from({ length: HEATMAP_WEEKS * 7 }, (_, index) => {
+      const key = addDaysToKey(heatmapStartKey, index);
+      const weekday = weekdayOfKey(key);
+      const scheduled = scheduledDays.size === 0 || scheduledDays.has(weekday);
+      const isFuture = key > todayKey;
+      const active = scheduled && !isFuture && key >= goalStartKey && (!goalEndKey || key <= goalEndKey);
+      const seconds = active ? (lifetimeTotals.get(key) ?? 0) : 0;
+      const percent = active && expectedDailySeconds > 0 ? (seconds / expectedDailySeconds) * 100 : 0;
+      const level: 0 | 1 | 2 | 3 | 4 =
+        !active || seconds <= 0 ? 0 : percent >= 100 ? 4 : percent >= 60 ? 3 : percent >= 30 ? 2 : 1;
+      return {
+        key,
+        label: new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(
+          new Date(`${key}T12:00:00Z`),
+        ),
+        seconds,
+        percent,
+        level,
+        active,
+        scheduled,
+        isFuture,
+        isToday: key === todayKey,
+      };
+    });
+
     return {
       goal: toGoalSummaries([goal])[0],
       itemPath: goalItemIds(goal)
@@ -113,6 +145,7 @@ export default async function GoalsPage({
       cells,
       expectedDailySeconds,
       monthSeconds,
+      heatmap,
     };
   });
 
