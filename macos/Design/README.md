@@ -38,7 +38,7 @@ The v1 shell was a generic sidebar + form stack. It has been replaced with a sin
 
 - **Display:** SF Pro, semibold, tight tracking for the clock. The clock is tabular so digits do not jitter.
 - **Labels:** 9–10 pt uppercase, wide tracking.
-- **Accent:** Kairos violet `#8D7CF9` dark / `#5B4BDB` light. Brand mark `#6E65E2` with a `#B6A1FB` dot.
+- **Accent:** Persimmon `#F48562` dark / `#C94A2C` light. Nocturne Dial brand mark: ink `#1B1C20`, cream ring `#F7F2E8`, persimmon hand `#E8623C`, saffron dot `#E7A43A`.
 - **Surfaces:** near-black warm ink dark mode; warm paper light mode. Borders are 8% ink, never heavy.
 - **Status:** green live, amber paused/offline, violet Pro.
 

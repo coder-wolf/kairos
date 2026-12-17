@@ -45,6 +45,25 @@ export function useTimer() {
   return context;
 }
 
+const TIMER_SYNC_INTERVAL_MS = 3_000;
+
+function sameTimerState(a: TimerSnapshot | null, b: TimerSnapshot | null) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.id === b.id &&
+    a.itemId === b.itemId &&
+    a.itemName === b.itemName &&
+    a.itemColor === b.itemColor &&
+    a.isUnassigned === b.isUnassigned &&
+    a.status === b.status &&
+    a.startedAt === b.startedAt &&
+    a.accumulatedSeconds === b.accumulatedSeconds &&
+    a.description === b.description &&
+    a.source === b.source
+  );
+}
+
 export function TimerProvider({
   initialTimer,
   items,
@@ -64,6 +83,11 @@ export function TimerProvider({
   const [changeOpen, setChangeOpen] = React.useState(false);
   const [changeQuery, setChangeQuery] = React.useState("");
   const [windowOpen, setWindowOpen] = React.useState(false);
+  const timerRef = React.useRef<TimerSnapshot | null>(timer);
+  const localActionVersion = React.useRef(0);
+  React.useEffect(() => {
+    timerRef.current = timer;
+  }, [timer]);
   const reminderState = React.useRef<{ timerId: string | null; nextAt: number }>({
     timerId: null,
     nextAt: 0,
@@ -73,6 +97,14 @@ export function TimerProvider({
   );
   const openWindow = React.useCallback(() => setWindowOpen(true), []);
   const closeWindow = React.useCallback(() => setWindowOpen(false), []);
+  const runLocal = React.useCallback(async <T,>(operation: () => Promise<T>) => {
+    localActionVersion.current += 1;
+    try {
+      return await operation();
+    } finally {
+      localActionVersion.current += 1;
+    }
+  }, []);
 
   const openChangeItem = React.useCallback(() => {
     setChangeQuery("");
@@ -81,7 +113,7 @@ export function TimerProvider({
 
   const changeItem = React.useCallback((itemId: string | null) => {
     startTransition(async () => {
-      const result = await changeTimerItem(itemId);
+      const result = await runLocal(() => changeTimerItem(itemId));
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -90,7 +122,7 @@ export function TimerProvider({
       setChangeOpen(false);
       router.refresh();
     });
-  }, [router]);
+  }, [router, runLocal]);
 
   React.useEffect(() => {
     if (!timer || timer.status !== "RUNNING") return;
@@ -105,10 +137,50 @@ export function TimerProvider({
     return timer.accumulatedSeconds + running;
   }, [timer, now]);
 
+  React.useEffect(() => {
+    let cancelled = false;
+    let inFlight = false;
+    const poll = async () => {
+      if (inFlight || document.visibilityState === "hidden") return;
+      inFlight = true;
+      const version = localActionVersion.current;
+      try {
+        const response = await fetch("/api/timer", { cache: "no-store", credentials: "same-origin" });
+        if (!response.ok || cancelled) return;
+        const data = (await response.json()) as { timer: TimerSnapshot | null };
+        if (cancelled || version !== localActionVersion.current) return;
+        const next = data.timer;
+        if (sameTimerState(timerRef.current, next)) return;
+        timerRef.current = next;
+        setTimer(next);
+        router.refresh();
+      } catch {
+        // Offline or transient; the next poll retries.
+      } finally {
+        inFlight = false;
+      }
+    };
+    const interval = window.setInterval(() => void poll(), TIMER_SYNC_INTERVAL_MS);
+    const onFocus = () => void poll();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void poll();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [router]);
+
   const start = React.useCallback(
     (itemId?: string | null, description?: string) => {
       startTransition(async () => {
-        const result = await startTimer(itemId ?? null, description ? { description } : undefined);
+        const result = await runLocal(() =>
+          startTimer(itemId ?? null, description ? { description } : undefined),
+        );
         if (!result.ok) {
           toast.error(result.error);
           return;
@@ -121,12 +193,12 @@ export function TimerProvider({
         router.refresh();
       });
     },
-    [router],
+    [router, runLocal],
   );
 
   const switchTo = (itemId: string | null) => {
     startTransition(async () => {
-      const result = await startTimer(itemId, { stopExisting: true });
+      const result = await runLocal(() => startTimer(itemId, { stopExisting: true }));
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -140,7 +212,7 @@ export function TimerProvider({
 
   const pause = React.useCallback(() => {
     startTransition(async () => {
-      const result = await pauseTimer();
+      const result = await runLocal(pauseTimer);
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -148,11 +220,11 @@ export function TimerProvider({
       if ("timer" in result) setTimer(result.timer);
       router.refresh();
     });
-  }, [router]);
+  }, [router, runLocal]);
 
   const resume = React.useCallback(() => {
     startTransition(async () => {
-      const result = await resumeTimer();
+      const result = await runLocal(resumeTimer);
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -160,11 +232,11 @@ export function TimerProvider({
       if ("timer" in result) setTimer(result.timer);
       router.refresh();
     });
-  }, [router]);
+  }, [router, runLocal]);
 
   const stop = React.useCallback(() => {
     startTransition(async () => {
-      const result = await stopTimer();
+      const result = await runLocal(stopTimer);
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -173,7 +245,7 @@ export function TimerProvider({
       setWindowOpen(false);
       router.refresh();
     });
-  }, [router]);
+  }, [router, runLocal]);
 
   const playReminderChime = React.useCallback(() => {
     try {
@@ -249,7 +321,7 @@ export function TimerProvider({
 
   const discard = React.useCallback(() => {
     startTransition(async () => {
-      const result = await discardTimer();
+      const result = await runLocal(discardTimer);
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -258,19 +330,19 @@ export function TimerProvider({
       setWindowOpen(false);
       router.refresh();
     });
-  }, [router]);
+  }, [router, runLocal]);
 
   const setDescription = React.useCallback(
     (description: string) => {
       startTransition(async () => {
-        const result = await updateTimerDescription(description);
+        const result = await runLocal(() => updateTimerDescription(description));
         if (result.ok && "timer" in result) {
           setTimer(result.timer);
           router.refresh();
         }
       });
     },
-    [router],
+    [router, runLocal],
   );
 
   const value = React.useMemo(
@@ -403,7 +475,7 @@ export function TimerProvider({
                 onClick={() => {
                   if (!conflict) return;
                   startTransition(async () => {
-                    const result = await stopTimer();
+                    const result = await runLocal(stopTimer);
                     if (result.ok) {
                       setTimer(null);
                       setWindowOpen(false);

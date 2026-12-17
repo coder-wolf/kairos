@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable {
@@ -35,7 +36,7 @@ struct RootView: View {
         }
         .ignoresSafeArea(.container, edges: .top)
         .onOpenURL { url in
-            openWindow(id: "main")
+            presentMainWindow()
             app.handleDeepLink(url)
             if url.host == "calendar" { app.section = .calendar }
             if url.host == "timer" { app.section = .timer }
@@ -44,9 +45,17 @@ struct RootView: View {
             HotKeyCenter.shared.configure(
                 startPause: { Task { await app.toggleTimer() } },
                 stop: { Task { await app.stopTimer() } },
-                open: { openWindow(id: "main") }
+                open: { presentMainWindow() }
             )
         }
+    }
+
+    private func presentMainWindow() {
+        if let delegate = NSApp.delegate as? AppDelegate, delegate.showMainWindow() {
+            return
+        }
+        openWindow(id: "main")
+        NSApp.activate(ignoringOtherApps: true)
     }
 }
 

@@ -40,6 +40,9 @@ public partial class MainViewModel : ObservableObject
     private bool _suppressReminderSettings;
     private string? _reminderSessionKey;
     private int _reminderLastSlotSeconds;
+    private int _timerMutationVersion;
+    private bool _syncInFlight;
+    private int _timerSyncFailures;
 
     [ObservableProperty] private MeResponse? _me;
     [ObservableProperty] private TimerDto? _timer;
@@ -126,7 +129,7 @@ public partial class MainViewModel : ObservableObject
         "offline" => new SolidColorBrush(Color.Parse("#F2C94C")),
         "paused" => new SolidColorBrush(Color.Parse("#F2C94C")),
         "live" => new SolidColorBrush(Color.Parse("#6FCF97")),
-        _ => new SolidColorBrush(Color.Parse("#8D7CF9")),
+        _ => new SolidColorBrush(Color.Parse("#F48562")),
     };
     public bool IsSignedOut => !SignedIn;
     public bool IsTimerSection => Section == AppSection.Timer;
@@ -192,7 +195,7 @@ public partial class MainViewModel : ObservableObject
         _uiTimer.Tick += (_, _) => UiTick();
         _uiTimer.Start();
 
-        _syncTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _syncTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _syncTimer.Tick += (_, _) => _ = SyncTickAsync();
         _syncTimer.Start();
 
@@ -497,6 +500,7 @@ public partial class MainViewModel : ObservableObject
         {
             return;
         }
+        _timerMutationVersion++;
         try
         {
             var response = await _api.PatchAsync<TimerResponse>("timer", new { description = Description });
@@ -506,6 +510,10 @@ public partial class MainViewModel : ObservableObject
         catch (Exception)
         {
             Message = "Could not save the description.";
+        }
+        finally
+        {
+            _timerMutationVersion++;
         }
     }
 
@@ -765,6 +773,7 @@ public partial class MainViewModel : ObservableObject
 
     private async Task MutateAsync(Func<Task> operation)
     {
+        _timerMutationVersion++;
         Loading = true;
         try
         {
@@ -784,6 +793,7 @@ public partial class MainViewModel : ObservableObject
         finally
         {
             Loading = false;
+            _timerMutationVersion++;
         }
     }
 
@@ -870,36 +880,88 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    private static bool SameTimerState(TimerDto? a, TimerDto? b)
+    {
+        if (a is null || b is null)
+        {
+            return a is null && b is null;
+        }
+
+        return a.Id == b.Id
+            && a.ItemId == b.ItemId
+            && a.ItemName == b.ItemName
+            && a.ItemColor == b.ItemColor
+            && a.IsUnassigned == b.IsUnassigned
+            && a.Status == b.Status
+            && a.StartedAt == b.StartedAt
+            && a.AccumulatedSeconds == b.AccumulatedSeconds
+            && a.Description == b.Description
+            && a.Source == b.Source;
+    }
+
     private async Task SyncTickAsync()
     {
-        if (_api is null)
+        if (_api is null || !SignedIn || _syncInFlight)
         {
             return;
         }
 
-        if (!string.IsNullOrEmpty(Message) || Offline)
+        _syncInFlight = true;
+        try
         {
-            if (_retryAt is null || DateTimeOffset.Now >= _retryAt)
+            if (Offline)
             {
-                await BootstrapAsync();
+                if (_retryAt is null || DateTimeOffset.Now >= _retryAt)
+                {
+                    await BootstrapAsync();
+                }
+                return;
             }
-            return;
-        }
 
-        if (Timer?.IsRunning == true)
-        {
+            var version = _timerMutationVersion;
             try
             {
                 var response = await _api.GetAsync<TimerResponse>("timer");
-                SetTimer(response.Timer);
+                if (version != _timerMutationVersion)
+                {
+                    return;
+                }
+
+                var previous = Timer;
+                var next = response.Timer;
                 Offline = false;
+                _timerSyncFailures = 0;
                 LastSynced = DateTimeOffset.Now;
+                if (!SameTimerState(previous, next))
+                {
+                    SetTimer(next);
+                    PersistCache();
+                    if (previous is not null && next?.Id != previous.Id)
+                    {
+                        await LoadCalendarAsync();
+                    }
+                }
+            }
+            catch (ApiException error) when (error.Status == 401)
+            {
+                SignOut();
             }
             catch (Exception)
             {
-                Offline = true;
-                ScheduleRetry();
+                if (version == _timerMutationVersion)
+                {
+                    _timerSyncFailures++;
+                    if (_timerSyncFailures >= 2)
+                    {
+                        Offline = true;
+                        ScheduleRetry();
+                    }
+                }
             }
+        }
+        finally
+        {
+            _syncInFlight = false;
         }
     }
 

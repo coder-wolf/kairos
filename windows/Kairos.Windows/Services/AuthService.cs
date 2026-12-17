@@ -159,7 +159,7 @@ public sealed class AuthService
               .card { max-width: 420px; padding: 32px; border: 1px solid #2a2d35; border-radius: 18px;
                        background: #15171c; text-align: center; }
               .mark { width: 42px; height: 42px; margin: 0 auto 16px; border-radius: 12px;
-                       background: #6e65e2; display: grid; place-items: center; font-weight: 800; color: #fff; }
+                       background: #e8623c; display: grid; place-items: center; font-weight: 800; color: #fff; }
               h1 { font-size: 20px; margin: 0 0 6px; }
               p { color: #9b9aa3; margin: 0; }
             </style></head>

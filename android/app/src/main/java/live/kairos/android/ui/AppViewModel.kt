@@ -123,9 +123,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var api: ApiClient? = null
     private val billing = PlayBillingManager(context)
     private var ticker: Job? = null
+    private var timerSyncJob: Job? = null
     private var messageJob: Job? = null
     private var statsJob: Job? = null
     private var timerMutation = 0
+    private var timerCallInFlight = 0
     private var pendingStop: Deferred<Boolean>? = null
     private var noteSaveJob: Job? = null
     private var elapsedSaveJob: Job? = null
@@ -139,6 +141,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val token = auth.token()
         if (!token.isNullOrBlank()) prefillFromCache()
         startTicker()
+        startTimerSync()
         initialize(token)
     }
 
@@ -149,6 +152,82 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 tick()
             }
         }
+    }
+
+    private fun startTimerSync() {
+        timerSyncJob = viewModelScope.launch {
+            while (isActive) {
+                delay(3_000)
+                syncTimerFromServer()
+            }
+        }
+    }
+
+    private suspend fun syncTimerFromServer() {
+        val client = api ?: return
+        val snapshot = _state.value
+        if (!snapshot.signedIn) return
+        if (
+            snapshot.loading ||
+            timerCallInFlight > 0 ||
+            pendingStop != null ||
+            noteSaveJob?.isActive == true ||
+            elapsedSaveJob?.isActive == true
+        ) {
+            return
+        }
+        val version = timerMutation
+        val serverTimer = try {
+            client.timer().timer
+        } catch (error: ApiException) {
+            if (error.status == 401) clearSession("This phone was disconnected. Connect it again.")
+            return
+        } catch (_: Exception) {
+            return
+        }
+        if (version != timerMutation) return
+        val current = _state.value
+        if (!current.signedIn) return
+        if (serverTimer == null && current.timer?.isLocal == true) return
+        if (current.offline) {
+            // Network is back: refresh everything, not just the timer.
+            runCatching { bootstrap() }
+            return
+        }
+        val mapped = serverTimer?.let { toActiveTimer(it) }
+        if (sameActiveTimer(current.timer, mapped)) return
+        val previous = current.timer
+        _state.update { state ->
+            if (serverTimer == null && state.timer?.isLocal == true) {
+                state
+            } else {
+                state.copy(
+                    timer = mapped,
+                    selectedProjectId = if (mapped != null) mapped.itemId else state.selectedProjectId,
+                    note = if (mapped != null) mapped.note else state.note,
+                    lastSynced = System.currentTimeMillis(),
+                )
+            }
+        }
+        persistFocus()
+        updateService()
+        if (previous != null && mapped == null) {
+            loadToday()
+            loadCalendar()
+        }
+    }
+
+    private fun sameActiveTimer(a: ActiveTimer?, b: ActiveTimer?): Boolean {
+        if (a == null || b == null) return a == null && b == null
+        return a.serverId == b.serverId &&
+            a.itemId == b.itemId &&
+            a.itemName == b.itemName &&
+            a.itemColor == b.itemColor &&
+            a.running == b.running &&
+            a.startedAt == b.startedAt &&
+            a.note == b.note &&
+            a.isLocal == b.isLocal &&
+            (a.running || a.baseElapsedSeconds == b.baseElapsedSeconds)
     }
 
     private fun tick() {
@@ -567,6 +646,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             updateService()
             return
         }
+        timerCallInFlight += 1
         viewModelScope.launch {
             try {
                 val response = api?.updateTimer(itemId = id)?.timer ?: return@launch
@@ -576,6 +656,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             } catch (error: ApiException) {
                 if (error.status == 401) clearSession("This phone was disconnected.")
                 else setMessage(error.message ?: "Could not change the project.")
+            } finally {
+                timerCallInFlight -= 1
             }
         }
     }
@@ -757,6 +839,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             val version = ++timerMutation
+            timerCallInFlight += 1
             _state.update { it.copy(loading = true) }
             try {
                 val response = api?.startTimer(
@@ -814,6 +897,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (version != timerMutation) return@launch
                 setMessage("Could not start the timer.")
             } finally {
+                timerCallInFlight -= 1
                 _state.update { it.copy(loading = false) }
             }
         }
@@ -841,6 +925,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(timer = paused) }
         updateService()
         persistFocus()
+        timerCallInFlight += 1
         viewModelScope.launch {
             try {
                 val response = api?.pauseTimer()?.timer ?: return@launch
@@ -859,6 +944,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update { it.copy(timer = previous) }
                 updateService()
                 setMessage("Could not pause.")
+            } finally {
+                timerCallInFlight -= 1
             }
         }
     }
@@ -878,6 +965,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(timer = current.copy(running = true, fetchedAt = now)) }
         updateService()
         persistFocus()
+        timerCallInFlight += 1
         viewModelScope.launch {
             try {
                 val response = api?.resumeTimer()?.timer ?: return@launch
@@ -896,6 +984,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update { it.copy(timer = previous) }
                 updateService()
                 setMessage("Could not resume.")
+            } finally {
+                timerCallInFlight -= 1
             }
         }
     }
@@ -1413,22 +1503,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         // Stepper taps land instantly; only the settled value is written.
         elapsedSaveJob?.cancel()
+        timerCallInFlight += 1
         elapsedSaveJob = viewModelScope.launch {
-            delay(600)
-            val settled = _state.value.timer?.elapsedSeconds(System.currentTimeMillis()) ?: return@launch
             try {
-                val response = client.updateElapsed(settled).timer
-                if (response != null) {
-                    _state.update { it.copy(timer = toActiveTimer(response)) }
+                delay(600)
+                val settled = _state.value.timer?.elapsedSeconds(System.currentTimeMillis()) ?: return@launch
+                try {
+                    val response = client.updateElapsed(settled).timer
+                    if (response != null) {
+                        _state.update { it.copy(timer = toActiveTimer(response)) }
+                    }
+                    onResult(true)
+                } catch (error: ApiException) {
+                    if (error.status == 401) clearSession("This phone was disconnected.")
+                    else setMessage(error.message ?: "Could not update the timer.")
+                    onResult(false)
+                } catch (_: Exception) {
+                    setMessage("Could not update the timer.")
+                    onResult(false)
                 }
-                onResult(true)
-            } catch (error: ApiException) {
-                if (error.status == 401) clearSession("This phone was disconnected.")
-                else setMessage(error.message ?: "Could not update the timer.")
-                onResult(false)
-            } catch (_: Exception) {
-                setMessage("Could not update the timer.")
-                onResult(false)
+            } finally {
+                timerCallInFlight = (timerCallInFlight - 1).coerceAtLeast(0)
             }
         }
     }
@@ -1824,6 +1919,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         ticker?.cancel()
+        timerSyncJob?.cancel()
         super.onCleared()
     }
 }

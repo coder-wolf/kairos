@@ -43,7 +43,7 @@ struct MenuBarView: View {
         .frame(width: 320, alignment: .leading)
         .background(Theme.surface)
         .onAppear(perform: syncSelection)
-        .onChange(of: app.timer?.id) { _, _ in syncSelection() }
+        .onChange(of: app.timer) { _, _ in syncSelection() }
     }
 
     private var signedOut: some View {
@@ -57,8 +57,7 @@ struct MenuBarView: View {
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
-                openWindow(id: "main")
-                NSApp.activate(ignoringOtherApps: true)
+                openMainWindow()
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: "arrow.up.forward.app")
@@ -353,8 +352,7 @@ struct MenuBarView: View {
     private var footer: some View {
         HStack(spacing: 4) {
             Button {
-                openWindow(id: "main")
-                NSApp.activate(ignoringOtherApps: true)
+                openMainWindow()
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: "macwindow")
@@ -425,6 +423,14 @@ struct MenuBarView: View {
         selectedItemId = itemId
         guard app.timer != nil else { return }
         Task { await app.changeTimerItem(itemId.isEmpty ? nil : itemId) }
+    }
+
+    private func openMainWindow() {
+        if let delegate = NSApp.delegate as? AppDelegate, delegate.showMainWindow() {
+            return
+        }
+        openWindow(id: "main")
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     private func syncSelection() {

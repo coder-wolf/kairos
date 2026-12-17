@@ -30,6 +30,9 @@ final class AppModel: ObservableObject {
     private var pomodoroCancellable: AnyCancellable?
     private var timerFetchedAt = Date()
     private var syncTimer: Timer?
+    private var timerMutationVersion = 0
+    private var timerRefreshInFlight = false
+    private var timerRefreshFailures = 0
     private var reminderTimer: Timer?
     private var retryTask: Task<Void, Never>?
     private var retryDelay: TimeInterval = 5
@@ -204,19 +207,49 @@ final class AppModel: ObservableObject {
     }
 
     func refreshTimer() async {
-        guard let api else { return }
+        guard let api, !timerRefreshInFlight else { return }
+        timerRefreshInFlight = true
+        defer { timerRefreshInFlight = false }
+        let version = timerMutationVersion
         do {
             let response: TimerResponse = try await api.get("timer")
-            timer = response.timer
-            timerFetchedAt = Date()
+            guard version == timerMutationVersion else { return }
+            let previous = timer
+            let changed = !Self.sameTimerState(previous, response.timer)
+            if changed {
+                timer = response.timer
+                timerFetchedAt = Date()
+                persistCache()
+                refreshTimerReminder()
+            }
             offline = false
             lastSynced = Date()
-            persistCache()
-            refreshTimerReminder()
+            timerRefreshFailures = 0
+            if let previous, response.timer?.id != previous.id {
+                await loadDay()
+            }
         } catch {
-            offline = true
-            scheduleRetry()
+            guard version == timerMutationVersion else { return }
+            timerRefreshFailures += 1
+            if timerRefreshFailures >= 2 {
+                offline = true
+                scheduleRetry()
+            }
         }
+    }
+
+    private static func sameTimerState(_ a: TimerDTO?, _ b: TimerDTO?) -> Bool {
+        guard let a, let b else { return a == nil && b == nil }
+        return a.id == b.id
+            && a.itemId == b.itemId
+            && a.itemName == b.itemName
+            && a.itemColor == b.itemColor
+            && a.isUnassigned == b.isUnassigned
+            && a.status == b.status
+            && a.startedAt == b.startedAt
+            && a.accumulatedSeconds == b.accumulatedSeconds
+            && a.description == b.description
+            && a.source == b.source
     }
 
     func startTimer(itemId: String?, description: String) async {
@@ -286,6 +319,8 @@ final class AppModel: ObservableObject {
 
     func updateTimerDescription(_ description: String) async {
         guard let api, timer != nil else { return }
+        timerMutationVersion += 1
+        defer { timerMutationVersion += 1 }
         do {
             let response: TimerResponse = try await api.patch("timer", json: ["description": description])
             timer = response.timer
@@ -494,8 +529,12 @@ final class AppModel: ObservableObject {
     }
 
     private func mutate(_ operation: @escaping () async throws -> Void) async {
+        timerMutationVersion += 1
         loading = true
-        defer { loading = false }
+        defer {
+            loading = false
+            timerMutationVersion += 1
+        }
         do {
             try await operation()
             offline = false
@@ -589,13 +628,13 @@ final class AppModel: ObservableObject {
 
     private func startSync() {
         syncTimer?.invalidate()
-        let timer = Timer(timeInterval: 30, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 3, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.signedIn else { return }
                 self.checkDayChange()
                 if self.offline {
                     await self.bootstrap()
-                } else if self.timer?.isRunning == true {
+                } else {
                     await self.refreshTimer()
                 }
             }

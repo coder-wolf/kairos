@@ -146,7 +146,7 @@ public sealed class CalendarTimeline : Control
             var minutes = now.Hour * 60 + now.Minute + now.Second / 60.0;
             var y = TopInset + minutes / 60 * HourHeight;
             var x = Gutter + todayIndex * columnWidth;
-            var accent = new SolidColorBrush(Color.Parse("#8D7CF9"));
+            var accent = new SolidColorBrush(Color.Parse("#F48562"));
             context.DrawLine(new Pen(accent, 1.5), new Point(x + 4, y), new Point(x + columnWidth - 8, y));
             context.DrawEllipse(accent, null, new Point(x + 4, y), 3, 3);
             var badge = Text(now.ToString("h:mm tt"), 8, Brushes.White);
@@ -163,8 +163,8 @@ public sealed class CalendarTimeline : Control
             var x = Gutter + dayIndex * columnWidth + 4;
             var y = TopInset + lower / 60 * HourHeight;
             var h = Math.Max(8, (upper - lower) / 60 * HourHeight);
-            var accent = new SolidColorBrush(Color.Parse("#3D8D7CF9"));
-            context.DrawRectangle(accent, new Pen(new SolidColorBrush(Color.Parse("#8D7CF9")), 1),
+            var accent = new SolidColorBrush(Color.Parse("#3DF48562"));
+            context.DrawRectangle(accent, new Pen(new SolidColorBrush(Color.Parse("#F48562")), 1),
                 new Rect(x, y, Math.Max(40, columnWidth - 9), h), 6, 6);
         }
 
@@ -456,11 +456,11 @@ public sealed class CalendarTimeline : Control
     {
         try
         {
-            return Color.Parse(string.IsNullOrWhiteSpace(value) ? "#8D7CF9" : value);
+            return Color.Parse(string.IsNullOrWhiteSpace(value) ? "#F48562" : value);
         }
         catch (FormatException)
         {
-            return Color.Parse("#8D7CF9");
+            return Color.Parse("#F48562");
         }
     }
 

@@ -25,9 +25,9 @@
 </p>
 
 <p>
-  <img alt="macOS" src="https://img.shields.io/badge/macOS-1.0.4-000?logo=apple&logoColor=white" />
-  <img alt="Windows" src="https://img.shields.io/badge/Windows-1.0.4-0078D4?logo=windows&logoColor=white" />
-  <img alt="Android" src="https://img.shields.io/badge/Android-1.4.8-3DDC84?logo=android&logoColor=black" />
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-1.0.5-000?logo=apple&logoColor=white" />
+  <img alt="Windows" src="https://img.shields.io/badge/Windows-1.0.5-0078D4?logo=windows&logoColor=white" />
+  <img alt="Android" src="https://img.shields.io/badge/Android-1.4.11-3DDC84?logo=android&logoColor=black" />
 </p>
 
 <p>

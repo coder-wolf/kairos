@@ -69,7 +69,7 @@ public sealed class MiniTimeline : Control
         var gutter = 30.0;
         var line = new Pen(new SolidColorBrush(Color.Parse("#18FFFFFF")), 1);
         var labelBrush = new SolidColorBrush(Color.Parse("#6B6875"));
-        var accent = new SolidColorBrush(Color.Parse("#8D7CF9"));
+        var accent = new SolidColorBrush(Color.Parse("#F48562"));
         var surfaceAlt = new SolidColorBrush(Color.Parse("#1C1F26"));
 
         context.FillRectangle(surfaceAlt, new Rect(0, 0, width, height));
@@ -140,7 +140,7 @@ public sealed class MiniTimeline : Control
 
         var y = startMinutes / 60.0 * hour;
         var h = Math.Max(2.5, (endMinutes - startMinutes) / 60.0 * hour);
-        var color = ParseColor(colorHex, "#8D7CF9");
+        var color = ParseColor(colorHex, "#F48562");
         var brush = new SolidColorBrush(color, live ? 0.9 : 0.65);
         context.FillRectangle(brush, new Rect(gutter + 2, y, Math.Max(4, width - gutter - 9), h), 2.5f);
     }

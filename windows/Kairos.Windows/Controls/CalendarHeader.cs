@@ -37,7 +37,7 @@ public sealed class CalendarHeader : Control
         var columnWidth = (width - Gutter) / days.Count;
         var faint = new SolidColorBrush(Color.Parse("#6B6875"));
         var text = new SolidColorBrush(Color.Parse("#F3F0EA"));
-        var accent = new SolidColorBrush(Color.Parse("#8D7CF9"));
+        var accent = new SolidColorBrush(Color.Parse("#F48562"));
         var green = new SolidColorBrush(Color.Parse("#6FCF97"));
         var line = new Pen(new SolidColorBrush(Color.Parse("#16FFFFFF")), 1);
 
@@ -47,7 +47,7 @@ public sealed class CalendarHeader : Control
             var x = Gutter + index * columnWidth;
             if (day.IsToday)
             {
-                context.FillRectangle(new SolidColorBrush(Color.Parse("#0C8D7CF9")),
+                context.FillRectangle(new SolidColorBrush(Color.Parse("#0CF48562")),
                     new Rect(x + 1, 0, columnWidth - 2, height));
                 context.FillRectangle(accent, new Rect(x + 1, height - 2, columnWidth - 2, 2));
             }

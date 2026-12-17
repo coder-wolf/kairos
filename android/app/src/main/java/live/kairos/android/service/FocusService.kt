@@ -380,7 +380,7 @@ class FocusService : Service() {
         private const val EXTRA_REMINDER_MINUTES = "reminder_minutes"
         private const val EXTRA_REMINDER_REPEAT = "reminder_repeat"
         private const val EXTRA_SESSION_KEY = "session_key"
-        private val DEFAULT_COLOR = 0xFF8D7CF9.toInt()
+        private val DEFAULT_COLOR = 0xFFF48562.toInt()
 
         fun start(
             context: Context,

@@ -22,7 +22,7 @@ struct TimerView: View {
         .padding(.top, 18)
         .padding(.bottom, 24)
         .onAppear(perform: syncSelection)
-        .onChange(of: app.timer?.id) { _, _ in syncSelection() }
+        .onChange(of: app.timer) { _, _ in syncSelection() }
         .onDisappear { saveTask?.cancel() }
     }
 
@@ -61,7 +61,7 @@ struct TimerView: View {
                 .padding(.top, 20)
                 .disabled(app.offline || app.pomodoro.isActive)
                 .onChange(of: description) { _, value in
-                    guard app.timer != nil else { return }
+                    guard let timer = app.timer, value != (timer.description ?? "") else { return }
                     saveTask?.cancel()
                     saveTask = Task {
                         try? await Task.sleep(for: .milliseconds(650))

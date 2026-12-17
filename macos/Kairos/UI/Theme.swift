@@ -4,10 +4,12 @@ import SwiftUI
 enum Theme {
     // MARK: Palette
 
-    static let accent = adaptive(dark: 0x8D7CF9, light: 0x5B4BDB)
-    static let accentBright = Color(hex: 0xA78BFA)
-    static let brand = Color(hex: 0x6E65E2)
-    static let brandDot = Color(hex: 0xB6A1FB)
+    static let accent = adaptive(dark: 0xF48562, light: 0xC94A2C)
+    static let accentBright = Color(hex: 0xF7A07F)
+    static let brand = Color(hex: 0x1B1C20)
+    static let brandRing = Color(hex: 0xF7F2E8)
+    static let brandHand = Color(hex: 0xE8623C)
+    static let brandDot = Color(hex: 0xE7A43A)
     static let bg = adaptive(dark: 0x0C0D10, light: 0xF4F1EB)
     static let surface = adaptive(dark: 0x15171C, light: 0xFFFFFF)
     static let surfaceAlt = adaptive(dark: 0x1C1F26, light: 0xFAF7F2)
@@ -23,7 +25,7 @@ enum Theme {
     static let white = Color.white
 
     static let brandGradient = LinearGradient(
-        colors: [Color(hex: 0x756CE6), Color(hex: 0x655BDD)],
+        colors: [Color(hex: 0x2A2C35), Color(hex: 0x17181D)],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
@@ -113,37 +115,49 @@ struct BrandMark: View {
     var size: CGFloat = 28
 
     var body: some View {
+        let scale = size / 1024
         ZStack {
-            RoundedRectangle(cornerRadius: size * 9 / 32, style: .continuous)
+            RoundedRectangle(cornerRadius: size * 228 / 1024, style: .continuous)
                 .fill(Theme.brand)
-            KairosKShape()
+            KairosDialRing()
                 .stroke(
-                    Color.white,
-                    style: StrokeStyle(
-                        lineWidth: size * 2.4 / 32,
-                        lineCap: .round,
-                        lineJoin: .round
-                    )
+                    Theme.brandRing,
+                    style: StrokeStyle(lineWidth: size * 80 / 1024, lineCap: .round)
                 )
+                .frame(width: size * 472 / 1024, height: size * 472 / 1024)
+            Path { path in
+                path.move(to: CGPoint(x: 512 * scale, y: 512 * scale))
+                path.addLine(to: CGPoint(x: 660 * scale, y: 384 * scale))
+            }
+            .stroke(
+                Theme.brandHand,
+                style: StrokeStyle(lineWidth: size * 46 / 1024, lineCap: .round)
+            )
+            Circle()
+                .fill(Theme.brandRing)
+                .frame(width: size * 76 / 1024, height: size * 76 / 1024)
+            Circle()
+                .fill(Theme.brandHand)
+                .frame(width: size * 36 / 1024, height: size * 36 / 1024)
             Circle()
                 .fill(Theme.brandDot)
-                .frame(width: size * 4.2 / 32, height: size * 4.2 / 32)
-                .offset(x: size * 7.2 / 32, y: -size * 6.8 / 32)
+                .frame(width: size * 36 / 1024, height: size * 36 / 1024)
+                .offset(x: (710 - 512) * scale, y: (354 - 512) * scale)
         }
         .frame(width: size, height: size)
     }
 }
 
-struct KairosKShape: Shape {
+struct KairosDialRing: Shape {
     func path(in rect: CGRect) -> Path {
-        let scale = rect.width / 32
         var path = Path()
-        path.move(to: CGPoint(x: 10.5 * scale, y: 22.5 * scale))
-        path.addLine(to: CGPoint(x: 10.5 * scale, y: 9.5 * scale))
-        path.move(to: CGPoint(x: 10.5 * scale, y: 16 * scale))
-        path.addLine(to: CGPoint(x: 17.7 * scale, y: 9.5 * scale))
-        path.move(to: CGPoint(x: 10.5 * scale, y: 16 * scale))
-        path.addLine(to: CGPoint(x: 17.9 * scale, y: 22.5 * scale))
+        path.addArc(
+            center: CGPoint(x: rect.midX, y: rect.midY),
+            radius: rect.width / 2,
+            startAngle: .degrees(-5),
+            endAngle: .degrees(305),
+            clockwise: false
+        )
         return path
     }
 }

@@ -78,10 +78,10 @@ function emailShell({ title, body, action, url }: { title: string; body: string;
       <tr><td align="center">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#151522;border:1px solid #2a2a3d;border-radius:20px;padding:36px">
           <tr><td>
-            <div style="font-size:13px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#8d7cf9">Kairos</div>
+            <div style="font-size:13px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#f48562">Kairos</div>
             <h1 style="margin:18px 0 10px;font-size:26px;line-height:1.25;color:#f4f4fa">${escapeHtml(title)}</h1>
             <p style="margin:0 0 24px;font-size:14px;line-height:1.7;color:#a6a6bd">${body}</p>
-            <a href="${escapeHtml(url)}" style="display:inline-block;background:#8d7cf9;color:#0b0b12;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:12px">${escapeHtml(action)}</a>
+            <a href="${escapeHtml(url)}" style="display:inline-block;background:#e8623c;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:12px">${escapeHtml(action)}</a>
             <p style="margin:24px 0 0;font-size:12px;line-height:1.6;color:#75758c">If the button doesn't work, copy this link into your browser:<br><span style="color:#a6a6bd;word-break:break-all">${escapeHtml(url)}</span></p>
             <p style="margin:20px 0 0;font-size:12px;line-height:1.6;color:#75758c">If you didn't request this, you can safely ignore this email.</p>
           </td></tr>

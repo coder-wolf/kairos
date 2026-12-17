@@ -1,5 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="9" fill="#5b4bdb"/>
-  <path d="M10.5 22.5V9.5M10.5 16l7.2-6.5M10.5 16l7.4 6.5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="23.2" cy="9.2" r="2.1" fill="#a78bfa"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#282B34"/>
+      <stop offset="0.55" stop-color="#1B1D24"/>
+      <stop offset="1" stop-color="#121318"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="220" y1="240" x2="800" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FBF7EE"/>
+      <stop offset="0.55" stop-color="#EDE5D7"/>
+      <stop offset="1" stop-color="#CFC6B5"/>
+    </linearGradient>
+    <linearGradient id="coral" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F48562"/>
+      <stop offset="0.55" stop-color="#E8623C"/>
+      <stop offset="1" stop-color="#D04D2E"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <path d="M747.1 491.4A236 236 0 1 1 647.4 318.7" fill="none" stroke="url(#cream)" stroke-width="80" stroke-linecap="round"/>
+  <path d="M512 512L660 384" fill="none" stroke="url(#coral)" stroke-width="46" stroke-linecap="round"/>
+  <circle cx="512" cy="512" r="38" fill="#F7F2E8"/>
+  <circle cx="512" cy="512" r="18" fill="#E8623C"/>
+  <circle cx="710" cy="354" r="18" fill="#E7A43A"/>
 </svg>

@@ -8,7 +8,7 @@ struct KairosApp: App {
     @StateObject private var app = AppModel.shared
 
     var body: some Scene {
-        WindowGroup("Kairos", id: "main") {
+        Window("Kairos", id: "main") {
             RootView()
                 .environmentObject(app)
                 .frame(minWidth: 900, minHeight: 800)
@@ -39,40 +39,58 @@ struct KairosApp: App {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
     private var cancellables: Set<AnyCancellable> = []
     private var ticker: Timer?
+    private weak var mainWindow: NSWindow?
+    private var windowObserver: NSObjectProtocol?
+    private var popoverGlobalMonitor: Any?
+    private var popoverLocalMonitor: Any?
 
     private lazy var brandTemplate: NSImage = {
         let side: CGFloat = 18
-        let scale = side / 32
+        let scale = side / 1024
         let image = NSImage(size: NSSize(width: side, height: side))
         image.lockFocus()
 
-        let path = NSBezierPath()
-        path.lineWidth = 2.4 * scale
-        path.lineCapStyle = .round
-        path.lineJoinStyle = .round
-        path.move(to: NSPoint(x: 10.5 * scale, y: side - 22.5 * scale))
-        path.line(to: NSPoint(x: 10.5 * scale, y: side - 9.5 * scale))
-        path.move(to: NSPoint(x: 10.5 * scale, y: side - 16 * scale))
-        path.line(to: NSPoint(x: 17.7 * scale, y: side - 9.5 * scale))
-        path.move(to: NSPoint(x: 10.5 * scale, y: side - 16 * scale))
-        path.line(to: NSPoint(x: 17.9 * scale, y: side - 22.5 * scale))
+        let center = NSPoint(x: side / 2, y: side / 2)
         NSColor.black.setStroke()
-        path.stroke()
-
         NSColor.black.setFill()
-        NSBezierPath(
-            ovalIn: NSRect(
-                x: (23.2 - 2.1) * scale,
-                y: side - (9.2 + 2.1) * scale,
-                width: 4.2 * scale,
-                height: 4.2 * scale
-            )
-        ).fill()
+
+        let ring = NSBezierPath()
+        ring.lineWidth = max(1.5, 80 * scale)
+        ring.lineCapStyle = .round
+        ring.appendArc(
+            withCenter: center,
+            radius: 236 * scale,
+            startAngle: 55,
+            endAngle: 365,
+            clockwise: false
+        )
+        ring.stroke()
+
+        let hand = NSBezierPath()
+        hand.lineWidth = max(1.2, 46 * scale)
+        hand.lineCapStyle = .round
+        hand.move(to: center)
+        hand.line(to: NSPoint(x: center.x + 148 * scale, y: center.y + 128 * scale))
+        hand.stroke()
+
+        NSBezierPath(ovalIn: NSRect(
+            x: center.x - 38 * scale,
+            y: center.y - 38 * scale,
+            width: 76 * scale,
+            height: 76 * scale
+        )).fill()
+
+        NSBezierPath(ovalIn: NSRect(
+            x: center.x + (198 - 18) * scale,
+            y: center.y + (158 - 18) * scale,
+            width: 36 * scale,
+            height: 36 * scale
+        )).fill()
 
         image.unlockFocus()
         image.isTemplate = true
@@ -86,11 +104,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if SnapshotRenderer.runIfRequested() { return }
         #endif
 
+        windowObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didBecomeKeyNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            guard let window = note.object as? NSWindow else { return }
+            Task { @MainActor in self?.configureMainWindowIfNeeded(window) }
+        }
+        DispatchQueue.main.async { [weak self] in
+            NSApp.windows.forEach { self?.configureMainWindowIfNeeded($0) }
+        }
+
         popover.behavior = .transient
+        popover.delegate = self
         popover.contentSize = NSSize(width: 320, height: 420)
         popover.contentViewController = NSHostingController(
             rootView: MenuBarView().environmentObject(AppModel.shared)
         )
+
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didResignActiveNotification,
+            object: NSApp,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.closePopoverIfShown() }
+        }
 
         if let button = statusItem.button {
             button.image = brandTemplate
@@ -132,10 +171,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return menu
     }
 
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag {
-            sender.windows.first?.makeKeyAndOrderFront(nil)
+            _ = showMainWindow()
         }
+        return true
+    }
+
+    private func configureMainWindowIfNeeded(_ window: NSWindow) {
+        if mainWindow !== window {
+            let id = window.identifier?.rawValue.lowercased() ?? ""
+            guard id.contains("main") || window.title == "Kairos" else { return }
+            mainWindow = window
+        }
+        if let closeButton = window.standardWindowButton(.closeButton) {
+            closeButton.target = self
+            closeButton.action = #selector(minimizeMainWindow(_:))
+        }
+    }
+
+    @objc private func minimizeMainWindow(_ sender: Any?) {
+        mainWindow?.orderOut(nil)
+    }
+
+    @MainActor
+    @discardableResult
+    func showMainWindow() -> Bool {
+        if mainWindow == nil {
+            if let window = NSApp.windows.first(where: { $0.title == "Kairos" }) {
+                configureMainWindowIfNeeded(window)
+            }
+        }
+        guard let window = mainWindow else { return false }
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
         return true
     }
 
@@ -157,18 +233,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openFromDock() {
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.windows.first?.makeKeyAndOrderFront(nil)
+        Task { @MainActor in _ = self.showMainWindow() }
     }
 
     @objc private func togglePopover() {
         if popover.isShown {
-            popover.performClose(nil)
+            closePopoverIfShown()
             return
         }
         guard let button = statusItem.button else { return }
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         NSApp.activate(ignoringOtherApps: true)
+        installPopoverMonitors()
+    }
+
+    private func closePopoverIfShown() {
+        guard popover.isShown else { return }
+        popover.performClose(nil)
+    }
+
+    private func installPopoverMonitors() {
+        removePopoverMonitors()
+        popoverGlobalMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        ) { [weak self] _ in
+            Task { @MainActor in self?.closePopoverIfShown() }
+        }
+        popoverLocalMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        ) { [weak self] event in
+            guard let self else { return event }
+            let popoverWindow = self.popover.contentViewController?.view.window
+            let statusWindow = self.statusItem.button?.window
+            if event.window !== popoverWindow && event.window !== statusWindow {
+                self.closePopoverIfShown()
+            }
+            return event
+        }
+    }
+
+    private func removePopoverMonitors() {
+        if let monitor = popoverGlobalMonitor {
+            NSEvent.removeMonitor(monitor)
+            popoverGlobalMonitor = nil
+        }
+        if let monitor = popoverLocalMonitor {
+            NSEvent.removeMonitor(monitor)
+            popoverLocalMonitor = nil
+        }
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        removePopoverMonitors()
     }
 
     @MainActor
