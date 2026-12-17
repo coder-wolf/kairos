@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CheckCircle2, Flame, Target, TrendingUp } from "lucide-react";
-import { GoalsSpreadsheet, type GoalsSpreadsheetRow, type SpreadsheetDay } from "@/components/goals/goals-spreadsheet";
+import { GoalsWorkspace, type GoalsSpreadsheetRow, type SpreadsheetDay } from "@/components/goals/goals-workspace";
 import { UpgradeBanner } from "@/components/billing/upgrade-banner";
 import { NewGoalButton } from "@/components/goals/new-goal-button";
 import { getAppContext, toGoalSummaries } from "@/lib/dal";
@@ -127,22 +127,21 @@ export default async function GoalsPage({
   const paused = spreadsheetRows.filter((row) => row.goal.status === "PAUSED").length;
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-5 animate-fade-in md:space-y-6">
       <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-2">Intentions, measured</p>
           <h1 className="mt-1.5 text-[30px] font-extrabold leading-tight tracking-[-0.04em] md:text-[38px]">
-            Goals & Habits<span className="text-primary">.</span>
+            Goals &amp; Habits<span className="text-primary">.</span>
           </h1>
-          <p className="mt-1.5 max-w-xl text-sm leading-6 text-muted">
-            Every target is independent. Parents include their descendants, children include theirs, and the same
-            session can legitimately feed both.
+          <p className="mt-1.5 max-w-xl text-[13px] leading-6 text-muted md:text-sm">
+            Set a target for what matters, then watch your daily rhythm build across projects and habits.
           </p>
         </div>
-        <NewGoalButton />
+        <NewGoalButton className="w-full md:w-auto" />
       </header>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {[
           {
             label: "Active goals",
@@ -173,18 +172,25 @@ export default async function GoalsPage({
             color: "var(--warning)",
           },
         ].map((stat) => (
-          <div key={stat.label} className="rounded-2xl border border-border bg-surface p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-2">{stat.label}</p>
+          <div
+            key={stat.label}
+            className="rounded-2xl border border-border bg-gradient-to-br from-surface to-surface-2/40 p-3.5 sm:p-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="truncate text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2 sm:text-[10px] sm:tracking-[0.14em]">
+                {stat.label}
+              </p>
               <span
-                className="grid h-7 w-7 place-items-center rounded-lg"
-                style={{ background: `${stat.color}14`, color: stat.color }}
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-lg"
+                style={{ background: `color-mix(in srgb, ${stat.color} 13%, transparent)`, color: stat.color }}
               >
                 <stat.icon className="h-3.5 w-3.5" />
               </span>
             </div>
-            <p className="mt-1.5 text-[22px] font-extrabold tracking-[-0.03em]">{stat.value}</p>
-            <p className="text-[10px] font-medium text-muted-2">{stat.sub}</p>
+            <p className="mt-1.5 text-[24px] font-extrabold leading-none tracking-[-0.04em] sm:text-[26px]">
+              {stat.value}
+            </p>
+            <p className="mt-1.5 truncate text-[10px] font-medium text-muted-2">{stat.sub}</p>
           </div>
         ))}
       </div>
@@ -195,7 +201,7 @@ export default async function GoalsPage({
         />
       ) : null}
 
-      <GoalsSpreadsheet
+      <GoalsWorkspace
         rows={spreadsheetRows}
         days={days}
         month={month}
