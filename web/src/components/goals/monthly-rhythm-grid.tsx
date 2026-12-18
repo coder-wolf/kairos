@@ -83,8 +83,26 @@ export function MonthlyRhythmGrid({
   days: MonthlyRhythmDay[];
   compact?: boolean;
 }) {
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!compact) return;
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const dayHeaders = Array.from(scroller.querySelectorAll<HTMLElement>("thead th[data-day]"));
+    const todayIndex = dayHeaders.findIndex((header) => header.dataset.today === "true");
+    if (todayIndex < 0) return;
+    const goalHeader = scroller.querySelector<HTMLElement>("thead th");
+    const stickyWidth = goalHeader?.getBoundingClientRect().width ?? 132;
+    const firstVisibleIndex = Math.max(0, todayIndex - 5);
+    const targetHeader = dayHeaders[firstVisibleIndex];
+    const scrollerRect = scroller.getBoundingClientRect();
+    const colLeft = targetHeader.getBoundingClientRect().left - scrollerRect.left + scroller.scrollLeft;
+    scroller.scrollLeft = Math.max(0, colLeft - stickyWidth);
+  }, [compact, days]);
+
   return (
-    <div className={cn("scroll-thin overflow-x-auto px-3 pb-2 pt-1", compact && "px-0 sm:px-4")}>
+    <div ref={scrollRef} className={cn("scroll-thin overflow-x-auto px-3 pb-2 pt-1", compact && "px-0 sm:px-4")}>
       <table
         className={cn(
           "w-full border-separate border-spacing-x-1 border-spacing-y-1.5 text-[11px]",
@@ -108,6 +126,8 @@ export function MonthlyRhythmGrid({
               return (
                 <th
                   key={day.key}
+                  data-day={day.key}
+                  data-today={day.isToday ? "true" : undefined}
                   className={cn(
                     "min-w-[30px] px-0.5 text-center sm:min-w-[34px]",
                     compact && "min-w-0 px-0",
@@ -138,7 +158,8 @@ export function MonthlyRhythmGrid({
             <th
               className={cn(
                 "min-w-[64px] pl-3 pr-2 text-right text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2 sm:min-w-[72px]",
-                compact && "w-[56px] min-w-[56px] max-w-[56px] pl-2 pr-1 sm:w-[64px] sm:min-w-[64px] sm:max-w-[64px]",
+                compact &&
+                  "hidden w-[64px] min-w-[64px] max-w-[64px] pl-2 pr-1 sm:table-cell sm:w-[64px] sm:min-w-[64px] sm:max-w-[64px]",
               )}
             >
               Month
@@ -209,7 +230,7 @@ export function MonthlyRhythmGrid({
               <td
                 className={cn(
                   "whitespace-nowrap pl-3 pr-2 text-right text-[11px] font-bold tabular-nums group-hover:text-text",
-                  compact && "pl-2 pr-1 text-[10px]",
+                  compact && "hidden pl-2 pr-1 text-[10px] sm:table-cell",
                 )}
               >
                 {formatDuration(row.monthSeconds)}
