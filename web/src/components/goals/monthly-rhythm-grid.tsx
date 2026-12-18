@@ -143,8 +143,10 @@ export function MonthlyRhythmGrid({
     <div
       ref={scrollRef}
       className={cn(
-        "scroll-thin habit-grid-scroll overflow-x-auto px-3 pb-2 pt-1",
-        compact && "px-0 sm:px-4",
+        "scroll-thin habit-grid-scroll px-3 pb-2 pt-1",
+        compact
+          ? "max-h-[230px] overflow-auto px-0 sm:px-4 xl:max-h-none xl:overflow-visible"
+          : "overflow-x-auto",
       )}
     >
       <table
@@ -158,7 +160,8 @@ export function MonthlyRhythmGrid({
             <th
               className={cn(
                 "sticky left-0 z-20 min-w-[148px] bg-surface px-2 pb-1 text-left text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2 sm:min-w-[200px]",
-                compact && "w-[132px] min-w-[132px] max-w-[132px] sm:w-[180px] sm:min-w-[180px] sm:max-w-[180px]",
+                compact &&
+                  "top-0 z-30 w-[132px] min-w-[132px] max-w-[132px] sm:w-[180px] sm:min-w-[180px] sm:max-w-[180px]",
               )}
             >
               Goal
@@ -174,8 +177,9 @@ export function MonthlyRhythmGrid({
                   data-today={day.isToday ? "true" : undefined}
                   className={cn(
                     "min-w-[30px] px-0.5 text-center sm:min-w-[34px]",
-                    compact && "min-w-0 px-0",
+                    compact && "sticky top-0 z-20 min-w-0 bg-surface px-0",
                     day.isToday && "rounded-xl bg-primary-soft/70",
+                    compact && day.isToday && "bg-primary-soft",
                     day.isFuture && "opacity-45",
                   )}
                   title={day.key}

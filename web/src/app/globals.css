@@ -328,9 +328,9 @@ body {
   }
 
   .habit-grid-scroll {
-    overflow-y: hidden;
     touch-action: pan-x pan-y;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
   }
 
   .text-display {
