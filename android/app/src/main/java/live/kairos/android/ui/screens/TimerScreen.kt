@@ -1,6 +1,5 @@
 package live.kairos.android.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,9 +18,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import live.kairos.android.BuildConfig
 import live.kairos.android.data.*
 import live.kairos.android.ui.UiState
 import live.kairos.android.ui.components.*
@@ -58,12 +59,11 @@ fun TimerScreen(
         else -> state.timerMode
     }
     val isPomodoro = mode == FocusMode.POMODORO
-    val accentColor = if (isPomodoro) {
+    val color = if (isPomodoro) {
         pomodoroPhaseColor(state.pomodoro.phase)
     } else {
-        KairosColors.Accent
+        colorFromHex(state.timer?.itemColor ?: state.selectedProject?.item?.color, KairosColors.Accent)
     }
-    val color = accentColor
     val statusLine = when {
         isPomodoro -> "${state.pomodoro.phaseLabel} · Round ${state.pomodoro.completed + 1}"
         state.timer == null -> "Ready to start"
@@ -74,50 +74,53 @@ fun TimerScreen(
         isPomodoro -> color
         state.timer?.running == true -> KairosColors.Success
         state.timer != null -> KairosColors.Warning
-        else -> KairosColors.TextMuted
+        else -> KairosColors.TextFaint
     }
 
-    Box(Modifier.fillMaxSize().background(KairosColors.Bg)) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    0f to color.copy(alpha = 0.14f),
+                    0.42f to Color.Transparent,
+                ),
+            ),
+    ) {
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(start = 18.dp, top = 10.dp, end = 18.dp, bottom = 8.dp),
+                .padding(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Wordmark(markSize = 28.dp)
+                Wordmark()
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "v${BuildConfig.VERSION_NAME}",
+                    fontSize = 8.5.sp,
+                    color = KairosColors.TextFaint,
+                )
                 Spacer(Modifier.weight(1f))
-                if (state.offline) {
-                    SyncPill(true)
-                    Spacer(Modifier.width(8.dp))
-                }
-                AccountAvatar(state.initials, size = 34.dp, onClick = onOpenSettings)
+                SyncPill(state.offline)
+                Spacer(Modifier.width(10.dp))
+                AccountAvatar(state.initials, onClick = onOpenSettings)
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         "Focus",
-                        fontSize = 26.sp,
+                        fontSize = 23.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-1).sp,
+                        letterSpacing = (-0.9).sp,
                     )
-                    Spacer(Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(statusColor),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            statusLine,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = statusColor,
-                        )
-                    }
+                    Text(
+                        statusLine,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = statusColor,
+                    )
                 }
                 ModeSelector(
                     mode = mode,
@@ -127,94 +130,83 @@ fun TimerScreen(
                         if (state.hasFocus && next != mode) conflictTarget = next else onSelectMode(next)
                     },
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(4.dp))
                 IconButton(
                     onClick = { onEnterFullScreen(mode) },
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(KairosColors.Surface)
-                        .border(1.dp, KairosColors.Line, CircleShape),
+                    modifier = Modifier.size(36.dp),
                 ) {
                     Icon(
                         Icons.Outlined.Fullscreen,
                         contentDescription = if (isPomodoro) "Full screen pomodoro" else "Full screen timer",
                         tint = KairosColors.TextMuted,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(19.dp),
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(4.dp))
 
-            BoxWithConstraints(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                val dialSize = minOf(maxWidth - 64.dp, maxHeight - 84.dp, 320.dp).coerceAtLeast(180.dp)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(KairosColors.Surface)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(accentColor.copy(alpha = 0.13f), Color.Transparent),
-                            ),
+            Column(Modifier.weight(1f)) {
+                Spacer(Modifier.height(6.dp))
+                if (isPomodoro) {
+                    PomodoroDial(
+                        state = state,
+                        color = color,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        onTap = { editingPomodoroDuration = true },
+                    )
+                    TextButton(
+                        onClick = { editingPomodoroDuration = true },
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    ) {
+                        Icon(
+                            Icons.Outlined.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
                         )
-                        .border(1.dp, KairosColors.Line, RoundedCornerShape(28.dp)),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (isPomodoro) {
-                        PomodoroDial(
-                            state = state,
-                            color = color,
-                            modifier = Modifier.padding(top = 18.dp).size(dialSize),
-                            onTap = { editingPomodoroDuration = true },
+                        Spacer(Modifier.width(4.dp))
+                        Text("Edit duration", fontSize = 10.sp)
+                    }
+                } else {
+                    TimerDial(
+                        state = state,
+                        color = color,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        onTap = { editingElapsed = true },
+                    )
+                    TextButton(
+                        onClick = { editingElapsed = true },
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    ) {
+                        Icon(
+                            Icons.Outlined.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
                         )
-                        EditHint(
-                            text = "Edit duration",
-                            onClick = { editingPomodoroDuration = true },
-                            modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
-                        )
-                    } else {
-                        TimerDial(
-                            state = state,
-                            color = color,
-                            modifier = Modifier.padding(top = 18.dp).size(dialSize),
-                            onTap = { editingElapsed = true },
-                        )
-                        EditHint(
-                            text = "Edit time",
-                            onClick = { editingElapsed = true },
-                            modifier = Modifier.padding(top = 6.dp, bottom = 10.dp),
-                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text("Edit time", fontSize = 10.sp)
                     }
                 }
-            }
-
-            Spacer(Modifier.height(12.dp))
-            if (isPomodoro) {
-                PomodoroControls(
-                    state = state,
-                    accentColor = accentColor,
-                    onStart = onStartPomodoro,
-                    onPause = onPausePomodoro,
-                    onResume = onResumePomodoro,
-                    onSkip = onSkipPomodoro,
-                    onEnd = onEndPomodoro,
-                    onProject = onPomodoroProject,
-                    onUpgrade = onUpgrade,
-                )
-            } else {
-                TimerControls(
-                    state = state,
-                    accentColor = accentColor,
-                    onStart = onStartTimer,
-                    onPause = onPauseTimer,
-                    onResume = onResumeTimer,
-                    onStop = onStopTimer,
-                    onProject = onTimerProject,
-                )
+                if (isPomodoro) {
+                    PomodoroControls(
+                        state = state,
+                        onStart = onStartPomodoro,
+                        onPause = onPausePomodoro,
+                        onResume = onResumePomodoro,
+                        onSkip = onSkipPomodoro,
+                        onEnd = onEndPomodoro,
+                        onProject = onPomodoroProject,
+                                onUpgrade = onUpgrade,
+                    )
+                } else {
+                    TimerControls(
+                        state = state,
+                        onStart = onStartTimer,
+                        onPause = onPauseTimer,
+                        onResume = onResumeTimer,
+                        onStop = onStopTimer,
+                        onProject = onTimerProject,
+                            )
+                }
             }
         }
     }
@@ -277,31 +269,12 @@ fun TimerScreen(
 }
 
 @Composable
-private fun EditHint(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            Icons.Outlined.Edit,
-            contentDescription = null,
-            tint = KairosColors.TextMuted,
-            modifier = Modifier.size(13.dp),
-        )
-        Spacer(Modifier.width(5.dp))
-        Text(text, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = KairosColors.TextMuted)
-    }
-}
-
-@Composable
 private fun TimerDial(state: UiState, color: Color, modifier: Modifier = Modifier, onTap: (() -> Unit)? = null) {
     val elapsed = state.dialElapsed
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val dial = minOf(maxWidth, maxHeight).coerceIn(140.dp, 300.dp)
-        val timeSize = (dial.value * 0.21f).coerceAtMost(64f).sp
+        val dial = minOf(maxWidth - 16.dp, maxHeight - 8.dp).coerceIn(140.dp, 400.dp)
+        val timeSize = (dial.value * 0.20f).coerceAtMost(78f).sp
+        val labelSize = (dial.value * 0.034f).coerceAtLeast(8.5f).sp
         StopwatchDial(
             progress = (elapsed / 3600f).coerceIn(0f, 1f),
             size = dial,
@@ -325,13 +298,23 @@ private fun TimerDial(state: UiState, color: Color, modifier: Modifier = Modifie
                     letterSpacing = (-2.5).sp,
                     maxLines = 1,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 Text(
                     if (elapsed >= 3600) "60+ minutes" else "${(elapsed / 60).coerceAtMost(60)} of 60 min",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp,
-                    color = KairosColors.TextMuted,
+                    fontSize = labelSize,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.1.sp,
+                    color = KairosColors.TextFaint,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    when {
+                        state.timer == null -> "Ready when you are"
+                        state.timer.running -> "Time is being recorded"
+                        else -> "Timer paused"
+                    },
+                    fontSize = labelSize * 0.9f,
+                    color = KairosColors.TextFaint,
                 )
             }
         }
@@ -351,8 +334,9 @@ private fun PomodoroDial(
     val progress = if (engaged) pomodoro.progress(state.now) else 0f
     val minutes = (pomodoro.phaseTotalSeconds / 60).coerceAtLeast(1)
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val dial = minOf(maxWidth, maxHeight).coerceIn(140.dp, 300.dp)
-        val timeSize = (dial.value * 0.21f).coerceAtMost(64f).sp
+        val dial = minOf(maxWidth - 16.dp, maxHeight - 8.dp).coerceIn(140.dp, 400.dp)
+        val timeSize = (dial.value * 0.20f).coerceAtMost(78f).sp
+        val labelSize = (dial.value * 0.034f).coerceAtLeast(8.5f).sp
         PomodoroRing(progress = progress, size = dial, color = color) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -367,17 +351,19 @@ private fun PomodoroDial(
                     style = TextStyle(fontFeatureSettings = "tnum"),
                     letterSpacing = (-2.5).sp,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    if (engaged) {
-                        "${pomodoro.phaseLabel} · $minutes min"
-                    } else {
-                        "Ready · $minutes min focus"
-                    },
-                    fontSize = 11.sp,
+                    if (engaged) pomodoro.phaseLabel else "Ready to focus",
+                    fontSize = labelSize,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.4.sp,
                     color = KairosColors.TextMuted,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "$minutes min ${if (pomodoro.phase == PomodoroPhase.FOCUS) "focus" else "break"}",
+                    fontSize = labelSize * 0.92f,
+                    letterSpacing = 0.6.sp,
+                    color = KairosColors.TextFaint,
                 )
             }
         }
@@ -387,7 +373,6 @@ private fun PomodoroDial(
 @Composable
 private fun TimerControls(
     state: UiState,
-    accentColor: Color,
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -395,10 +380,12 @@ private fun TimerControls(
     onProject: (String) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        KLabel("Working on", color = KairosColors.TextMuted)
-        Spacer(Modifier.height(7.dp))
-        ProjectPicker(projects = state.projects, value = state.selectedProjectId, onSelect = onProject)
-        Spacer(Modifier.height(12.dp))
+        SessionPanel {
+            KLabel("Working on")
+            Spacer(Modifier.height(6.dp))
+            ProjectPicker(projects = state.projects, value = state.selectedProjectId, onSelect = onProject)
+        }
+        Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
                 onClick = {
@@ -410,10 +397,6 @@ private fun TimerControls(
                 },
                 modifier = Modifier.weight(1f).height(56.dp),
                 shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = accentColor,
-                    contentColor = KairosColors.Bg,
-                ),
             ) {
                 Icon(
                     if (state.timer?.running == true) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
@@ -436,11 +419,7 @@ private fun TimerControls(
                     modifier = Modifier.size(56.dp),
                     shape = RoundedCornerShape(18.dp),
                     contentPadding = PaddingValues(0.dp),
-                    border = BorderStroke(1.dp, KairosColors.Danger.copy(alpha = 0.45f)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = KairosColors.Surface,
-                        contentColor = KairosColors.Danger,
-                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = KairosColors.Danger),
                 ) {
                     Icon(Icons.Outlined.Stop, contentDescription = "Stop timer")
                 }
@@ -452,7 +431,6 @@ private fun TimerControls(
 @Composable
 private fun PomodoroControls(
     state: UiState,
-    accentColor: Color,
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -466,14 +444,16 @@ private fun PomodoroControls(
     val cycleDone = pomodoro.completed % interval
     val cycleDisplay = if (pomodoro.completed > 0 && cycleDone == 0) interval else cycleDone
     Column(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            KLabel("Working on", color = KairosColors.TextMuted)
-            Spacer(Modifier.weight(1f))
-            RoundDots(total = interval, filled = cycleDisplay, color = accentColor)
+        SessionPanel {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                KLabel("Working on")
+                Spacer(Modifier.weight(1f))
+                RoundDots(total = interval, filled = cycleDisplay, color = pomodoroPhaseColor(pomodoro.phase))
+            }
+            Spacer(Modifier.height(6.dp))
+            ProjectPicker(projects = state.projects, value = pomodoro.projectId, onSelect = onProject)
         }
-        Spacer(Modifier.height(7.dp))
-        ProjectPicker(projects = state.projects, value = pomodoro.projectId, onSelect = onProject)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
                 onClick = {
@@ -484,10 +464,7 @@ private fun PomodoroControls(
                 },
                 modifier = Modifier.weight(1f).height(56.dp),
                 shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = accentColor,
-                    contentColor = KairosColors.Bg,
-                ),
+                colors = ButtonDefaults.buttonColors(containerColor = pomodoroPhaseColor(pomodoro.phase)),
             ) {
                 Icon(
                     if (pomodoro.running) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
@@ -506,11 +483,6 @@ private fun PomodoroControls(
                     modifier = Modifier.size(56.dp),
                     shape = RoundedCornerShape(18.dp),
                     contentPadding = PaddingValues(0.dp),
-                    border = BorderStroke(1.dp, KairosColors.LineStrong),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = KairosColors.Surface,
-                        contentColor = KairosColors.TextMuted,
-                    ),
                 ) {
                     Icon(Icons.Outlined.SkipNext, contentDescription = "Skip phase")
                 }
@@ -519,17 +491,26 @@ private fun PomodoroControls(
                     modifier = Modifier.size(56.dp),
                     shape = RoundedCornerShape(18.dp),
                     contentPadding = PaddingValues(0.dp),
-                    border = BorderStroke(1.dp, KairosColors.Danger.copy(alpha = 0.45f)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = KairosColors.Surface,
-                        contentColor = KairosColors.Danger,
-                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = KairosColors.Danger),
                 ) {
                     Icon(Icons.Outlined.Stop, contentDescription = "End pomodoro")
                 }
             }
         }
     }
+}
+
+@Composable
+private fun SessionPanel(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(KairosColors.Surface.copy(alpha = 0.85f))
+            .border(1.dp, KairosColors.Line, RoundedCornerShape(20.dp))
+            .padding(12.dp),
+        content = content,
+    )
 }
 
 @Composable
@@ -555,10 +536,9 @@ private fun ModeSelector(
 ) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(KairosColors.Surface)
-            .border(1.dp, KairosColors.Line, RoundedCornerShape(14.dp))
-            .padding(4.dp),
+            .clip(RoundedCornerShape(12.dp))
+            .background(KairosColors.SurfaceAlt)
+            .padding(3.dp),
     ) {
         ModePill("Timer", mode == FocusMode.STOPWATCH, enabled, KairosColors.Accent, null) {
             onSelect(FocusMode.STOPWATCH)
@@ -580,17 +560,17 @@ private fun ModePill(
 ) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) color else Color.Transparent)
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (selected) color.copy(alpha = 0.18f) else Color.Transparent)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(horizontal = 9.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             label,
             fontSize = 10.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-            color = if (selected) KairosColors.Bg else KairosColors.TextMuted,
+            color = if (selected) color else KairosColors.TextFaint,
         )
         if (badge != null) {
             Spacer(Modifier.width(4.dp))
@@ -599,7 +579,7 @@ private fun ModePill(
                 fontSize = 7.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.5.sp,
-                color = if (selected) KairosColors.Bg.copy(alpha = 0.72f) else color.copy(alpha = 0.85f),
+                color = color.copy(alpha = 0.85f),
             )
         }
     }
