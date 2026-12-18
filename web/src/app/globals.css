@@ -327,6 +327,12 @@ body {
     border-radius: 99px;
   }
 
+  .habit-grid-scroll {
+    overflow-y: hidden;
+    touch-action: pan-x pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .text-display {
     font-family: var(--font-serif);
     font-weight: 400;

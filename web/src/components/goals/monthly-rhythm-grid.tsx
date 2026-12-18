@@ -140,7 +140,13 @@ export function MonthlyRhythmGrid({
   }, [compact, days]);
 
   return (
-    <div ref={scrollRef} className={cn("scroll-thin overflow-x-auto px-3 pb-2 pt-1", compact && "px-0 sm:px-4")}>
+    <div
+      ref={scrollRef}
+      className={cn(
+        "scroll-thin habit-grid-scroll overflow-x-auto px-3 pb-2 pt-1",
+        compact && "px-0 sm:px-4",
+      )}
+    >
       <table
         className={cn(
           "w-full border-separate border-spacing-x-1 border-spacing-y-1.5 text-[11px]",
