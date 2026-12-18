@@ -84,7 +84,7 @@ export function MonthlyRhythmGrid({
   compact?: boolean;
 }) {
   return (
-    <div className={cn("scroll-thin overflow-x-auto px-3 pb-2 pt-1", compact && "px-4")}>
+    <div className={cn("scroll-thin overflow-x-auto px-3 pb-2 pt-1", compact && "px-0 sm:px-4")}>
       <table
         className={cn(
           "w-full border-separate border-spacing-x-1 border-spacing-y-1.5 text-[11px]",
@@ -96,7 +96,7 @@ export function MonthlyRhythmGrid({
             <th
               className={cn(
                 "sticky left-0 z-20 min-w-[148px] bg-surface px-2 pb-1 text-left text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2 sm:min-w-[200px]",
-                compact && "w-[150px] min-w-[150px] max-w-[150px] sm:w-[180px] sm:min-w-[180px] sm:max-w-[180px]",
+                compact && "w-[132px] min-w-[132px] max-w-[132px] sm:w-[180px] sm:min-w-[180px] sm:max-w-[180px]",
               )}
             >
               Goal
