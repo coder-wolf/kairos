@@ -181,9 +181,10 @@ export function MonthlyRhythmGrid({
                     <div
                       title={active ? `${day.key} · ${formatDuration(seconds)}` : `${day.key} · no time`}
                       className={cn(
-                        "mx-auto flex h-7 w-7 items-center justify-center rounded-[9px] text-[9px] font-bold tabular-nums transition-colors sm:h-8 sm:w-8 sm:rounded-[10px] sm:text-[10px]",
-                        compact &&
-                          "aspect-square h-auto w-full max-w-[28px] rounded-[7px] text-[8px] sm:max-w-[30px] sm:rounded-[8px] sm:text-[9px]",
+                        "mx-auto flex items-center justify-center font-bold tabular-nums transition-colors",
+                        compact
+                          ? "aspect-square w-full max-w-[30px] rounded-[7px] text-[8px] sm:rounded-[8px] sm:text-[9px]"
+                          : "h-7 w-7 rounded-[9px] text-[9px] sm:h-8 sm:w-8 sm:rounded-[10px] sm:text-[10px]",
                         day.isFuture && "opacity-35",
                         day.isToday && "ring-2 ring-primary/45 ring-offset-1 ring-offset-surface",
                       )}
