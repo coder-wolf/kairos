@@ -32,11 +32,29 @@ function cellMinutes(seconds: number) {
 }
 
 export function monthlyCellTone(seconds: number, expected: number) {
-  if (seconds <= 0) return { background: "var(--surface-2)", color: "var(--muted-2)" };
+  if (seconds <= 0) {
+    return { background: "var(--surface-2)", color: "var(--muted-2)", boxShadow: undefined };
+  }
   const ratio = expected > 0 ? seconds / expected : 1;
-  if (ratio >= 1) return { background: "color-mix(in srgb, var(--success) 22%, var(--surface))", color: "var(--success)" };
-  if (ratio >= 0.5) return { background: "color-mix(in srgb, var(--warning) 20%, var(--surface))", color: "var(--warning)" };
-  return { background: "color-mix(in srgb, var(--primary) 13%, var(--surface))", color: "var(--primary)" };
+  if (ratio >= 1) {
+    return {
+      background: "color-mix(in srgb, var(--success) 44%, var(--surface))",
+      color: "var(--text)",
+      boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--success) 55%, transparent)",
+    };
+  }
+  if (ratio >= 0.5) {
+    return {
+      background: "color-mix(in srgb, var(--warning) 40%, var(--surface))",
+      color: "var(--text)",
+      boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--warning) 55%, transparent)",
+    };
+  }
+  return {
+    background: "color-mix(in srgb, var(--primary) 30%, var(--surface))",
+    color: "var(--text)",
+    boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--primary) 50%, transparent)",
+  };
 }
 
 function cellTone(seconds: number, expected: number) {
@@ -52,21 +70,21 @@ export function MonthlyRhythmLegend({ className }: { className?: string }) {
       <span className="inline-flex items-center gap-1.5">
         <span
           className="h-2.5 w-2.5 rounded-[3px]"
-          style={{ background: "color-mix(in srgb, var(--primary) 13%, var(--surface))" }}
+          style={{ background: "color-mix(in srgb, var(--primary) 30%, var(--surface))" }}
         />
         below pace
       </span>
       <span className="inline-flex items-center gap-1.5">
         <span
           className="h-2.5 w-2.5 rounded-[3px]"
-          style={{ background: "color-mix(in srgb, var(--warning) 20%, var(--surface))" }}
+          style={{ background: "color-mix(in srgb, var(--warning) 40%, var(--surface))" }}
         />
         half pace
       </span>
       <span className="inline-flex items-center gap-1.5">
         <span
           className="h-2.5 w-2.5 rounded-[3px]"
-          style={{ background: "color-mix(in srgb, var(--success) 22%, var(--surface))" }}
+          style={{ background: "color-mix(in srgb, var(--success) 44%, var(--surface))" }}
         />
         pace met
       </span>
@@ -216,6 +234,7 @@ export function MonthlyRhythmGrid({
                             ? "var(--surface-2)"
                             : "transparent",
                         color: active ? tone.color : "var(--muted-2)",
+                        boxShadow: active ? tone.boxShadow : undefined,
                         border:
                           !scheduled && !active
                             ? "1px dashed color-mix(in srgb, var(--border) 80%, transparent)"
