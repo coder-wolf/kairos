@@ -31,12 +31,16 @@ function cellMinutes(seconds: number) {
   return minutes < 1 ? "<1" : String(minutes);
 }
 
-function cellTone(seconds: number, expected: number) {
+export function monthlyCellTone(seconds: number, expected: number) {
   if (seconds <= 0) return { background: "var(--surface-2)", color: "var(--muted-2)" };
   const ratio = expected > 0 ? seconds / expected : 1;
   if (ratio >= 1) return { background: "color-mix(in srgb, var(--success) 22%, var(--surface))", color: "var(--success)" };
   if (ratio >= 0.5) return { background: "color-mix(in srgb, var(--warning) 20%, var(--surface))", color: "var(--warning)" };
   return { background: "color-mix(in srgb, var(--primary) 13%, var(--surface))", color: "var(--primary)" };
+}
+
+function cellTone(seconds: number, expected: number) {
+  return monthlyCellTone(seconds, expected);
 }
 
 export function MonthlyRhythmLegend() {
