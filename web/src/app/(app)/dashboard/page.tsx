@@ -15,8 +15,6 @@ import {
 } from "lucide-react";
 import { DashboardAreas } from "@/components/dashboard/dashboard-areas";
 import { AddProjectButton } from "@/components/dashboard/add-project-button";
-import { AddGoalButton } from "@/components/dashboard/add-goal-button";
-import { FocusGoals } from "@/components/dashboard/focus-goals";
 import { HabitHistoryGrid } from "@/components/dashboard/habit-history-grid";
 import { DashboardQuickActions } from "@/components/dashboard/dashboard-quick-actions";
 import { RhythmCard } from "@/components/dashboard/rhythm-card";
@@ -24,7 +22,7 @@ import { RecentSessionsCard } from "@/components/dashboard/recent-sessions-card"
 import { TodaySchedule } from "@/components/dashboard/today-schedule";
 import { EmptyWorkspace } from "@/components/dashboard/empty-workspace";
 import { buildStackedSeries, totalSeconds } from "@/lib/analytics";
-import { getAppContext, toGoalSummaries, toSessionRows } from "@/lib/dal";
+import { getAppContext, toSessionRows } from "@/lib/dal";
 import { aggregateDirectByItem, getSubtreeIds } from "@/lib/items";
 import { computeGoalProgress, computeStreaks, dailyTotalsForGoal, goalItemIds, goalTouchesSubtree } from "@/lib/goals";
 import { getRecentSessions, getSessionsWindow } from "@/lib/queries";
@@ -172,17 +170,6 @@ export default async function DashboardPage() {
       };
     })
     .sort((a, b) => a.goal.name.localeCompare(b.goal.name, undefined, { sensitivity: "base" }));
-
-  const focusGoalItems = [...progresses]
-    .sort((a, b) => a.goal.name.localeCompare(b.goal.name, undefined, { sensitivity: "base" }))
-    .map((progress) => ({
-      goal: toGoalSummaries([progress.goal])[0],
-      actualSeconds: progress.actualSeconds,
-      targetSeconds: progress.targetSeconds,
-      percent: progress.percent,
-      status: progress.status,
-      streak: habitGoals.find((entry) => entry.goal.id === progress.goal.id)?.streak,
-    }));
 
   const topStreak = habitGoals[0]?.streak.current ?? 0;
   const bestStreak = habitGoals.reduce((acc, entry) => Math.max(acc, entry.streak.longest), 0);
@@ -425,20 +412,6 @@ export default async function DashboardPage() {
                 weekLabel={week.label}
                 monthLabel={month.label}
               />
-            </div>
-            <div className="order-4 min-w-0 xl:order-none">
-              <section className="card overflow-hidden">
-                <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
-                  <div>
-                    <h2 className="text-sm font-bold tracking-tight">Today&apos;s focus</h2>
-                    <p className="text-[10px] uppercase tracking-[0.12em] text-muted-2">
-                      {activeGoals.length} active · {onTrackCount} on track
-                    </p>
-                  </div>
-                  <AddGoalButton />
-                </div>
-                <FocusGoals items={focusGoalItems} />
-              </section>
             </div>
             <div className="order-6 min-w-0 xl:order-none">
               <RecentSessionsCard sessions={recentRows} timezone={tz} />
