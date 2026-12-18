@@ -33,33 +33,31 @@ function cellMinutes(seconds: number) {
 
 export function monthlyCellTone(seconds: number, expected: number) {
   if (seconds <= 0) {
-    return { background: "var(--surface-2)", color: "var(--muted-2)", boxShadow: undefined };
+    return {
+      background: "var(--grid-empty-bg)",
+      color: "var(--grid-empty-fg)",
+      boxShadow: "inset 0 0 0 1px var(--grid-empty-ring)",
+    };
   }
   const ratio = expected > 0 ? seconds / expected : 1;
   if (ratio >= 1) {
     return {
-      background:
-        "linear-gradient(145deg, color-mix(in srgb, var(--success) 60%, var(--surface)) 0%, color-mix(in srgb, var(--success) 40%, var(--surface)) 100%)",
-      color: "var(--text)",
-      boxShadow:
-        "inset 0 0 0 1px color-mix(in srgb, var(--success) 68%, transparent), 0 1px 2px color-mix(in srgb, var(--success) 22%, transparent)",
+      background: "var(--grid-met-bg)",
+      color: "var(--grid-met-fg)",
+      boxShadow: "inset 0 0 0 1px var(--grid-met-ring), inset 0 1px 0 rgba(255,255,255,0.22)",
     };
   }
   if (ratio >= 0.5) {
     return {
-      background:
-        "linear-gradient(145deg, color-mix(in srgb, var(--warning) 58%, var(--surface)) 0%, color-mix(in srgb, var(--warning) 38%, var(--surface)) 100%)",
-      color: "var(--text)",
-      boxShadow:
-        "inset 0 0 0 1px color-mix(in srgb, var(--warning) 68%, transparent), 0 1px 2px color-mix(in srgb, var(--warning) 22%, transparent)",
+      background: "var(--grid-half-bg)",
+      color: "var(--grid-half-fg)",
+      boxShadow: "inset 0 0 0 1px var(--grid-half-ring), inset 0 1px 0 rgba(255,255,255,0.22)",
     };
   }
   return {
-    background:
-      "linear-gradient(145deg, color-mix(in srgb, var(--primary) 50%, var(--surface)) 0%, color-mix(in srgb, var(--primary) 32%, var(--surface)) 100%)",
-    color: "var(--text)",
-    boxShadow:
-      "inset 0 0 0 1px color-mix(in srgb, var(--primary) 64%, transparent), 0 1px 2px color-mix(in srgb, var(--primary) 20%, transparent)",
+    background: "var(--grid-below-bg)",
+    color: "var(--grid-below-fg)",
+    boxShadow: "inset 0 0 0 1px var(--grid-below-ring), inset 0 1px 0 rgba(255,255,255,0.22)",
   };
 }
 
@@ -71,15 +69,21 @@ export function MonthlyRhythmLegend({ className }: { className?: string }) {
   return (
     <div className={cn("flex flex-wrap items-center gap-3 text-[9px] font-medium text-muted-2", className)}>
       <span className="inline-flex items-center gap-1.5">
-        <span className="h-2.5 w-2.5 rounded-[3px] bg-surface-2" /> no time
+        <span
+          className="h-2.5 w-2.5 rounded-[3px]"
+          style={{
+            background: "var(--grid-empty-bg)",
+            boxShadow: "inset 0 0 0 1px var(--grid-empty-ring)",
+          }}
+        />
+        no time
       </span>
       <span className="inline-flex items-center gap-1.5">
         <span
           className="h-2.5 w-2.5 rounded-[3px]"
           style={{
-            background:
-              "linear-gradient(145deg, color-mix(in srgb, var(--primary) 50%, var(--surface)), color-mix(in srgb, var(--primary) 32%, var(--surface)))",
-            boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--primary) 64%, transparent)",
+            background: "var(--grid-below-bg)",
+            boxShadow: "inset 0 0 0 1px var(--grid-below-ring)",
           }}
         />
         below pace
@@ -88,9 +92,8 @@ export function MonthlyRhythmLegend({ className }: { className?: string }) {
         <span
           className="h-2.5 w-2.5 rounded-[3px]"
           style={{
-            background:
-              "linear-gradient(145deg, color-mix(in srgb, var(--warning) 58%, var(--surface)), color-mix(in srgb, var(--warning) 38%, var(--surface)))",
-            boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--warning) 68%, transparent)",
+            background: "var(--grid-half-bg)",
+            boxShadow: "inset 0 0 0 1px var(--grid-half-ring)",
           }}
         />
         half pace
@@ -99,9 +102,8 @@ export function MonthlyRhythmLegend({ className }: { className?: string }) {
         <span
           className="h-2.5 w-2.5 rounded-[3px]"
           style={{
-            background:
-              "linear-gradient(145deg, color-mix(in srgb, var(--success) 60%, var(--surface)), color-mix(in srgb, var(--success) 40%, var(--surface)))",
-            boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--success) 68%, transparent)",
+            background: "var(--grid-met-bg)",
+            boxShadow: "inset 0 0 0 1px var(--grid-met-ring)",
           }}
         />
         pace met
@@ -249,7 +251,7 @@ export function MonthlyRhythmGrid({
                         background: active
                           ? tone.background
                           : scheduled && !day.isFuture
-                            ? "var(--surface-2)"
+                            ? "var(--grid-empty-bg)"
                             : "transparent",
                         color: active ? tone.color : "var(--muted-2)",
                         boxShadow: active ? tone.boxShadow : undefined,
