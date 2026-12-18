@@ -8,7 +8,6 @@ import {
   CalendarDays,
   Clock3,
   Flame,
-  Plus,
   Sparkles,
   Target,
   Timer,
@@ -435,37 +434,6 @@ export default async function DashboardPage() {
                   <AddProjectButton />
                 </div>
                 <DashboardAreas nodes={areaNodes} />
-              </section>
-            </div>
-            <div className="order-7 min-w-0 xl:order-none">
-              <section className="card p-4">
-                <h2 className="text-sm font-bold tracking-tight">Quick actions</h2>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <Link
-                    href="/workspace"
-                    className="flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-[12px] font-semibold text-text transition-colors hover:bg-surface-2"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Projects
-                  </Link>
-                  <Link
-                    href="/analytics"
-                    className="flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-[12px] font-semibold text-text transition-colors hover:bg-surface-2"
-                  >
-                    <BarChart3 className="h-3.5 w-3.5" /> Analytics
-                  </Link>
-                  <Link
-                    href="/goals"
-                    className="flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-[12px] font-semibold text-text transition-colors hover:bg-surface-2"
-                  >
-                    <Target className="h-3.5 w-3.5" /> Goals
-                  </Link>
-                  <Link
-                    href="/history"
-                    className="flex h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-[12px] font-semibold text-text transition-colors hover:bg-surface-2"
-                  >
-                    <Clock3 className="h-3.5 w-3.5" /> History
-                  </Link>
-                </div>
               </section>
             </div>
             </div>
