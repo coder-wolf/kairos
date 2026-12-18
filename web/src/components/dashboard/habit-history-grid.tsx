@@ -1,23 +1,36 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { ChevronDown, ChevronUp, Flame } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import type { Goal, Item } from "@prisma/client";
-import type { HabitHeatmapDay, StreakSummary } from "@/lib/goals";
+import type { StreakSummary } from "@/lib/goals";
 import { pluralize } from "@/lib/utils";
 import { useStoredState } from "@/components/dashboard/use-stored-state";
-import { HabitHeatmap, HabitHeatmapLegend } from "@/components/goals/habit-heatmap";
+import {
+  MonthlyRhythmGrid,
+  MonthlyRhythmLegend,
+  type MonthlyRhythmDay,
+} from "@/components/goals/monthly-rhythm-grid";
 
 type HabitEntry = {
   goal: Goal & { item: Item };
   streak: StreakSummary;
-  heatmap: HabitHeatmapDay[];
+  cells: Record<string, { seconds: number; scheduled: boolean; active: boolean }>;
+  expectedDailySeconds: number;
+  monthSeconds: number;
 };
 
 const INITIAL_VISIBLE = 5;
 
-export function HabitHistoryGrid({ entries }: { entries: HabitEntry[] }) {
+export function HabitHistoryGrid({
+  entries,
+  days,
+  monthLabel,
+}: {
+  entries: HabitEntry[];
+  days: MonthlyRhythmDay[];
+  monthLabel: string;
+}) {
   const [expanded, setExpanded] = useStoredState("kairos:dashboard:habits-expanded", false);
   const visible = expanded ? entries : entries.slice(0, INITIAL_VISIBLE);
 
@@ -30,46 +43,35 @@ export function HabitHistoryGrid({ entries }: { entries: HabitEntry[] }) {
   }
 
   return (
-    <div className="p-3 pt-2">
-      <div className="mb-2 flex items-center justify-between px-1">
-        <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-2">
-          Recent daily history · last 24 weeks
-        </span>
-        <HabitHeatmapLegend />
+    <div className="pb-2 pt-2">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2 px-3">
+        <div className="flex items-baseline gap-2">
+          <span className="text-[11px] font-extrabold tracking-[-0.01em]">Monthly rhythm</span>
+          <span className="text-[10px] font-medium text-muted-2">{monthLabel}</span>
+        </div>
+        <MonthlyRhythmLegend />
       </div>
-      <div className="space-y-3">
-        {visible.map(({ goal, streak, heatmap }) => (
-          <div key={goal.id} className="group">
-            <div className="flex items-center justify-between gap-2">
-              <Link
-                href={`/goals/${goal.id}`}
-                className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold hover:text-primary"
-              >
-                <span className="truncate">{goal.name}</span>
-                <span className="shrink-0 text-[9px] font-medium text-muted-2">
-                  {Math.round(streak.consistency * 100)}%
-                </span>
-              </Link>
-              <span className="flex shrink-0 items-center gap-1 text-[10px] font-bold text-warning">
-                <Flame className="h-2.5 w-2.5" />
-                {streak.current}
-                <span className="text-[8px] font-medium uppercase tracking-wide text-muted-2">
-                  {pluralize(streak.current, goal.periodType === "DAILY" ? "day" : "week")}
-                </span>
-              </span>
-            </div>
-            <div className="mt-2">
-              <HabitHeatmap days={heatmap} />
-            </div>
-            <div className="mt-1 flex items-center justify-between gap-2 px-0.5 text-[8px] font-medium text-muted-2">
-              <span className="shrink-0">24 weeks ago</span>
-              <span className="truncate text-center text-muted">
-                {streak.completed} complete · {streak.longest} best
-              </span>
-              <span className="shrink-0">Today</span>
-            </div>
-          </div>
-        ))}
+
+      <MonthlyRhythmGrid
+        days={days}
+        rows={visible.map(({ goal, cells, expectedDailySeconds, monthSeconds }) => ({
+          id: goal.id,
+          name: goal.name,
+          subtitle: goal.item?.name ?? "",
+          href: `/goals/${goal.id}`,
+          color: goal.item?.color ?? null,
+          cells,
+          expectedDailySeconds,
+          monthSeconds,
+          paused: goal.status === "PAUSED",
+        }))}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-1 pt-1 text-[9px] text-muted-2">
+        <span>
+          {entries.length} {pluralize(entries.length, "habit")} · days show tracked minutes · pace is the daily share of
+          each target
+        </span>
       </div>
 
       {entries.length > INITIAL_VISIBLE ? (
@@ -77,7 +79,7 @@ export function HabitHistoryGrid({ entries }: { entries: HabitEntry[] }) {
           type="button"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
-          className="mt-3 flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-2/50 text-[10px] font-bold text-muted transition-colors hover:bg-surface-2 hover:text-text"
+          className="mx-3 mt-1 flex h-8 w-[calc(100%-1.5rem)] items-center justify-center gap-1.5 rounded-lg border border-border bg-surface-2/50 text-[10px] font-bold text-muted transition-colors hover:bg-surface-2 hover:text-text"
         >
           {expanded ? (
             <>

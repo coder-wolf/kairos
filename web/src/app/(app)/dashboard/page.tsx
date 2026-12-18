@@ -26,10 +26,10 @@ import { EmptyWorkspace } from "@/components/dashboard/empty-workspace";
 import { buildStackedSeries, totalSeconds } from "@/lib/analytics";
 import { getAppContext, toGoalSummaries, toSessionRows } from "@/lib/dal";
 import { aggregateDirectByItem, getSubtreeIds } from "@/lib/items";
-import { buildHabitHeatmap, computeGoalProgress, computeStreaks, dailyTotalsForGoal, goalItemIds, goalTouchesSubtree } from "@/lib/goals";
+import { computeGoalProgress, computeStreaks, dailyTotalsForGoal, goalItemIds, goalTouchesSubtree } from "@/lib/goals";
 import { getRecentSessions, getSessionsWindow } from "@/lib/queries";
 import { db } from "@/lib/db";
-import { getDateRange, toDateKey } from "@/lib/time";
+import { getDateRange, toDateKey, weekdayOfKey } from "@/lib/time";
 import { formatDuration, pluralize } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Home" };
@@ -123,17 +123,52 @@ export default async function DashboardPage() {
     computeGoalProgress(goal, items, sessions, tz, weekStartsOn, now),
   );
 
+  const todayKey = toDateKey(now, tz);
+  const currentMonthKey = todayKey.slice(0, 7);
+  const [monthYear, monthNumber] = currentMonthKey.split("-").map(Number);
+  const daysInMonth = new Date(Date.UTC(monthYear, monthNumber, 0)).getUTCDate();
+  const monthDays = Array.from({ length: daysInMonth }, (_, index) => {
+    const key = `${currentMonthKey}-${String(index + 1).padStart(2, "0")}`;
+    const weekday = weekdayOfKey(key);
+    return {
+      key,
+      day: index + 1,
+      weekday,
+      isToday: key === todayKey,
+      isWeekend: user.weekendDays.includes(weekday),
+      isFuture: key > todayKey,
+    };
+  });
+  const monthLabel = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" }).format(
+    new Date(`${currentMonthKey}-01T12:00:00Z`),
+  );
+
   const habitGoals = activeGoals
     .filter((goal) => goal.periodType === "DAILY" || goal.periodType === "WEEKLY")
     .map((goal) => {
       const dailyTotals = dailyTotalsForGoal(goal, items, sessions, tz);
+      const scheduledDays = new Set(goal.daysOfWeek);
       const scheduledCount = goal.daysOfWeek.length > 0 ? goal.daysOfWeek.length : 7;
       const expectedDailySeconds =
         goal.periodType === "DAILY" ? goal.targetSeconds : goal.targetSeconds / Math.max(1, scheduledCount);
+      const goalStartKey = toDateKey(goal.startDate, tz);
+      const goalEndKey = goal.endDate ? toDateKey(goal.endDate, tz) : null;
+      const cells: Record<string, { seconds: number; scheduled: boolean; active: boolean }> = {};
+      let habitMonthSeconds = 0;
+      for (const day of monthDays) {
+        const scheduled = scheduledDays.size === 0 || scheduledDays.has(day.weekday);
+        const active =
+          scheduled && !day.isFuture && day.key >= goalStartKey && (!goalEndKey || day.key <= goalEndKey);
+        const seconds = active ? (dailyTotals.get(day.key) ?? 0) : 0;
+        if (active) habitMonthSeconds += seconds;
+        cells[day.key] = { seconds, scheduled, active };
+      }
       return {
         goal,
         streak: computeStreaks(goal, items, sessions, tz, weekStartsOn, now),
-        heatmap: buildHabitHeatmap(goal, dailyTotals, expectedDailySeconds, tz, weekStartsOn, now, 24),
+        cells,
+        expectedDailySeconds,
+        monthSeconds: habitMonthSeconds,
       };
     })
     .sort((a, b) => a.goal.name.localeCompare(b.goal.name, undefined, { sensitivity: "base" }));
@@ -260,7 +295,6 @@ export default async function DashboardPage() {
   }));
 
   const recentRows = toSessionRows(recent, items);
-  const todayKey = toDateKey(now, tz);
   const todayRows = toSessionRows(
     sessions.filter((session) => session.startTime < today.end && session.endTime > today.start),
     items,
@@ -426,7 +460,7 @@ export default async function DashboardPage() {
                     Review
                   </Link>
                 </div>
-                <HabitHistoryGrid entries={habitGoals} />
+                <HabitHistoryGrid entries={habitGoals} days={monthDays} monthLabel={monthLabel} />
               </section>
             </div>
             <div className="order-7 min-w-0 xl:order-none">

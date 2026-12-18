@@ -47,6 +47,7 @@ import { Input, Select } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { GOAL_STATUS_META } from "@/lib/goals";
 import { HabitHeatmap, HabitHeatmapLegend } from "@/components/goals/habit-heatmap";
+import { MonthlyRhythmGrid, MonthlyRhythmLegend } from "@/components/goals/monthly-rhythm-grid";
 import { addMonthsToKey } from "@/lib/time";
 import type { GoalSummary } from "@/lib/types";
 import { cn, formatDuration, pluralize } from "@/lib/utils";
@@ -115,20 +116,6 @@ function periodName(period: string) {
   if (period === "WEEKLY") return "Weekly";
   if (period === "MONTHLY") return "Monthly";
   return "Custom";
-}
-
-function cellMinutes(seconds: number) {
-  if (seconds <= 0) return "";
-  const minutes = Math.round(seconds / 60);
-  return minutes < 1 ? "<1" : String(minutes);
-}
-
-function cellTone(seconds: number, expected: number) {
-  if (seconds <= 0) return { background: "var(--surface-2)", color: "var(--muted-2)" };
-  const ratio = expected > 0 ? seconds / expected : 1;
-  if (ratio >= 1) return { background: "color-mix(in srgb, var(--success) 22%, var(--surface))", color: "var(--success)" };
-  if (ratio >= 0.5) return { background: "color-mix(in srgb, var(--warning) 20%, var(--surface))", color: "var(--warning)" };
-  return { background: "color-mix(in srgb, var(--primary) 13%, var(--surface))", color: "var(--primary)" };
 }
 
 type GoalAction = {
@@ -339,132 +326,23 @@ export function GoalsWorkspace({
               </div>
             </div>
 
-            <div className="hidden flex-wrap items-center gap-3 text-[9px] font-medium text-muted-2 sm:flex">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-[3px] bg-surface-2" /> no time
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="h-2.5 w-2.5 rounded-[3px]"
-                  style={{ background: "color-mix(in srgb, var(--primary) 13%, var(--surface))" }}
-                />
-                below pace
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="h-2.5 w-2.5 rounded-[3px]"
-                  style={{ background: "color-mix(in srgb, var(--warning) 20%, var(--surface))" }}
-                />
-                half pace
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="h-2.5 w-2.5 rounded-[3px]"
-                  style={{ background: "color-mix(in srgb, var(--success) 22%, var(--surface))" }}
-                />
-                pace met
-              </span>
-            </div>
+            <MonthlyRhythmLegend />
           </div>
 
-          <div className="scroll-thin overflow-x-auto px-3 pb-2 pt-1">
-            <table className="w-full border-separate border-spacing-x-1 border-spacing-y-1.5 text-[11px]">
-              <thead>
-                <tr>
-                  <th className="sticky left-0 z-20 min-w-[148px] bg-surface px-2 pb-1 text-left text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2 sm:min-w-[200px]">
-                    Goal
-                  </th>
-                  {days.map((day) => {
-                    const letter = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "narrow" }).format(
-                      new Date(`${day.key}T12:00:00Z`),
-                    );
-                    return (
-                      <th
-                        key={day.key}
-                        className={cn("min-w-[30px] px-0.5 text-center sm:min-w-[34px]", day.isFuture && "opacity-45")}
-                        title={day.key}
-                      >
-                        <span className={cn("block text-[8px] font-bold uppercase tracking-wide", day.isWeekend ? "text-muted-2/60" : "text-muted-2")}>
-                          {letter}
-                        </span>
-                        <span
-                          className={cn(
-                            "mx-auto mt-0.5 grid h-5 w-5 place-items-center rounded-full text-[9px] font-bold sm:h-6 sm:w-6 sm:text-[10px]",
-                            day.isToday ? "bg-primary text-primary-contrast" : "text-muted",
-                          )}
-                        >
-                          {day.day}
-                        </span>
-                      </th>
-                    );
-                  })}
-                  <th className="min-w-[64px] pl-3 pr-2 text-right text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2 sm:min-w-[72px]">
-                    Month
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((row) => {
-                  const isPaused = row.goal.status === "PAUSED";
-                  return (
-                    <tr key={row.goal.id} className="group">
-                      <td
-                        className={cn(
-                          "sticky left-0 z-10 rounded-xl bg-surface px-2 py-2 group-hover:bg-surface-2/70",
-                          isPaused && "opacity-65",
-                        )}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ background: row.goal.color ?? "var(--primary)" }}
-                          />
-                          <div className="min-w-0">
-                            <Link
-                              href={`/goals/${row.goal.id}`}
-                              className="block truncate text-[12px] font-bold tracking-[-0.01em] hover:text-primary"
-                            >
-                              {row.goal.name}
-                            </Link>
-                            <p className="truncate text-[9px] text-muted-2">{row.goal.itemName}</p>
-                          </div>
-                        </div>
-                      </td>
-                      {days.map((day) => {
-                        const cell = row.cells[day.key];
-                        const active = cell?.active ?? false;
-                        const scheduled = cell?.scheduled ?? true;
-                        const seconds = cell?.seconds ?? 0;
-                        const tone = cellTone(seconds, row.expectedDailySeconds);
-                        return (
-                          <td key={day.key} className="p-0 text-center align-middle">
-                            <div
-                              title={active ? `${day.key} · ${formatDuration(seconds)}` : `${day.key} · no time`}
-                              className={cn(
-                                "mx-auto flex h-7 w-7 items-center justify-center rounded-[9px] text-[9px] font-bold tabular-nums transition-colors sm:h-8 sm:w-8 sm:rounded-[10px] sm:text-[10px]",
-                                day.isFuture && "opacity-35",
-                                day.isToday && "ring-2 ring-primary/45 ring-offset-1 ring-offset-surface",
-                              )}
-                              style={{
-                                background: active ? tone.background : scheduled && !day.isFuture ? "var(--surface-2)" : "transparent",
-                                color: active ? tone.color : "var(--muted-2)",
-                                border: !scheduled && !active ? "1px dashed color-mix(in srgb, var(--border) 80%, transparent)" : undefined,
-                              }}
-                            >
-                              {active && seconds > 0 ? cellMinutes(seconds) : ""}
-                            </div>
-                          </td>
-                        );
-                      })}
-                      <td className="whitespace-nowrap pl-3 pr-2 text-right text-[11px] font-bold tabular-nums group-hover:text-text">
-                        {formatDuration(row.monthSeconds)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <MonthlyRhythmGrid
+            days={days}
+            rows={filtered.map((row) => ({
+              id: row.goal.id,
+              name: row.goal.name,
+              subtitle: row.goal.itemName,
+              href: `/goals/${row.goal.id}`,
+              color: row.goal.color,
+              cells: row.cells,
+              expectedDailySeconds: row.expectedDailySeconds,
+              monthSeconds: row.monthSeconds,
+              paused: row.goal.status === "PAUSED",
+            }))}
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5 text-[10px] text-muted">
             <span>
