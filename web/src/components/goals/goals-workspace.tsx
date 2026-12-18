@@ -46,6 +46,7 @@ import {
 import { Input, Select } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { GOAL_STATUS_META } from "@/lib/goals";
+import { HabitHeatmap, HabitHeatmapLegend } from "@/components/goals/habit-heatmap";
 import { addMonthsToKey } from "@/lib/time";
 import type { GoalSummary } from "@/lib/types";
 import { cn, formatDuration, pluralize } from "@/lib/utils";
@@ -59,17 +60,7 @@ export type SpreadsheetDay = {
   isFuture: boolean;
 };
 
-export type HeatmapDay = {
-  key: string;
-  label: string;
-  seconds: number;
-  percent: number;
-  level: 0 | 1 | 2 | 3 | 4;
-  active: boolean;
-  scheduled: boolean;
-  isFuture: boolean;
-  isToday: boolean;
-};
+import type { HabitHeatmapDay } from "@/lib/goals";
 
 export type GoalsSpreadsheetRow = {
   goal: GoalSummary;
@@ -85,7 +76,7 @@ export type GoalsSpreadsheetRow = {
   cells: Record<string, { seconds: number; scheduled: boolean; active: boolean }>;
   expectedDailySeconds: number;
   monthSeconds: number;
-  heatmap: HeatmapDay[];
+  heatmap: HabitHeatmapDay[];
 };
 
 const FILTERS = [
@@ -138,27 +129,6 @@ function cellTone(seconds: number, expected: number) {
   if (ratio >= 1) return { background: "color-mix(in srgb, var(--success) 22%, var(--surface))", color: "var(--success)" };
   if (ratio >= 0.5) return { background: "color-mix(in srgb, var(--warning) 20%, var(--surface))", color: "var(--warning)" };
   return { background: "color-mix(in srgb, var(--primary) 13%, var(--surface))", color: "var(--primary)" };
-}
-
-function heatCellStyle(day: HeatmapDay) {
-  if (!day.active) {
-    if (day.isFuture || !day.scheduled) {
-      return {
-        background: "transparent",
-        boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent)",
-      };
-    }
-    return { background: "var(--surface-2)" };
-  }
-  if (day.seconds <= 0) return { background: "var(--surface-2)" };
-  const mix = day.level === 4 ? 88 : day.level === 3 ? 64 : day.level === 2 ? 42 : 22;
-  return { background: `color-mix(in srgb, var(--success) ${mix}%, var(--surface))` };
-}
-
-function heatLegendMix(level: 0 | 1 | 2 | 3 | 4) {
-  if (level === 0) return "var(--surface-2)";
-  const mix = level === 4 ? 88 : level === 3 ? 64 : level === 2 ? 42 : 22;
-  return `color-mix(in srgb, var(--success) ${mix}%, var(--surface))`;
 }
 
 type GoalAction = {
@@ -627,36 +597,10 @@ export function GoalsWorkspace({
                           <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2">
                             Last 24 weeks
                           </p>
-                          <div className="flex items-center gap-1 text-[8px] font-medium text-muted-2">
-                            <span>Less</span>
-                            {([0, 1, 2, 3, 4] as const).map((level) => (
-                              <span
-                                key={level}
-                                className="h-2 w-2 rounded-[2px]"
-                                style={{ background: heatLegendMix(level) }}
-                              />
-                            ))}
-                            <span>More</span>
-                          </div>
+                          <HabitHeatmapLegend />
                         </div>
                         <div className="mt-2 w-max">
-                          <div className="grid grid-flow-col grid-rows-7 gap-[2px] sm:gap-[3px]">
-                            {row.heatmap.map((day) => (
-                              <span
-                                key={day.key}
-                                title={
-                                  day.active
-                                    ? `${day.label} · ${formatDuration(day.seconds)}${day.percent > 0 ? ` · ${Math.round(day.percent)}% of pace` : ""}`
-                                    : `${day.label} · ${day.isFuture ? "upcoming" : "no time"}`
-                                }
-                                className={cn(
-                                  "h-[7px] w-[7px] rounded-[2px] sm:h-2.5 sm:w-2.5",
-                                  day.isToday && "ring-1 ring-primary ring-offset-1 ring-offset-surface",
-                                )}
-                                style={heatCellStyle(day)}
-                              />
-                            ))}
-                          </div>
+                          <HabitHeatmap days={row.heatmap} />
                         </div>
                       </div>
 

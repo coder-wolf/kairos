@@ -26,7 +26,7 @@ import { EmptyWorkspace } from "@/components/dashboard/empty-workspace";
 import { buildStackedSeries, totalSeconds } from "@/lib/analytics";
 import { getAppContext, toGoalSummaries, toSessionRows } from "@/lib/dal";
 import { aggregateDirectByItem, getSubtreeIds } from "@/lib/items";
-import { computeGoalProgress, computeHabitDays, computeStreaks, goalItemIds, goalTouchesSubtree } from "@/lib/goals";
+import { buildHabitHeatmap, computeGoalProgress, computeStreaks, dailyTotalsForGoal, goalItemIds, goalTouchesSubtree } from "@/lib/goals";
 import { getRecentSessions, getSessionsWindow } from "@/lib/queries";
 import { db } from "@/lib/db";
 import { getDateRange, toDateKey } from "@/lib/time";
@@ -125,11 +125,17 @@ export default async function DashboardPage() {
 
   const habitGoals = activeGoals
     .filter((goal) => goal.periodType === "DAILY" || goal.periodType === "WEEKLY")
-    .map((goal) => ({
-      goal,
-      streak: computeStreaks(goal, items, sessions, tz, weekStartsOn, now),
-      days: computeHabitDays(goal, items, sessions, tz, weekStartsOn, now, 24),
-    }))
+    .map((goal) => {
+      const dailyTotals = dailyTotalsForGoal(goal, items, sessions, tz);
+      const scheduledCount = goal.daysOfWeek.length > 0 ? goal.daysOfWeek.length : 7;
+      const expectedDailySeconds =
+        goal.periodType === "DAILY" ? goal.targetSeconds : goal.targetSeconds / Math.max(1, scheduledCount);
+      return {
+        goal,
+        streak: computeStreaks(goal, items, sessions, tz, weekStartsOn, now),
+        heatmap: buildHabitHeatmap(goal, dailyTotals, expectedDailySeconds, tz, weekStartsOn, now, 24),
+      };
+    })
     .sort((a, b) => a.goal.name.localeCompare(b.goal.name, undefined, { sensitivity: "base" }));
 
   const focusGoalItems = [...progresses]

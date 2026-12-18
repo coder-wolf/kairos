@@ -474,6 +474,64 @@ export type HabitDay = {
   inactive: boolean;
 };
 
+export type HabitHeatmapDay = {
+  key: string;
+  label: string;
+  seconds: number;
+  percent: number;
+  level: 0 | 1 | 2 | 3 | 4;
+  active: boolean;
+  scheduled: boolean;
+  isFuture: boolean;
+  isToday: boolean;
+};
+
+/**
+ * Builds the GitHub-style 7-row × N-week heatmap used on the goals page and
+ * the dashboard Habit streaks widget. Days are aligned to the user's week
+ * start, ending with the current week (including padding for upcoming days).
+ */
+export function buildHabitHeatmap(
+  goal: Pick<Goal, "startDate" | "endDate" | "daysOfWeek">,
+  dailyTotals: Map<string, number>,
+  expectedDailySeconds: number,
+  timezone: string,
+  weekStartsOn: number,
+  now = new Date(),
+  weeks = 24,
+): HabitHeatmapDay[] {
+  const todayKey = toDateKey(now, timezone);
+  const goalStartKey = toDateKey(goal.startDate, timezone);
+  const goalEndKey = goal.endDate ? toDateKey(goal.endDate, timezone) : null;
+  const scheduledDays = new Set(goal.daysOfWeek);
+  const heatmapStartKey = addDaysToKey(weekStartKey(now, timezone, weekStartsOn), -7 * (weeks - 1));
+
+  return Array.from({ length: weeks * 7 }, (_, index) => {
+    const key = addDaysToKey(heatmapStartKey, index);
+    const weekday = weekdayOfKey(key);
+    const scheduled = scheduledDays.size === 0 || scheduledDays.has(weekday);
+    const isFuture = key > todayKey;
+    const active = scheduled && !isFuture && key >= goalStartKey && (!goalEndKey || key <= goalEndKey);
+    const seconds = active ? (dailyTotals.get(key) ?? 0) : 0;
+    const percent = active && expectedDailySeconds > 0 ? (seconds / expectedDailySeconds) * 100 : 0;
+    const level: 0 | 1 | 2 | 3 | 4 =
+      !active || seconds <= 0 ? 0 : percent >= 100 ? 4 : percent >= 60 ? 3 : percent >= 30 ? 2 : 1;
+    return {
+      key,
+      label: new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(
+        new Date(`${key}T12:00:00Z`),
+      ),
+      seconds,
+      percent,
+      level,
+      active,
+      scheduled,
+      isFuture,
+      isToday: key === todayKey,
+    };
+  });
+}
+
 /**
  * A fixed calendar window of recent days for the habit heatmap. Daily goals
  * are compared against their daily target; weekly goals are compared against

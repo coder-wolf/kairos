@@ -4,11 +4,17 @@ import { GoalsWorkspace, type GoalsSpreadsheetRow, type SpreadsheetDay } from "@
 import { UpgradeBanner } from "@/components/billing/upgrade-banner";
 import { NewGoalButton } from "@/components/goals/new-goal-button";
 import { getAppContext, toGoalSummaries } from "@/lib/dal";
-import { computeGoalProgress, computeStreaks, dailyTotalsForGoal, goalItemIds } from "@/lib/goals";
+import {
+  buildHabitHeatmap,
+  computeGoalProgress,
+  computeStreaks,
+  dailyTotalsForGoal,
+  goalItemIds,
+} from "@/lib/goals";
 import { getSessionsWindow } from "@/lib/queries";
 import { getAncestorPath } from "@/lib/items";
 import { FREE_GOAL_LIMIT } from "@/lib/plan";
-import { getDateRange, addDaysToKey, startOfDayKey, toDateKey, weekStartKey, weekdayOfKey } from "@/lib/time";
+import { getDateRange, startOfDayKey, toDateKey, weekdayOfKey } from "@/lib/time";
 
 const HEATMAP_WEEKS = 24;
 
@@ -98,34 +104,15 @@ export default async function GoalsPage({
     const expectedDailySeconds = goal.periodType === "DAILY" ? goal.targetSeconds : goal.targetSeconds / Math.max(1, scheduledCount);
 
     const lifetimeTotals = dailyTotalsForGoal(goal, items, sessions, tz);
-    const heatmapStartKey = addDaysToKey(
-      weekStartKey(now, tz, user.weekStartsOn),
-      -7 * (HEATMAP_WEEKS - 1),
+    const heatmap = buildHabitHeatmap(
+      goal,
+      lifetimeTotals,
+      expectedDailySeconds,
+      tz,
+      user.weekStartsOn,
+      now,
+      HEATMAP_WEEKS,
     );
-    const heatmap = Array.from({ length: HEATMAP_WEEKS * 7 }, (_, index) => {
-      const key = addDaysToKey(heatmapStartKey, index);
-      const weekday = weekdayOfKey(key);
-      const scheduled = scheduledDays.size === 0 || scheduledDays.has(weekday);
-      const isFuture = key > todayKey;
-      const active = scheduled && !isFuture && key >= goalStartKey && (!goalEndKey || key <= goalEndKey);
-      const seconds = active ? (lifetimeTotals.get(key) ?? 0) : 0;
-      const percent = active && expectedDailySeconds > 0 ? (seconds / expectedDailySeconds) * 100 : 0;
-      const level: 0 | 1 | 2 | 3 | 4 =
-        !active || seconds <= 0 ? 0 : percent >= 100 ? 4 : percent >= 60 ? 3 : percent >= 30 ? 2 : 1;
-      return {
-        key,
-        label: new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(
-          new Date(`${key}T12:00:00Z`),
-        ),
-        seconds,
-        percent,
-        level,
-        active,
-        scheduled,
-        isFuture,
-        isToday: key === todayKey,
-      };
-    });
 
     return {
       goal: toGoalSummaries([goal])[0],
