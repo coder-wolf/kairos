@@ -396,6 +396,21 @@ export default async function DashboardPage() {
           </div>
             </div>
 
+            <div className="min-w-0 xl:col-span-2">
+              <section className="card overflow-hidden">
+                <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
+                  <div className="flex items-center gap-2">
+                    <Flame className="h-4 w-4 text-warning" />
+                    <h2 className="text-sm font-bold tracking-tight">Habit streaks</h2>
+                  </div>
+                  <Link href="/goals" className="text-[11px] font-bold text-muted hover:text-primary">
+                    Review
+                  </Link>
+                </div>
+                <HabitHistoryGrid entries={habitGoals} days={monthDays} monthLabel={monthLabel} />
+              </section>
+            </div>
+
             <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-5">
             <div className="order-1 min-w-0 xl:order-none">
               <RhythmCard
@@ -447,20 +462,6 @@ export default async function DashboardPage() {
                   <AddProjectButton />
                 </div>
                 <DashboardAreas nodes={areaNodes} />
-              </section>
-            </div>
-            <div className="order-5 min-w-0 xl:order-none">
-              <section className="card overflow-hidden">
-                <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
-                  <div className="flex items-center gap-2">
-                    <Flame className="h-4 w-4 text-warning" />
-                    <h2 className="text-sm font-bold tracking-tight">Habit streaks</h2>
-                  </div>
-                  <Link href="/goals" className="text-[11px] font-bold text-muted hover:text-primary">
-                    Review
-                  </Link>
-                </div>
-                <HabitHistoryGrid entries={habitGoals} days={monthDays} monthLabel={monthLabel} />
               </section>
             </div>
             <div className="order-7 min-w-0 xl:order-none">

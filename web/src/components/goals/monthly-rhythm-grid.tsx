@@ -77,16 +77,28 @@ export function MonthlyRhythmLegend() {
 export function MonthlyRhythmGrid({
   rows,
   days,
+  compact = false,
 }: {
   rows: MonthlyRhythmRow[];
   days: MonthlyRhythmDay[];
+  compact?: boolean;
 }) {
   return (
-    <div className="scroll-thin overflow-x-auto px-3 pb-2 pt-1">
-      <table className="w-full border-separate border-spacing-x-1 border-spacing-y-1.5 text-[11px]">
+    <div className={cn("scroll-thin overflow-x-auto px-3 pb-2 pt-1", compact && "px-4")}>
+      <table
+        className={cn(
+          "w-full border-separate border-spacing-x-1 border-spacing-y-1.5 text-[11px]",
+          compact && "min-w-[820px] table-fixed border-spacing-x-0.5 xl:min-w-0",
+        )}
+      >
         <thead>
           <tr>
-            <th className="sticky left-0 z-20 min-w-[148px] bg-surface px-2 pb-1 text-left text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2 sm:min-w-[200px]">
+            <th
+              className={cn(
+                "sticky left-0 z-20 min-w-[148px] bg-surface px-2 pb-1 text-left text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2 sm:min-w-[200px]",
+                compact && "w-[150px] min-w-[150px] max-w-[150px] sm:w-[180px] sm:min-w-[180px] sm:max-w-[180px]",
+              )}
+            >
               Goal
             </th>
             {days.map((day) => {
@@ -96,7 +108,11 @@ export function MonthlyRhythmGrid({
               return (
                 <th
                   key={day.key}
-                  className={cn("min-w-[30px] px-0.5 text-center sm:min-w-[34px]", day.isFuture && "opacity-45")}
+                  className={cn(
+                    "min-w-[30px] px-0.5 text-center sm:min-w-[34px]",
+                    compact && "min-w-0 px-0",
+                    day.isFuture && "opacity-45",
+                  )}
                   title={day.key}
                 >
                   <span
@@ -111,6 +127,7 @@ export function MonthlyRhythmGrid({
                     className={cn(
                       "mx-auto mt-0.5 grid h-5 w-5 place-items-center rounded-full text-[9px] font-bold sm:h-6 sm:w-6 sm:text-[10px]",
                       day.isToday ? "bg-primary text-primary-contrast" : "text-muted",
+                      compact && "h-4 w-4 text-[8px] sm:h-5 sm:w-5 sm:text-[9px]",
                     )}
                   >
                     {day.day}
@@ -118,7 +135,12 @@ export function MonthlyRhythmGrid({
                 </th>
               );
             })}
-            <th className="min-w-[64px] pl-3 pr-2 text-right text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2 sm:min-w-[72px]">
+            <th
+              className={cn(
+                "min-w-[64px] pl-3 pr-2 text-right text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2 sm:min-w-[72px]",
+                compact && "w-[56px] min-w-[56px] max-w-[56px] pl-2 pr-1 sm:w-[64px] sm:min-w-[64px] sm:max-w-[64px]",
+              )}
+            >
               Month
             </th>
           </tr>
@@ -160,6 +182,8 @@ export function MonthlyRhythmGrid({
                       title={active ? `${day.key} · ${formatDuration(seconds)}` : `${day.key} · no time`}
                       className={cn(
                         "mx-auto flex h-7 w-7 items-center justify-center rounded-[9px] text-[9px] font-bold tabular-nums transition-colors sm:h-8 sm:w-8 sm:rounded-[10px] sm:text-[10px]",
+                        compact &&
+                          "aspect-square h-auto w-full max-w-[28px] rounded-[7px] text-[8px] sm:max-w-[30px] sm:rounded-[8px] sm:text-[9px]",
                         day.isFuture && "opacity-35",
                         day.isToday && "ring-2 ring-primary/45 ring-offset-1 ring-offset-surface",
                       )}
@@ -181,7 +205,12 @@ export function MonthlyRhythmGrid({
                   </td>
                 );
               })}
-              <td className="whitespace-nowrap pl-3 pr-2 text-right text-[11px] font-bold tabular-nums group-hover:text-text">
+              <td
+                className={cn(
+                  "whitespace-nowrap pl-3 pr-2 text-right text-[11px] font-bold tabular-nums group-hover:text-text",
+                  compact && "pl-2 pr-1 text-[10px]",
+                )}
+              >
                 {formatDuration(row.monthSeconds)}
               </td>
             </tr>
