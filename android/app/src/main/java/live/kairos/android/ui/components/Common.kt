@@ -329,47 +329,26 @@ fun StopwatchDial(
 ) {
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.matchParentSize()) {
-            val stroke = 14.dp.toPx()
-            val ringRadius = (this.size.minDimension - stroke) / 2f - 11.dp.toPx()
+            val stroke = 12.dp.toPx()
+            val ringRadius = (this.size.minDimension - stroke) / 2f - 10.dp.toPx()
             val c = center
-            val outer = this.size.minDimension / 2f - 2.dp.toPx()
-            repeat(60) { index ->
-                val major = index % 5 == 0
-                val angle = Math.toRadians((index * 6 - 90).toDouble())
-                val inner = outer - (if (major) 7.dp.toPx() else 4.dp.toPx())
-                val cosA = cos(angle).toFloat()
-                val sinA = sin(angle).toFloat()
-                drawLine(
-                    color = if (major) KairosColors.TextFaint else KairosColors.LineStrong,
-                    start = Offset(c.x + cosA * outer, c.y + sinA * outer),
-                    end = Offset(c.x + cosA * inner, c.y + sinA * inner),
-                    strokeWidth = if (major) 1.4.dp.toPx() else 0.8.dp.toPx(),
-                )
-            }
             drawCircle(color = KairosColors.SurfaceAlt, radius = ringRadius, style = Stroke(stroke))
             val sweep = 360f * progress.coerceIn(0f, 1f)
+            val arcTopLeft = Offset(c.x - ringRadius, c.y - ringRadius)
+            val arcSize = Size(ringRadius * 2f, ringRadius * 2f)
             if (sweep > 0f) {
                 drawArc(
-                    color = color.copy(alpha = 0.12f),
+                    color = color.copy(alpha = 0.14f),
                     startAngle = -90f,
                     sweepAngle = sweep,
                     useCenter = false,
                     style = Stroke(stroke + 12.dp.toPx(), cap = StrokeCap.Round),
-                    topLeft = Offset(c.x - ringRadius, c.y - ringRadius),
-                    size = Size(ringRadius * 2f, ringRadius * 2f),
-                )
-                drawArc(
-                    color = color.copy(alpha = 0.05f),
-                    startAngle = -90f,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    style = Stroke(stroke + 26.dp.toPx(), cap = StrokeCap.Round),
-                    topLeft = Offset(c.x - ringRadius, c.y - ringRadius),
-                    size = Size(ringRadius * 2f, ringRadius * 2f),
+                    topLeft = arcTopLeft,
+                    size = arcSize,
                 )
                 drawArc(
                     brush = Brush.linearGradient(
-                        colors = listOf(color, KairosColors.Accent),
+                        colors = listOf(color, color.copy(alpha = 0.72f)),
                         start = Offset(c.x - ringRadius, c.y - ringRadius),
                         end = Offset(c.x + ringRadius, c.y + ringRadius),
                     ),
@@ -377,10 +356,17 @@ fun StopwatchDial(
                     sweepAngle = sweep,
                     useCenter = false,
                     style = Stroke(stroke, cap = StrokeCap.Round),
-                    topLeft = Offset(c.x - ringRadius, c.y - ringRadius),
-                    size = Size(ringRadius * 2f, ringRadius * 2f),
+                    topLeft = arcTopLeft,
+                    size = arcSize,
                 )
             }
+            val angle = Math.toRadians((-90f + sweep).toDouble())
+            val dot = Offset(
+                c.x + cos(angle).toFloat() * ringRadius,
+                c.y + sin(angle).toFloat() * ringRadius,
+            )
+            drawCircle(color = color.copy(alpha = 0.26f), radius = 10.dp.toPx(), center = dot)
+            drawCircle(color = color, radius = 4.5.dp.toPx(), center = dot)
         }
         content()
     }
@@ -408,35 +394,24 @@ fun PomodoroRing(
 ) {
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.matchParentSize()) {
-            val stroke = 14.dp.toPx()
-            val radius = (this.size.minDimension - stroke) / 2f - 12.dp.toPx()
-            val topLeft = Offset(
-                (this.size.width - radius * 2f) / 2f,
-                (this.size.height - radius * 2f) / 2f,
-            )
+            val stroke = 12.dp.toPx()
+            val radius = (this.size.minDimension - stroke) / 2f - 10.dp.toPx()
+            val c = center
+            val topLeft = Offset(c.x - radius, c.y - radius)
             val arcSize = Size(radius * 2f, radius * 2f)
             drawCircle(
-                color = KairosColors.LineStrong,
+                color = KairosColors.SurfaceAlt,
                 radius = radius,
                 style = Stroke(stroke),
             )
             val sweep = 360f * progress.coerceIn(0f, 1f)
             if (sweep > 0f) {
                 drawArc(
-                    color = color.copy(alpha = 0.12f),
+                    color = color.copy(alpha = 0.14f),
                     startAngle = -90f,
                     sweepAngle = sweep,
                     useCenter = false,
                     style = Stroke(stroke + 12.dp.toPx(), cap = StrokeCap.Round),
-                    topLeft = topLeft,
-                    size = arcSize,
-                )
-                drawArc(
-                    color = color.copy(alpha = 0.05f),
-                    startAngle = -90f,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    style = Stroke(stroke + 24.dp.toPx(), cap = StrokeCap.Round),
                     topLeft = topLeft,
                     size = arcSize,
                 )
@@ -450,6 +425,10 @@ fun PomodoroRing(
                     size = arcSize,
                 )
             }
+            val angle = Math.toRadians((-90f + sweep).toDouble())
+            val dot = Offset(c.x + cos(angle).toFloat() * radius, c.y + sin(angle).toFloat() * radius)
+            drawCircle(color = color.copy(alpha = 0.26f), radius = 10.dp.toPx(), center = dot)
+            drawCircle(color = color, radius = 4.5.dp.toPx(), center = dot)
         }
         content()
     }

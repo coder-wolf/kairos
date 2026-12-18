@@ -59,6 +59,7 @@ class PreviewActivity : ComponentActivity() {
         setContent {
             KairosTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = KairosColors.Bg) {
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     val mode = previewMode.value
                     var previewDate by remember { mutableStateOf(LocalDate.now()) }
                     val state = previewState(pomodoro = mode.contains("pomodoro"), date = previewDate)
@@ -143,6 +144,7 @@ class PreviewActivity : ComponentActivity() {
                             onUpgrade = {},
                         )
                     }
+                    }
                 }
             }
         }
@@ -160,7 +162,7 @@ private fun previewState(pomodoro: Boolean, date: LocalDate): UiState {
     val zone = TimeZone.getDefault().id
     val today = LocalDate.now()
     val items = listOf(
-        ItemDto(id = "1", name = "Kairos app", description = "Focus timer, calendar, and stats for deep work.", color = "#8D7CF9"),
+        ItemDto(id = "1", name = "Kairos app", description = "Focus timer, calendar, and stats for deep work.", color = "#E8623C"),
         ItemDto(id = "2", name = "Client work", description = "Website refresh for the studio.", color = "#5BD69B"),
         ItemDto(id = "3", name = "Deep work", parentId = "1", color = "#69B7FF"),
     )
@@ -293,7 +295,7 @@ private fun previewState(pomodoro: Boolean, date: LocalDate): UiState {
                 serverId = "srv",
                 itemId = "1",
                 itemName = "Kairos app",
-                itemColor = "#8D7CF9",
+                itemColor = "#E8623C",
                 startedAt = now - (19 * 60 + 42) * 1000,
                 baseElapsedSeconds = 19 * 60 + 42,
                 running = true,
