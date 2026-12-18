@@ -38,22 +38,28 @@ export function monthlyCellTone(seconds: number, expected: number) {
   const ratio = expected > 0 ? seconds / expected : 1;
   if (ratio >= 1) {
     return {
-      background: "color-mix(in srgb, var(--success) 44%, var(--surface))",
+      background:
+        "linear-gradient(145deg, color-mix(in srgb, var(--success) 60%, var(--surface)) 0%, color-mix(in srgb, var(--success) 40%, var(--surface)) 100%)",
       color: "var(--text)",
-      boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--success) 55%, transparent)",
+      boxShadow:
+        "inset 0 0 0 1px color-mix(in srgb, var(--success) 68%, transparent), 0 1px 2px color-mix(in srgb, var(--success) 22%, transparent)",
     };
   }
   if (ratio >= 0.5) {
     return {
-      background: "color-mix(in srgb, var(--warning) 40%, var(--surface))",
+      background:
+        "linear-gradient(145deg, color-mix(in srgb, var(--warning) 58%, var(--surface)) 0%, color-mix(in srgb, var(--warning) 38%, var(--surface)) 100%)",
       color: "var(--text)",
-      boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--warning) 55%, transparent)",
+      boxShadow:
+        "inset 0 0 0 1px color-mix(in srgb, var(--warning) 68%, transparent), 0 1px 2px color-mix(in srgb, var(--warning) 22%, transparent)",
     };
   }
   return {
-    background: "color-mix(in srgb, var(--primary) 30%, var(--surface))",
+    background:
+      "linear-gradient(145deg, color-mix(in srgb, var(--primary) 50%, var(--surface)) 0%, color-mix(in srgb, var(--primary) 32%, var(--surface)) 100%)",
     color: "var(--text)",
-    boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--primary) 50%, transparent)",
+    boxShadow:
+      "inset 0 0 0 1px color-mix(in srgb, var(--primary) 64%, transparent), 0 1px 2px color-mix(in srgb, var(--primary) 20%, transparent)",
   };
 }
 
@@ -70,21 +76,33 @@ export function MonthlyRhythmLegend({ className }: { className?: string }) {
       <span className="inline-flex items-center gap-1.5">
         <span
           className="h-2.5 w-2.5 rounded-[3px]"
-          style={{ background: "color-mix(in srgb, var(--primary) 30%, var(--surface))" }}
+          style={{
+            background:
+              "linear-gradient(145deg, color-mix(in srgb, var(--primary) 50%, var(--surface)), color-mix(in srgb, var(--primary) 32%, var(--surface)))",
+            boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--primary) 64%, transparent)",
+          }}
         />
         below pace
       </span>
       <span className="inline-flex items-center gap-1.5">
         <span
           className="h-2.5 w-2.5 rounded-[3px]"
-          style={{ background: "color-mix(in srgb, var(--warning) 40%, var(--surface))" }}
+          style={{
+            background:
+              "linear-gradient(145deg, color-mix(in srgb, var(--warning) 58%, var(--surface)), color-mix(in srgb, var(--warning) 38%, var(--surface)))",
+            boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--warning) 68%, transparent)",
+          }}
         />
         half pace
       </span>
       <span className="inline-flex items-center gap-1.5">
         <span
           className="h-2.5 w-2.5 rounded-[3px]"
-          style={{ background: "color-mix(in srgb, var(--success) 44%, var(--surface))" }}
+          style={{
+            background:
+              "linear-gradient(145deg, color-mix(in srgb, var(--success) 60%, var(--surface)), color-mix(in srgb, var(--success) 40%, var(--surface)))",
+            boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--success) 68%, transparent)",
+          }}
         />
         pace met
       </span>
