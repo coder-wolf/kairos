@@ -20,12 +20,13 @@ import { RhythmCard } from "@/components/dashboard/rhythm-card";
 import { RecentSessionsCard } from "@/components/dashboard/recent-sessions-card";
 import { TodaySchedule } from "@/components/dashboard/today-schedule";
 import { EmptyWorkspace } from "@/components/dashboard/empty-workspace";
-import { buildStackedSeries, totalSeconds } from "@/lib/analytics";
+import { totalSeconds } from "@/lib/analytics";
 import { getAppContext, toSessionRows } from "@/lib/dal";
 import { aggregateDirectByItem, getSubtreeIds } from "@/lib/items";
 import { computeGoalProgress, computeStreaks, dailyTotalsForGoal, goalItemIds, goalTouchesSubtree } from "@/lib/goals";
 import { getRecentSessions, getSessionsWindow } from "@/lib/queries";
 import { db } from "@/lib/db";
+import { buildRhythmBreakdown } from "@/lib/rhythm";
 import { getDateRange, toDateKey, weekdayOfKey } from "@/lib/time";
 import { formatDuration, pluralize } from "@/lib/utils";
 
@@ -109,8 +110,6 @@ export default async function DashboardPage() {
   const yesterdaySeconds = totalSeconds(sessions, yesterday.start, yesterday.end);
   const weekSeconds = totalSeconds(sessions, week.start, week.end);
   const previousWeekSeconds = totalSeconds(sessions, week.prevStart, week.prevEnd);
-  const monthSeconds = totalSeconds(sessions, month.start, month.end);
-  const previousMonthSeconds = totalSeconds(sessions, month.prevStart, month.prevEnd);
 
   const weekSessions = sessions.filter(
     (session) => session.startTime < week.end && session.endTime > week.start,
@@ -189,72 +188,23 @@ export default async function DashboardPage() {
     ["on_track", "completed", "exceeded"].includes(progress.status),
   ).length;
 
-  const breakdownPalette = [
-    "var(--primary)",
-    "var(--accent)",
-    "var(--success)",
-    "var(--warning)",
-    "var(--info)",
-    "var(--danger)",
-  ];
-  const itemById = new Map(items.map((item) => [item.id, item] as const));
-  const buildBreakdown = (
-    range: typeof week,
-    shortLabelFor: (point: { key: string; label: string; shortLabel?: string }) => string,
-  ) => {
-    const stacked = buildStackedSeries(sessions, range, tz, (itemId) => itemId);
-    const totals = new Map<string, number>();
-    for (const point of stacked) {
-      for (const [key, value] of Object.entries(point)) {
-        if (key === "seconds" || typeof value !== "number") continue;
-        totals.set(key, (totals.get(key) ?? 0) + value);
-      }
-    }
-    const isSystemGroup = (id: string) => itemById.get(id)?.isSystem === true;
-    const ranked = [...totals.entries()]
-      .filter(([, seconds]) => seconds > 0)
-      .sort((a, b) => Number(isSystemGroup(a[0])) - Number(isSystemGroup(b[0])) || b[1] - a[1]);
-    const visible = ranked.slice(0, 6);
-    const series = visible.map(([id, total], index) => {
-      const item = itemById.get(id);
-      return {
-        id,
-        name: item ? (item.isSystem ? "No project" : item.name) : "Untitled",
-        color: item?.color ?? breakdownPalette[index % breakdownPalette.length],
-        total,
-      };
-    });
-    if (ranked.length > visible.length) {
-      series.push({
-        id: "__other__",
-        name: "Other",
-        color: "var(--muted)",
-        total: ranked.slice(visible.length).reduce((sum, [, seconds]) => sum + seconds, 0),
-      });
-    }
-    const allowed = new Set(series.map((entry) => entry.id));
-    const points = stacked.map((point) => {
-      const segments: Record<string, number> = {};
-      for (const entry of series) segments[entry.id] = 0;
-      for (const [key, value] of Object.entries(point)) {
-        if (key === "seconds" || typeof value !== "number") continue;
-        const id = allowed.has(key) ? key : "__other__";
-        segments[id] = (segments[id] ?? 0) + value;
-      }
-      return {
-        label: point.label,
-        shortLabel: shortLabelFor(point),
-        seconds: point.seconds,
-        segments,
-      };
-    });
-    return { points, series };
-  };
-
-  const weekBreakdown = buildBreakdown(week, (point) => point.shortLabel || point.label);
-  const monthBreakdown = buildBreakdown(month, (point) => {
-    const day = Number(point.key.slice(8));
-    return day === 1 || day % 5 === 0 ? String(day) : "";
+  const weekBreakdown = buildRhythmBreakdown({
+    kind: "week",
+    offset: 0,
+    items,
+    sessions,
+    timezone: tz,
+    weekStartsOn,
+    now,
+  });
+  const monthBreakdown = buildRhythmBreakdown({
+    kind: "month",
+    offset: 0,
+    items,
+    sessions,
+    timezone: tz,
+    weekStartsOn,
+    now,
   });
 
   const lifetimeTotals = await db.timeSession.groupBy({
@@ -399,18 +349,7 @@ export default async function DashboardPage() {
 
             <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-5">
             <div className="order-1 min-w-0 xl:order-none">
-              <RhythmCard
-                weekTrend={weekBreakdown.points}
-                monthTrend={monthBreakdown.points}
-                weekSeries={weekBreakdown.series}
-                monthSeries={monthBreakdown.series}
-                weekTotal={weekSeconds}
-                monthTotal={monthSeconds}
-                previousWeekTotal={previousWeekSeconds}
-                previousMonthTotal={previousMonthSeconds}
-                weekLabel={week.label}
-                monthLabel={month.label}
-              />
+              <RhythmCard week={weekBreakdown} month={monthBreakdown} />
             </div>
             <div className="order-6 min-w-0 xl:order-none">
               <RecentSessionsCard sessions={recentRows} timezone={tz} />
