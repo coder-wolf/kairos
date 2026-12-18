@@ -325,6 +325,7 @@ fun StopwatchDial(
     size: Dp,
     color: Color,
     modifier: Modifier = Modifier,
+    gradientEnd: Color = color,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
@@ -369,7 +370,7 @@ fun StopwatchDial(
                 )
                 drawArc(
                     brush = Brush.linearGradient(
-                        colors = listOf(color, KairosColors.Accent),
+                        colors = listOf(color, gradientEnd),
                         start = Offset(c.x - ringRadius, c.y - ringRadius),
                         end = Offset(c.x + ringRadius, c.y + ringRadius),
                     ),

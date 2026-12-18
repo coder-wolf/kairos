@@ -63,6 +63,8 @@ data class UiState(
     val now: Long = System.currentTimeMillis(),
     val pendingCount: Int = 0,
     val timerMode: FocusMode = FocusMode.STOPWATCH,
+    val timerThemeId: String = "classic",
+    val timerAccentHex: String = "#5B8CFF",
     /** Head start dialled in before the timer is started. */
     val pendingElapsedSeconds: Long = 0,
 ) {
@@ -108,6 +110,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _state = MutableStateFlow(
         UiState(
+            timerThemeId = store.timerTheme(),
+            timerAccentHex = store.timerAccentColor(),
             pomodoro = PomodoroState(
                 focusMinutes = store.focusMinutes(),
                 shortBreakMinutes = store.shortBreakMinutes(),
@@ -553,6 +557,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             UiState(
                 initialized = true,
                 message = message,
+                timerThemeId = store.timerTheme(),
+                timerAccentHex = store.timerAccentColor(),
                 pomodoro = PomodoroState(
                     focusMinutes = store.focusMinutes(),
                     shortBreakMinutes = store.shortBreakMinutes(),
@@ -567,6 +573,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissMessage() {
         _state.update { it.copy(message = null) }
+    }
+
+    fun setTimerTheme(themeId: String) {
+        store.saveTimerTheme(themeId)
+        _state.update { it.copy(timerThemeId = themeId) }
+    }
+
+    fun setTimerAccentColor(hex: String) {
+        store.saveTimerAccentColor(hex)
+        _state.update { it.copy(timerAccentHex = hex) }
     }
 
     private fun setMessage(value: String, autoClear: Boolean = true) {

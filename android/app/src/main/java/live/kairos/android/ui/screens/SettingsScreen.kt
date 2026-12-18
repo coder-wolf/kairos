@@ -11,8 +11,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -22,7 +24,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,10 +38,14 @@ import live.kairos.android.data.formatDuration
 import live.kairos.android.ui.UiState
 import live.kairos.android.ui.components.*
 import live.kairos.android.ui.theme.KairosColors
+import live.kairos.android.ui.theme.TimerPalettes
+import live.kairos.android.ui.theme.TimerThemeCatalog
+import live.kairos.android.ui.theme.TimerThemeOption
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -51,12 +59,15 @@ fun SettingsScreen(
     onShowPaywall: () -> Unit,
     onPomodoroSettings: (Int, Int, Int, Int) -> Unit,
     onUpdateReminder: (Boolean, Int, Int) -> Unit,
+    onSelectTimerTheme: (String) -> Unit,
+    onSelectTimerAccent: (String) -> Unit,
 ) {
     BackHandler(onBack = onBack)
     var showSignOut by remember { mutableStateOf(false) }
     var showDeleteAccount by remember { mutableStateOf(false) }
     var deleteConfirmation by remember { mutableStateOf("") }
     var showPomodoro by remember { mutableStateOf(false) }
+    var showTimerColorPicker by remember { mutableStateOf(false) }
     val lastSynced = state.lastSynced?.let {
         DateTimeFormatter.ofPattern("h:mm a", Locale.US).format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()))
     } ?: "Not yet"
@@ -286,6 +297,100 @@ fun SettingsScreen(
 
         item {
             SectionCard(modifier = Modifier.fillMaxWidth()) {
+                val selectedTheme = TimerThemeCatalog.byId(state.timerThemeId)
+                val classicSelected = !selectedTheme.isRetro
+                val customPalette = TimerPalettes.fromAccentHex(state.timerAccentHex)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    KLabel("Timer theme")
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        if (classicSelected) "Classic" else selectedTheme.name,
+                        fontSize = 9.5.sp,
+                        color = KairosColors.TextFaint,
+                    )
+                }
+                Spacer(Modifier.height(7.dp))
+                Text(
+                    "Classic keeps the standard Timer layout and uses whatever accent color you pick. Retro themes restyle the whole Timer page.",
+                    fontSize = 10.5.sp,
+                    lineHeight = 15.sp,
+                    color = KairosColors.TextMuted,
+                )
+                Spacer(Modifier.height(11.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(if (classicSelected) KairosColors.SurfaceAlt else KairosColors.Surface)
+                        .border(
+                            1.dp,
+                            if (classicSelected) KairosColors.Accent.copy(alpha = 0.65f) else KairosColors.Line,
+                            RoundedCornerShape(15.dp),
+                        )
+                        .clickable { onSelectTimerTheme(TimerThemeCatalog.CLASSIC_ID) }
+                        .padding(11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(customPalette.accent, customPalette.accentBright),
+                                ),
+                            ),
+                    )
+                    Spacer(Modifier.width(11.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Classic colored", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Custom accent · ${state.timerAccentHex}",
+                            fontSize = 10.sp,
+                            color = KairosColors.TextMuted,
+                        )
+                    }
+                    if (classicSelected) {
+                        Icon(
+                            Icons.Outlined.Check,
+                            contentDescription = "Selected",
+                            tint = KairosColors.Accent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            onSelectTimerTheme(TimerThemeCatalog.CLASSIC_ID)
+                            showTimerColorPicker = true
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        modifier = Modifier.height(34.dp),
+                    ) {
+                        Text("Color", fontSize = 10.5.sp)
+                    }
+                }
+                Spacer(Modifier.height(13.dp))
+                Text("Retro themes", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = KairosColors.TextMuted)
+                Spacer(Modifier.height(7.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    TimerThemeCatalog.retroOptions.forEach { option ->
+                        RetroThemeCard(
+                            option = option,
+                            selected = selectedTheme.id == option.id,
+                            onClick = { onSelectTimerTheme(option.id) },
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            SectionCard(modifier = Modifier.fillMaxWidth()) {
                 KLabel("Desktop apps")
                 Spacer(Modifier.height(7.dp))
                 Text(
@@ -426,6 +531,213 @@ fun SettingsScreen(
             onSave = onPomodoroSettings,
         )
     }
+
+    if (showTimerColorPicker) {
+        TimerAccentColorDialog(
+            initialHex = state.timerAccentHex,
+            onDismiss = { showTimerColorPicker = false },
+            onApply = onSelectTimerAccent,
+        )
+    }
+}
+
+@Composable
+private fun RetroThemeCard(
+    option: TimerThemeOption,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(13.dp)
+    Column(
+        modifier = Modifier
+            .width(106.dp)
+            .clip(shape)
+            .background(if (selected) KairosColors.SurfaceAlt else KairosColors.Surface)
+            .border(
+                if (selected) 1.5.dp else 1.dp,
+                if (selected) KairosColors.Accent.copy(alpha = 0.7f) else KairosColors.Line,
+                shape,
+            )
+            .clickable(onClick = onClick)
+            .padding(8.dp),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Brush.linearGradient(listOf(option.swatches[0], option.swatches[2]))),
+        ) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(6.dp)
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(option.swatches[1])
+                    .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
+            )
+            if (selected) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(5.dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(KairosColors.Accent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Outlined.Check,
+                        contentDescription = "Selected",
+                        tint = KairosColors.Bg,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            option.name,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            minLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        Text(
+            option.subtitle,
+            fontSize = 8.5.sp,
+            color = KairosColors.TextFaint,
+            maxLines = 2,
+            minLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun TimerAccentColorDialog(
+    initialHex: String,
+    onDismiss: () -> Unit,
+    onApply: (String) -> Unit,
+) {
+    val initial = remember(initialHex) { parseHexRgb(initialHex) }
+    var red by remember(initialHex) { mutableIntStateOf(initial.first) }
+    var green by remember(initialHex) { mutableIntStateOf(initial.second) }
+    var blue by remember(initialHex) { mutableIntStateOf(initial.third) }
+    val hex = "#%02X%02X%02X".format(red, green, blue)
+    val preview = Color(android.graphics.Color.rgb(red, green, blue))
+    val presets = listOf(
+        "#5B8CFF", "#7C8CFF", "#6FD6FF", "#2DD4BF", "#5BD69B", "#86EFAC",
+        "#C084FC", "#F472B6", "#F2C15C", "#F48562", "#E8623C", "#A3E635",
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = KairosColors.Surface,
+        title = { Text("Timer accent color", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    presets.forEach { preset ->
+                        val selected = preset.equals(hex, ignoreCase = true)
+                        Box(
+                            Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(parseHexColor(preset))
+                                .border(
+                                    if (selected) 2.5.dp else 1.dp,
+                                    if (selected) KairosColors.Text else KairosColors.LineStrong,
+                                    CircleShape,
+                                )
+                                .clickable {
+                                    val (r, g, b) = parseHexRgb(preset)
+                                    red = r
+                                    green = g
+                                    blue = b
+                                },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(
+                            Brush.linearGradient(listOf(preview, lerp(preview, Color.White, 0.25f))),
+                        ),
+                )
+                Spacer(Modifier.height(10.dp))
+                RgbSliderRow("R", red) { red = it }
+                RgbSliderRow("G", green) { green = it }
+                RgbSliderRow("B", blue) { blue = it }
+                Spacer(Modifier.height(2.dp))
+                Text(hex, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = KairosColors.TextMuted)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onApply(hex)
+                    onDismiss()
+                },
+            ) { Text("Apply") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
+}
+
+@Composable
+private fun RgbSliderRow(label: String, value: Int, onChange: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label,
+            modifier = Modifier.width(18.dp),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = KairosColors.TextMuted,
+        )
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { onChange(it.roundToInt()) },
+            valueRange = 0f..255f,
+            modifier = Modifier.weight(1f),
+            colors = SliderDefaults.colors(
+                thumbColor = KairosColors.Accent,
+                activeTrackColor = KairosColors.Accent,
+                inactiveTrackColor = KairosColors.SurfaceAlt,
+            ),
+        )
+        Text(
+            value.toString(),
+            modifier = Modifier.width(32.dp),
+            fontSize = 10.5.sp,
+            color = KairosColors.TextMuted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+        )
+    }
+}
+
+private fun parseHexRgb(hex: String): Triple<Int, Int, Int> {
+    val clean = hex.removePrefix("#").take(6)
+    val value = clean.toLongOrNull(16) ?: 0x5B8CFF
+    val r = ((value shr 16) and 0xFF).toInt()
+    val g = ((value shr 8) and 0xFF).toInt()
+    val b = (value and 0xFF).toInt()
+    return Triple(r, g, b)
+}
+
+private fun parseHexColor(hex: String): Color {
+    val (r, g, b) = parseHexRgb(hex)
+    return Color(android.graphics.Color.rgb(r, g, b))
 }
 
 private fun openGooglePlaySubscriptions(context: Context) {

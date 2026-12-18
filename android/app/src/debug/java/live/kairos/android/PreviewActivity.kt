@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -14,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.core.view.WindowCompat
 import live.kairos.android.data.*
 import live.kairos.android.service.FocusService
 import live.kairos.android.ui.AppTab
@@ -23,10 +26,14 @@ import live.kairos.android.ui.screens.CalendarScreen
 import live.kairos.android.ui.screens.FocusFullScreen
 import live.kairos.android.ui.screens.GoalsScreen
 import live.kairos.android.ui.screens.ProjectsScreen
+import live.kairos.android.ui.screens.RetroTimerScreen
+import live.kairos.android.ui.screens.SettingsScreen
 import live.kairos.android.ui.screens.StatsScreen
 import live.kairos.android.ui.screens.TimerScreen
 import live.kairos.android.ui.theme.KairosColors
 import live.kairos.android.ui.theme.KairosTheme
+import live.kairos.android.ui.theme.TimerPalettes
+import live.kairos.android.ui.theme.TimerThemeCatalog
 import java.time.Instant
 import java.time.LocalDate
 import java.util.TimeZone
@@ -56,10 +63,22 @@ class PreviewActivity : ComponentActivity() {
                 sessionKey = "test-reminder-${System.currentTimeMillis()}",
             )
         }
+        applyPreviewSystemBars(previewDarkSystemBars(previewMode.value))
         setContent {
             KairosTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = KairosColors.Bg) {
-                    val mode = previewMode.value
+                val mode = previewMode.value
+                val retroStyleId = if (isRetroMode(mode)) retroStyleIdForMode(mode) else null
+                val retroBg = if (retroStyleId != null) TimerThemeCatalog.byId(retroStyleId).backgroundTop else KairosColors.Bg
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = retroBg,
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(retroBg)
+                            .windowInsetsPadding(WindowInsets.safeDrawing),
+                    ) {
                     var previewDate by remember { mutableStateOf(LocalDate.now()) }
                     val state = previewState(pomodoro = mode.contains("pomodoro"), date = previewDate)
                     if (mode.startsWith("full-")) {
@@ -104,6 +123,21 @@ class PreviewActivity : ComponentActivity() {
                             onToggleStatus = {},
                             onDeleteGoal = {},
                         )
+                    } else if (mode == "settings") {
+                        SettingsScreen(
+                            state = state,
+                            onRefresh = {},
+                            onOpenWeb = {},
+                            onOpenProjects = {},
+                            onBack = {},
+                            onSignOut = {},
+                            onDeleteAccount = {},
+                            onShowPaywall = {},
+                            onPomodoroSettings = { _, _, _, _ -> },
+                            onUpdateReminder = { _, _, _ -> },
+                            onSelectTimerTheme = {},
+                            onSelectTimerAccent = {},
+                        )
                     } else if (mode == "projects") {
                         ProjectsScreen(
                             state = state,
@@ -121,9 +155,38 @@ class PreviewActivity : ComponentActivity() {
                             }
                             KairosNavBar(AppTab.PROJECTS) {}
                         }
+                    } else if (mode == "timer-lcd") {
+                        TimerLcdPreview(state = state)
+                    } else if (isRetroMode(mode)) {
+                        RetroTimerScreen(
+                            state = state,
+                            styleId = retroStyleIdForMode(mode),
+                            onOpenSettings = {},
+                            onEnterFullScreen = {},
+                            onSelectMode = {},
+                            onStartTimer = {},
+                            onPauseTimer = {},
+                            onResumeTimer = {},
+                            onStopTimer = {},
+                            onTimerProject = {},
+                            onStartPomodoro = {},
+                            onPausePomodoro = {},
+                            onResumePomodoro = {},
+                            onSkipPomodoro = {},
+                            onEndPomodoro = {},
+                            onPomodoroProject = {},
+                            onSetPomodoroDuration = {},
+                            onSetElapsed = {},
+                            onUpgrade = {},
+                        )
                     } else {
                         TimerScreen(
                             state = state,
+                            palette = if (mode.startsWith("timer-")) {
+                                TimerPalettes.byId(mode.removePrefix("timer-"))
+                            } else {
+                                TimerPalettes.CobaltCalm
+                            },
                             onOpenSettings = {},
                             onEnterFullScreen = {},
                             onSelectMode = {},
@@ -143,6 +206,7 @@ class PreviewActivity : ComponentActivity() {
                             onUpgrade = {},
                         )
                     }
+                    }
                 }
             }
         }
@@ -152,15 +216,31 @@ class PreviewActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         previewMode.value = intent.getStringExtra("mode") ?: "timer"
+        applyPreviewSystemBars(previewDarkSystemBars(previewMode.value))
+    }
+
+    private fun applyPreviewSystemBars(darkIcons: Boolean) {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = darkIcons
+            isAppearanceLightNavigationBars = darkIcons
+        }
     }
 }
+
+private fun isRetroMode(mode: String): Boolean = mode.startsWith("retro-") || mode == "timer-retro"
+
+private fun retroStyleIdForMode(mode: String): String =
+    if (mode.startsWith("retro-")) mode.removePrefix("retro-") else "sage"
+
+private fun previewDarkSystemBars(mode: String): Boolean =
+    isRetroMode(mode) && TimerThemeCatalog.usesLightSystemBars(retroStyleIdForMode(mode))
 
 private fun previewState(pomodoro: Boolean, date: LocalDate): UiState {
     val now = System.currentTimeMillis()
     val zone = TimeZone.getDefault().id
     val today = LocalDate.now()
     val items = listOf(
-        ItemDto(id = "1", name = "Kairos app", description = "Focus timer, calendar, and stats for deep work.", color = "#8D7CF9"),
+        ItemDto(id = "1", name = "Kairos app", description = "Focus timer, calendar, and stats for deep work.", color = "#E8623C"),
         ItemDto(id = "2", name = "Client work", description = "Website refresh for the studio.", color = "#5BD69B"),
         ItemDto(id = "3", name = "Deep work", parentId = "1", color = "#69B7FF"),
     )
@@ -175,7 +255,7 @@ private fun previewState(pomodoro: Boolean, date: LocalDate): UiState {
             emptyList()
         } else {
             val projectList = listOf(
-                Triple("1", "Kairos app", "#8D7CF9"),
+                Triple("1", "Kairos app", "#E8623C"),
                 Triple("2", "Website refresh", "#5BD69B"),
                 Triple("3", "Client work", "#69B7FF"),
             )
@@ -227,7 +307,7 @@ private fun previewState(pomodoro: Boolean, date: LocalDate): UiState {
             itemId = "1",
             itemName = "Kairos app",
             itemPath = "Kairos app",
-            itemColor = "#8D7CF9",
+            itemColor = "#E8623C",
             periodType = "DAILY",
             targetSeconds = 7200L,
             isHabit = true,
@@ -293,7 +373,7 @@ private fun previewState(pomodoro: Boolean, date: LocalDate): UiState {
                 serverId = "srv",
                 itemId = "1",
                 itemName = "Kairos app",
-                itemColor = "#8D7CF9",
+                itemColor = "#E8623C",
                 startedAt = now - (19 * 60 + 42) * 1000,
                 baseElapsedSeconds = 19 * 60 + 42,
                 running = true,

@@ -7,6 +7,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -25,11 +26,84 @@ object KairosColors {
     val TextFaint = Color(0xFF66626D)
     val Accent = Color(0xFFF48562)
     val AccentSoft = Color(0x26F48562)
+    val Cobalt = Color(0xFF5B8CFF)
+    val CobaltBright = Color(0xFF86A8FF)
+    val CobaltDeep = Color(0xFF2E5BFF)
     val Tomato = Color(0xFFE8623C)
     val Success = Color(0xFF5BD69B)
     val Warning = Color(0xFFF2C15C)
     val Danger = Color(0xFFEA6A5E)
     val Info = Color(0xFF69B7FF)
+}
+
+data class TimerPalette(
+    val id: String,
+    val name: String,
+    val accent: Color,
+    val accentBright: Color,
+    val backgroundTint: Color,
+    val backgroundAlpha: Float,
+)
+
+object TimerPalettes {
+    val CobaltCalm = TimerPalette(
+        id = "cobalt",
+        name = "Cobalt Calm",
+        accent = KairosColors.Cobalt,
+        accentBright = KairosColors.CobaltBright,
+        backgroundTint = KairosColors.CobaltDeep,
+        backgroundAlpha = 0.20f,
+    )
+    val GlacierMist = TimerPalette(
+        id = "glacier",
+        name = "Glacier Mist",
+        accent = Color(0xFF6FD6FF),
+        accentBright = Color(0xFFBAE6FD),
+        backgroundTint = Color(0xFF0284C7),
+        backgroundAlpha = 0.18f,
+    )
+    val SeaGlass = TimerPalette(
+        id = "seaglass",
+        name = "Sea Glass",
+        accent = Color(0xFF2DD4BF),
+        accentBright = Color(0xFF86EFAC),
+        backgroundTint = Color(0xFF0F766E),
+        backgroundAlpha = 0.18f,
+    )
+    val IndigoHalo = TimerPalette(
+        id = "iris",
+        name = "Indigo Halo",
+        accent = Color(0xFF7C8CFF),
+        accentBright = Color(0xFF6366F1),
+        backgroundTint = Color(0xFF4F46E5),
+        backgroundAlpha = 0.24f,
+    )
+    val OrchidDusk = TimerPalette(
+        id = "orchid",
+        name = "Orchid Dusk",
+        accent = Color(0xFFC084FC),
+        accentBright = Color(0xFFF0ABFC),
+        backgroundTint = Color(0xFF9333EA),
+        backgroundAlpha = 0.18f,
+    )
+
+    val all = listOf(CobaltCalm, IndigoHalo, GlacierMist, SeaGlass, OrchidDusk)
+
+    fun byId(id: String): TimerPalette = all.firstOrNull { it.id == id } ?: CobaltCalm
+
+    fun fromAccentHex(hex: String): TimerPalette {
+        val raw = hex.removePrefix("#").take(6)
+        val rgb = raw.toLongOrNull(16)
+        val accent = if (rgb != null) Color(0xFF000000L or rgb) else KairosColors.Cobalt
+        return TimerPalette(
+            id = "classic",
+            name = "Classic",
+            accent = accent,
+            accentBright = lerp(accent, Color.White, 0.25f),
+            backgroundTint = lerp(accent, Color.Black, 0.32f),
+            backgroundAlpha = 0.20f,
+        )
+    }
 }
 
 private val scheme = darkColorScheme(

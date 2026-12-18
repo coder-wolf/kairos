@@ -1,5 +1,8 @@
 package live.kairos.android.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -15,6 +18,7 @@ import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,9 +28,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import live.kairos.android.ui.components.KairosMark
 import live.kairos.android.ui.components.MessageBanner
 import live.kairos.android.data.FocusMode
@@ -35,11 +41,14 @@ import live.kairos.android.ui.screens.FocusFullScreen
 import live.kairos.android.ui.screens.GoalsScreen
 import live.kairos.android.ui.screens.PaywallSheet
 import live.kairos.android.ui.screens.ProjectsScreen
+import live.kairos.android.ui.screens.RetroTimerScreen
 import live.kairos.android.ui.screens.SettingsScreen
 import live.kairos.android.ui.screens.SignInScreen
 import live.kairos.android.ui.screens.StatsScreen
 import live.kairos.android.ui.screens.TimerScreen
 import live.kairos.android.ui.theme.KairosColors
+import live.kairos.android.ui.theme.TimerPalettes
+import live.kairos.android.ui.theme.TimerThemeCatalog
 
 @Composable
 fun KairosRoot(
@@ -83,12 +92,25 @@ private fun Splash() {
 @Composable
 private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (String) -> Unit) {
     var fullScreenMode by rememberSaveable { mutableStateOf<String?>(null) }
+    val timerTheme = TimerThemeCatalog.byId(state.timerThemeId)
+    val view = LocalView.current
+    SideEffect {
+        val window = view.context.findActivity()?.window ?: return@SideEffect
+        val controller = WindowCompat.getInsetsController(window, view)
+        controller.isAppearanceLightStatusBars =
+            state.tab == AppTab.TIMER && timerTheme.isRetro && TimerThemeCatalog.usesLightSystemBars(timerTheme.id)
+        controller.isAppearanceLightNavigationBars = false
+    }
     BackHandler(enabled = state.tab != AppTab.TIMER) {
         viewModel.selectTab(AppTab.TIMER)
     }
     Box(Modifier.fillMaxSize()) {
         Scaffold(
-            containerColor = KairosColors.Bg,
+            containerColor = if (state.tab == AppTab.TIMER && timerTheme.isRetro) {
+                timerTheme.backgroundTop
+            } else {
+                KairosColors.Bg
+            },
             bottomBar = { KairosNavBar(state.tab, viewModel::selectTab) },
         ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -97,26 +119,51 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
             }
             Box(Modifier.weight(1f)) {
                 when (state.tab) {
-                    AppTab.TIMER -> TimerScreen(
-                        state = state,
-                        onOpenSettings = { viewModel.selectTab(AppTab.YOU) },
-                        onEnterFullScreen = { fullScreenMode = it.name },
-                        onSelectMode = viewModel::selectTimerMode,
-                        onStartTimer = viewModel::startTimer,
-                        onPauseTimer = viewModel::pauseTimer,
-                        onResumeTimer = viewModel::resumeTimer,
-                        onStopTimer = viewModel::stopTimer,
-                        onTimerProject = viewModel::selectProject,
-                        onStartPomodoro = viewModel::startPomodoro,
-                        onPausePomodoro = viewModel::pausePomodoro,
-                        onResumePomodoro = viewModel::resumePomodoro,
-                        onSkipPomodoro = viewModel::skipPomodoro,
-                        onEndPomodoro = viewModel::endPomodoro,
-                        onPomodoroProject = viewModel::setPomodoroProject,
-                        onSetPomodoroDuration = viewModel::setPomodoroDuration,
-                        onSetElapsed = viewModel::adjustTimerElapsed,
-                        onUpgrade = viewModel::showPaywall,
-                    )
+                    AppTab.TIMER -> if (timerTheme.isRetro) {
+                        RetroTimerScreen(
+                            state = state,
+                            styleId = timerTheme.id,
+                            onOpenSettings = { viewModel.selectTab(AppTab.YOU) },
+                            onEnterFullScreen = { fullScreenMode = it.name },
+                            onSelectMode = viewModel::selectTimerMode,
+                            onStartTimer = viewModel::startTimer,
+                            onPauseTimer = viewModel::pauseTimer,
+                            onResumeTimer = viewModel::resumeTimer,
+                            onStopTimer = viewModel::stopTimer,
+                            onTimerProject = viewModel::selectProject,
+                            onStartPomodoro = viewModel::startPomodoro,
+                            onPausePomodoro = viewModel::pausePomodoro,
+                            onResumePomodoro = viewModel::resumePomodoro,
+                            onSkipPomodoro = viewModel::skipPomodoro,
+                            onEndPomodoro = viewModel::endPomodoro,
+                            onPomodoroProject = viewModel::setPomodoroProject,
+                            onSetPomodoroDuration = viewModel::setPomodoroDuration,
+                            onSetElapsed = viewModel::adjustTimerElapsed,
+                            onUpgrade = viewModel::showPaywall,
+                        )
+                    } else {
+                        TimerScreen(
+                            state = state,
+                            palette = TimerPalettes.fromAccentHex(state.timerAccentHex),
+                            onOpenSettings = { viewModel.selectTab(AppTab.YOU) },
+                            onEnterFullScreen = { fullScreenMode = it.name },
+                            onSelectMode = viewModel::selectTimerMode,
+                            onStartTimer = viewModel::startTimer,
+                            onPauseTimer = viewModel::pauseTimer,
+                            onResumeTimer = viewModel::resumeTimer,
+                            onStopTimer = viewModel::stopTimer,
+                            onTimerProject = viewModel::selectProject,
+                            onStartPomodoro = viewModel::startPomodoro,
+                            onPausePomodoro = viewModel::pausePomodoro,
+                            onResumePomodoro = viewModel::resumePomodoro,
+                            onSkipPomodoro = viewModel::skipPomodoro,
+                            onEndPomodoro = viewModel::endPomodoro,
+                            onPomodoroProject = viewModel::setPomodoroProject,
+                            onSetPomodoroDuration = viewModel::setPomodoroDuration,
+                            onSetElapsed = viewModel::adjustTimerElapsed,
+                            onUpgrade = viewModel::showPaywall,
+                        )
+                    }
                     AppTab.CALENDAR -> CalendarScreen(
                         state = state,
                         onSelectDate = viewModel::selectDate,
@@ -161,6 +208,8 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
                         onShowPaywall = viewModel::showPaywall,
                         onPomodoroSettings = viewModel::updatePomodoroSettings,
                         onUpdateReminder = viewModel::updateTimerReminder,
+                        onSelectTimerTheme = viewModel::setTimerTheme,
+                        onSelectTimerAccent = viewModel::setTimerAccentColor,
                     )
                 }
             }
@@ -172,6 +221,7 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
             FocusFullScreen(
                 mode = mode,
                 state = state,
+                palette = TimerPalettes.fromAccentHex(state.timerAccentHex),
                 onClose = { fullScreenMode = null },
                 onStartTimer = viewModel::startTimer,
                 onPauseTimer = viewModel::pauseTimer,
@@ -249,4 +299,10 @@ fun KairosNavBar(selected: AppTab, onSelect: (AppTab) -> Unit) {
             colors = navColors(),
         )
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

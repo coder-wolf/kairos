@@ -27,6 +27,8 @@ import live.kairos.android.data.*
 import live.kairos.android.ui.UiState
 import live.kairos.android.ui.components.*
 import live.kairos.android.ui.theme.KairosColors
+import live.kairos.android.ui.theme.TimerPalette
+import live.kairos.android.ui.theme.TimerPalettes
 
 @Composable
 fun TimerScreen(
@@ -48,6 +50,7 @@ fun TimerScreen(
     onSetPomodoroDuration: (Int) -> Unit,
     onSetElapsed: (Long) -> Unit,
     onUpgrade: () -> Unit,
+    palette: TimerPalette = TimerPalettes.CobaltCalm,
 ) {
     var conflictTarget by remember { mutableStateOf<FocusMode?>(null) }
     var editingPomodoroDuration by remember { mutableStateOf(false) }
@@ -62,8 +65,9 @@ fun TimerScreen(
     val color = if (isPomodoro) {
         pomodoroPhaseColor(state.pomodoro.phase)
     } else {
-        colorFromHex(state.timer?.itemColor ?: state.selectedProject?.item?.color, KairosColors.Accent)
+        palette.accent
     }
+    val bgTint = if (isPomodoro) color else palette.backgroundTint
     val statusLine = when {
         isPomodoro -> "${state.pomodoro.phaseLabel} · Round ${state.pomodoro.completed + 1}"
         state.timer == null -> "Ready to start"
@@ -82,7 +86,7 @@ fun TimerScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    0f to color.copy(alpha = 0.14f),
+                    0f to bgTint.copy(alpha = if (isPomodoro) 0.14f else palette.backgroundAlpha),
                     0.42f to Color.Transparent,
                 ),
             ),
@@ -126,6 +130,7 @@ fun TimerScreen(
                     mode = mode,
                     enabled = true,
                     isPro = state.isPro,
+                    timerColor = palette.accent,
                     onSelect = { next ->
                         if (state.hasFocus && next != mode) conflictTarget = next else onSelectMode(next)
                     },
@@ -170,12 +175,14 @@ fun TimerScreen(
                     TimerDial(
                         state = state,
                         color = color,
+                        gradientEnd = palette.accentBright,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         onTap = { editingElapsed = true },
                     )
                     TextButton(
                         onClick = { editingElapsed = true },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
+                        colors = ButtonDefaults.textButtonColors(contentColor = palette.accent),
                     ) {
                         Icon(
                             Icons.Outlined.Edit,
@@ -200,6 +207,7 @@ fun TimerScreen(
                 } else {
                     TimerControls(
                         state = state,
+                        accent = palette.accent,
                         onStart = onStartTimer,
                         onPause = onPauseTimer,
                         onResume = onResumeTimer,
@@ -269,7 +277,13 @@ fun TimerScreen(
 }
 
 @Composable
-private fun TimerDial(state: UiState, color: Color, modifier: Modifier = Modifier, onTap: (() -> Unit)? = null) {
+private fun TimerDial(
+    state: UiState,
+    color: Color,
+    gradientEnd: Color,
+    modifier: Modifier = Modifier,
+    onTap: (() -> Unit)? = null,
+) {
     val elapsed = state.dialElapsed
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val dial = minOf(maxWidth - 16.dp, maxHeight - 8.dp).coerceIn(140.dp, 400.dp)
@@ -279,6 +293,7 @@ private fun TimerDial(state: UiState, color: Color, modifier: Modifier = Modifie
             progress = (elapsed / 3600f).coerceIn(0f, 1f),
             size = dial,
             color = color,
+            gradientEnd = gradientEnd,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -373,6 +388,7 @@ private fun PomodoroDial(
 @Composable
 private fun TimerControls(
     state: UiState,
+    accent: Color,
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -397,6 +413,10 @@ private fun TimerControls(
                 },
                 modifier = Modifier.weight(1f).height(56.dp),
                 shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accent,
+                    contentColor = KairosColors.Bg,
+                ),
             ) {
                 Icon(
                     if (state.timer?.running == true) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
@@ -532,6 +552,7 @@ private fun ModeSelector(
     mode: FocusMode,
     enabled: Boolean,
     isPro: Boolean,
+    timerColor: Color,
     onSelect: (FocusMode) -> Unit,
 ) {
     Row(
@@ -540,7 +561,7 @@ private fun ModeSelector(
             .background(KairosColors.SurfaceAlt)
             .padding(3.dp),
     ) {
-        ModePill("Timer", mode == FocusMode.STOPWATCH, enabled, KairosColors.Accent, null) {
+        ModePill("Timer", mode == FocusMode.STOPWATCH, enabled, timerColor, null) {
             onSelect(FocusMode.STOPWATCH)
         }
         ModePill("Pomodoro", mode == FocusMode.POMODORO, enabled, KairosColors.Tomato, if (isPro) null else "PRO") {

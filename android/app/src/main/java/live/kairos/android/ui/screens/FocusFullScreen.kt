@@ -35,11 +35,14 @@ import live.kairos.android.data.*
 import live.kairos.android.ui.UiState
 import live.kairos.android.ui.components.*
 import live.kairos.android.ui.theme.KairosColors
+import live.kairos.android.ui.theme.TimerPalette
+import live.kairos.android.ui.theme.TimerPalettes
 
 @Composable
 fun FocusFullScreen(
     mode: FocusMode,
     state: UiState,
+    palette: TimerPalette = TimerPalettes.CobaltCalm,
     onClose: () -> Unit,
     onStartTimer: () -> Unit,
     onPauseTimer: () -> Unit,
@@ -62,10 +65,11 @@ fun FocusFullScreen(
     val isPomodoro = mode == FocusMode.POMODORO
     val pomodoro = state.pomodoro
     var editingDuration by remember { mutableStateOf(false) }
+    val timerPalette = palette
     val color = if (isPomodoro) {
         pomodoroPhaseColor(pomodoro.phase)
     } else {
-        colorFromHex(state.timer?.itemColor ?: state.selectedProject?.item?.color, KairosColors.Accent)
+        timerPalette.accent
     }
     val project = if (isPomodoro) state.selectedPomodoroProject else state.selectedProject
     val statusText = if (isPomodoro) {
@@ -189,6 +193,7 @@ fun FocusFullScreen(
                                 progress = (elapsed / 3600f).coerceIn(0f, 1f),
                                 size = dial,
                                 color = color,
+                                gradientEnd = timerPalette.accentBright,
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
@@ -285,6 +290,10 @@ fun FocusFullScreen(
                         },
                         modifier = Modifier.weight(1f).height(56.dp),
                         shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = timerPalette.accent,
+                            contentColor = KairosColors.Bg,
+                        ),
                     ) {
                         Icon(
                             if (state.timer?.running == true) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,

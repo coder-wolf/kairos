@@ -78,13 +78,33 @@ class AppStore(context: Context) {
     fun longBreakMinutes(): Int = prefs.getInt("longBreakMinutes", 15)
     fun rounds(): Int = prefs.getInt("rounds", 4)
 
+    fun timerTheme(): String = prefs.getString(KEY_TIMER_THEME, DEFAULT_TIMER_THEME) ?: DEFAULT_TIMER_THEME
+    fun saveTimerTheme(themeId: String) {
+        prefs.edit().putString(KEY_TIMER_THEME, themeId).apply()
+    }
+
+    fun timerAccentColor(): String = prefs.getString(KEY_TIMER_ACCENT, DEFAULT_TIMER_ACCENT) ?: DEFAULT_TIMER_ACCENT
+    fun saveTimerAccentColor(hex: String) {
+        prefs.edit().putString(KEY_TIMER_ACCENT, hex).apply()
+    }
+
     fun clearAll() {
-        prefs.edit().clear().apply()
+        val theme = timerTheme()
+        val accent = timerAccentColor()
+        prefs.edit()
+            .clear()
+            .putString(KEY_TIMER_THEME, theme)
+            .putString(KEY_TIMER_ACCENT, accent)
+            .apply()
     }
 
     companion object {
         private const val KEY_CACHE = "cache"
         private const val KEY_FOCUS = "local_focus"
         private const val KEY_PENDING = "pending_sessions"
+        private const val KEY_TIMER_THEME = "timer_theme"
+        private const val KEY_TIMER_ACCENT = "timer_accent"
+        private const val DEFAULT_TIMER_THEME = "classic"
+        private const val DEFAULT_TIMER_ACCENT = "#5B8CFF"
     }
 }
