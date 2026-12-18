@@ -169,6 +169,7 @@ export function MonthlyRhythmGrid({
                   className={cn(
                     "min-w-[30px] px-0.5 text-center sm:min-w-[34px]",
                     compact && "min-w-0 px-0",
+                    day.isToday && "rounded-xl bg-primary-soft/70",
                     day.isFuture && "opacity-45",
                   )}
                   title={day.key}
@@ -246,7 +247,6 @@ export function MonthlyRhythmGrid({
                           ? "aspect-square w-full max-w-[30px] rounded-[7px] text-[8px] sm:rounded-[8px] sm:text-[9px]"
                           : "h-7 w-7 rounded-[9px] text-[9px] sm:h-8 sm:w-8 sm:rounded-[10px] sm:text-[10px]",
                         day.isFuture && "opacity-35",
-                        day.isToday && "ring-2 ring-primary/45 ring-offset-1 ring-offset-surface",
                       )}
                       style={{
                         background: active
@@ -256,6 +256,10 @@ export function MonthlyRhythmGrid({
                             : "transparent",
                         color: active ? tone.color : "var(--muted-2)",
                         boxShadow: active ? tone.boxShadow : undefined,
+                        outline: day.isToday
+                          ? "2px solid color-mix(in srgb, var(--primary) 78%, transparent)"
+                          : undefined,
+                        outlineOffset: day.isToday ? "2px" : undefined,
                         border:
                           !scheduled && !active
                             ? "1px dashed color-mix(in srgb, var(--border) 80%, transparent)"
