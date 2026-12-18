@@ -326,7 +326,7 @@ export function GoalsWorkspace({
               </div>
             </div>
 
-            <MonthlyRhythmLegend />
+            <MonthlyRhythmLegend className="hidden sm:flex" />
           </div>
 
           <MonthlyRhythmGrid

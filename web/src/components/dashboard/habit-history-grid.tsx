@@ -1,14 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, ChevronUp, Flame } from "lucide-react";
 import type { Goal, Item } from "@prisma/client";
 import type { StreakSummary } from "@/lib/goals";
-import { pluralize } from "@/lib/utils";
+import { cn, formatDuration, pluralize } from "@/lib/utils";
 import { useStoredState } from "@/components/dashboard/use-stored-state";
 import {
   MonthlyRhythmGrid,
   MonthlyRhythmLegend,
+  monthlyCellTone,
   type MonthlyRhythmDay,
 } from "@/components/goals/monthly-rhythm-grid";
 
@@ -21,6 +23,25 @@ type HabitEntry = {
 };
 
 const INITIAL_VISIBLE = 5;
+
+function mobileCellStyle(
+  day: MonthlyRhythmDay,
+  cell: { seconds: number; scheduled: boolean; active: boolean } | undefined,
+  expectedDailySeconds: number,
+): React.CSSProperties {
+  const active = cell?.active ?? false;
+  const scheduled = cell?.scheduled ?? true;
+  const seconds = cell?.seconds ?? 0;
+  const tone = monthlyCellTone(seconds, expectedDailySeconds);
+  return {
+    background: active ? tone.background : scheduled && !day.isFuture ? "var(--surface-2)" : "transparent",
+    border:
+      !scheduled && !active
+        ? "1px dashed color-mix(in srgb, var(--border) 80%, transparent)"
+        : undefined,
+    opacity: day.isFuture ? 0.35 : 1,
+  };
+}
 
 export function HabitHistoryGrid({
   entries,
@@ -42,6 +63,18 @@ export function HabitHistoryGrid({
     );
   }
 
+  const rows = visible.map(({ goal, cells, expectedDailySeconds, monthSeconds }) => ({
+    id: goal.id,
+    name: goal.name,
+    subtitle: goal.item?.name ?? "",
+    href: `/goals/${goal.id}`,
+    color: goal.item?.color ?? null,
+    cells,
+    expectedDailySeconds,
+    monthSeconds,
+    paused: goal.status === "PAUSED",
+  }));
+
   return (
     <div className="pb-2 pt-2">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2 px-4">
@@ -49,24 +82,64 @@ export function HabitHistoryGrid({
           <span className="text-[11px] font-extrabold tracking-[-0.01em]">Monthly rhythm</span>
           <span className="text-[10px] font-medium text-muted-2">{monthLabel}</span>
         </div>
-        <MonthlyRhythmLegend />
+        <MonthlyRhythmLegend className="hidden xl:flex" />
       </div>
 
-      <MonthlyRhythmGrid
-        compact
-        days={days}
-        rows={visible.map(({ goal, cells, expectedDailySeconds, monthSeconds }) => ({
-          id: goal.id,
-          name: goal.name,
-          subtitle: goal.item?.name ?? "",
-          href: `/goals/${goal.id}`,
-          color: goal.item?.color ?? null,
-          cells,
-          expectedDailySeconds,
-          monthSeconds,
-          paused: goal.status === "PAUSED",
-        }))}
-      />
+      {/* Mobile / tablet: one full-width day strip per habit, no horizontal scrolling */}
+      <div className="space-y-2.5 px-4 pb-1 pt-2 xl:hidden">
+        <div className="flex justify-end">
+          <MonthlyRhythmLegend className="gap-2 text-[8px]" />
+        </div>
+        {visible.map(({ goal, streak, cells, expectedDailySeconds, monthSeconds }) => (
+          <div key={goal.id} className="rounded-xl border border-border/60 bg-surface-2/20 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <Link
+                href={`/goals/${goal.id}`}
+                className="flex min-w-0 items-center gap-1.5 text-[12px] font-bold hover:text-primary"
+              >
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ background: goal.item?.color ?? "var(--primary)" }}
+                />
+                <span className="truncate">{goal.name}</span>
+              </Link>
+              <span className="flex shrink-0 items-center gap-2 text-[10px] font-medium text-muted-2">
+                <span className="inline-flex items-center gap-1 font-bold text-warning">
+                  <Flame className="h-2.5 w-2.5" />
+                  {streak.current}
+                </span>
+                <span className="font-semibold tabular-nums text-muted">{formatDuration(monthSeconds)}</span>
+              </span>
+            </div>
+            <div
+              className="mt-2.5 grid gap-[2px] sm:gap-[3px]"
+              style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
+            >
+              {days.map((day) => {
+                const cell = cells[day.key];
+                const active = cell?.active ?? false;
+                const seconds = cell?.seconds ?? 0;
+                return (
+                  <span
+                    key={day.key}
+                    title={active ? `${day.key} · ${formatDuration(seconds)}` : `${day.key} · no time`}
+                    className={cn(
+                      "aspect-square w-full rounded-[3px] transition-colors",
+                      day.isToday && "ring-1 ring-primary/60 ring-offset-1 ring-offset-surface sm:ring-2",
+                    )}
+                    style={mobileCellStyle(day, cell, expectedDailySeconds)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop: full monthly rhythm table spanning the two-column widget width */}
+      <div className="hidden xl:block">
+        <MonthlyRhythmGrid compact days={days} rows={rows} />
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-1 pt-1 text-[9px] text-muted-2">
         <span>

@@ -43,9 +43,9 @@ function cellTone(seconds: number, expected: number) {
   return monthlyCellTone(seconds, expected);
 }
 
-export function MonthlyRhythmLegend() {
+export function MonthlyRhythmLegend({ className }: { className?: string }) {
   return (
-    <div className="hidden flex-wrap items-center gap-3 text-[9px] font-medium text-muted-2 sm:flex">
+    <div className={cn("flex flex-wrap items-center gap-3 text-[9px] font-medium text-muted-2", className)}>
       <span className="inline-flex items-center gap-1.5">
         <span className="h-2.5 w-2.5 rounded-[3px] bg-surface-2" /> no time
       </span>
