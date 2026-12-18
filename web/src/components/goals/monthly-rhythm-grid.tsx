@@ -144,7 +144,7 @@ export function MonthlyRhythmGrid({
       <table
         className={cn(
           "w-full border-separate border-spacing-x-1 border-spacing-y-1.5 text-[11px]",
-          compact && "min-w-[820px] table-fixed border-spacing-x-0.5 xl:min-w-0",
+          compact && "min-w-[820px] table-fixed border-spacing-x-0.5 border-spacing-y-1 xl:min-w-0 sm:border-spacing-y-1.5",
         )}
       >
         <thead>
@@ -210,6 +210,7 @@ export function MonthlyRhythmGrid({
               <td
                 className={cn(
                   "sticky left-0 z-10 rounded-xl bg-surface px-2 py-2 group-hover:bg-surface-2/70",
+                  compact && "py-1.5 sm:py-2",
                   row.paused && "opacity-65",
                 )}
               >
@@ -225,7 +226,7 @@ export function MonthlyRhythmGrid({
                     >
                       {row.name}
                     </Link>
-                    <p className="truncate text-[9px] text-muted-2">{row.subtitle}</p>
+                    <p className={cn("truncate text-[9px] text-muted-2", compact && "hidden sm:block")}>{row.subtitle}</p>
                   </div>
                 </div>
               </td>
