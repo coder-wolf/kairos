@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LinearDownload } from "@/components/landing/linear";
+import { MonolithDownload } from "@/components/landing/monolith";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { ANDROID_DOWNLOAD, MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
@@ -94,7 +94,7 @@ export default async function DownloadPage() {
       >
         Skip to content
       </a>
-      <LinearDownload signedIn={signedIn} basePath="" />
+      <MonolithDownload signedIn={signedIn} />
     </>
   );
 }

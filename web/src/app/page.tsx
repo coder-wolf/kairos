@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LinearLanding, linearFaqs } from "@/components/landing/linear";
+import { MonolithLanding, monolithFaqs } from "@/components/landing/monolith";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { ANDROID_DOWNLOAD, MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
@@ -149,10 +149,10 @@ const androidSoftwareJsonLd = {
 const faqJsonLd = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: linearFaqs.map((faq) => ({
+  mainEntity: monolithFaqs.map(([question, answer]) => ({
     "@type": "Question",
-    name: faq.question,
-    acceptedAnswer: { "@type": "Answer", text: faq.answer },
+    name: question,
+    acceptedAnswer: { "@type": "Answer", text: answer },
   })),
 };
 
@@ -184,7 +184,7 @@ export default async function HomePage() {
       >
         Skip to content
       </a>
-      <LinearLanding signedIn={signedIn} />
+      <MonolithLanding signedIn={signedIn} />
     </>
   );
 }

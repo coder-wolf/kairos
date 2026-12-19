@@ -14,7 +14,7 @@ import mobileSageLcd from "../../../docs/screenshots/mobile/sage-lcd.webp";
 import mobileStudioMetal from "../../../docs/screenshots/mobile/studio-metal.webp";
 import mobileYellow from "../../../docs/screenshots/mobile/yellow-contrast.webp";
 import { ANDROID_DOWNLOAD, MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
-import { PLATFORM_DOWNLOADS, WEB_APP, shortHash } from "../preview/variants/shared";
+import { PLATFORM_DOWNLOADS, WEB_APP, shortHash } from "./platforms";
 import {
   ArrowRight,
   BarChart3,
@@ -1434,7 +1434,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
 
 export function LinearDownload({
   signedIn,
-  basePath = "/preview/linear",
+  basePath = "",
 }: {
   signedIn: boolean;
   basePath?: string;

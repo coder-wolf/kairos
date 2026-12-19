@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import calendarShot from "../../../../docs/screenshots/calendar.png";
-import dashboardShot from "../../../../docs/screenshots/dashboard.png";
-import goalsShot from "../../../../docs/screenshots/goals.png";
+import calendarShot from "../../../docs/screenshots/calendar.png";
+import dashboardShot from "../../../docs/screenshots/dashboard.png";
+import goalsShot from "../../../docs/screenshots/goals.png";
 import {
   ArrowDown,
   ArrowRight,
@@ -13,7 +13,7 @@ import {
   Play,
   Timer,
 } from "lucide-react";
-import { PLATFORM_DOWNLOADS, WEB_APP, shortHash } from "./shared";
+import { PLATFORM_DOWNLOADS, WEB_APP, shortHash } from "./platforms";
 
 const monthlyPrice = process.env.NEXT_PUBLIC_PRO_MONTHLY_PRICE || "$6/mo";
 const yearlyPrice = process.env.NEXT_PUBLIC_PRO_YEARLY_PRICE || "$60/yr";
@@ -41,7 +41,7 @@ const featureRows = [
   },
 ];
 
-const faqs = [
+export const monolithFaqs = [
   ["Is the free plan actually useful?", "Yes — unlimited tracking, the full week calendar, history, up to 5 projects, and 3 goals. Pro adds unlimited projects and goals, Pomodoro, and advanced analytics."],
   ["Which platforms does Kairos run on?", "Any modern web browser, plus native macOS, Windows, and Android apps with a menu-bar or tray timer and offline support."],
   ["Can I fix a timer I forgot to stop?", "Open the calendar, drag the block to the right length, or edit the entry directly. Everything is editable after the fact."],
@@ -60,17 +60,16 @@ function MonoLogo({ href, light = true }: { href: string; light?: boolean }) {
 }
 
 export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
-  const basePath = "/preview/monolith";
   return (
     <div className="min-h-dvh bg-[#08090a] text-[#f5f5f0] antialiased selection:bg-[#d6ff3f] selection:text-[#08090a]">
       <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.07] bg-[#08090a]/75 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-5 md:px-8">
-          <MonoLogo href={basePath} />
+          <MonoLogo href="/" />
           <nav aria-label="Main" className="hidden items-center gap-8 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/45 md:flex">
             <Link href="#system" className="transition-colors hover:text-white">System</Link>
             <Link href="#product" className="transition-colors hover:text-white">Product</Link>
             <Link href="#pricing" className="transition-colors hover:text-white">Pricing</Link>
-            <Link href={`${basePath}/download`} className="transition-colors hover:text-white">Download</Link>
+            <Link href="/download" className="transition-colors hover:text-white">Download</Link>
             <Link href="#faq" className="transition-colors hover:text-white">FAQ</Link>
           </nav>
           <div className="flex items-center gap-3">
@@ -195,7 +194,7 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
                   Designed to disappear while you work.
                 </h2>
               </div>
-              <Link href={`${basePath}/download`} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-white/15 px-5 text-[11px] font-bold uppercase tracking-[0.12em] text-white/70 transition-colors hover:border-[#d6ff3f] hover:text-[#d6ff3f]">
+              <Link href="/download" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-white/15 px-5 text-[11px] font-bold uppercase tracking-[0.12em] text-white/70 transition-colors hover:border-[#d6ff3f] hover:text-[#d6ff3f]">
                 Get the apps <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </div>
@@ -303,7 +302,7 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
               </h2>
             </div>
             <div className="divide-y divide-white/10 border-y border-white/10">
-              {faqs.map(([q, a]) => (
+              {monolithFaqs.map(([q, a]) => (
                 <details key={q} className="group py-6">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[18px] font-bold tracking-[-0.02em]">
                     {q}
@@ -345,10 +344,10 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
 
       <footer className="border-t border-white/10">
         <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-5 px-5 py-8 md:flex-row md:items-center md:px-8">
-          <MonoLogo href={basePath} />
+          <MonoLogo href="/" />
           <nav className="flex flex-wrap gap-x-7 gap-y-2 font-mono text-[10px] uppercase tracking-[0.16em] text-white/35">
             <Link href="#system" className="hover:text-white">System</Link>
-            <Link href={`${basePath}/download`} className="hover:text-white">Download</Link>
+            <Link href="/download" className="hover:text-white">Download</Link>
             <Link href="/terms" className="hover:text-white">Terms</Link>
             <Link href="/privacy" className="hover:text-white">Privacy</Link>
           </nav>
@@ -367,7 +366,7 @@ function IntrinsicTicker() {
   );
 }
 
-export function MonolithDownload({ signedIn, basePath = "/preview/monolith" }: { signedIn: boolean; basePath?: string }) {
+export function MonolithDownload({ signedIn, basePath = "" }: { signedIn: boolean; basePath?: string }) {
   const homeHref = basePath || "/";
   return (
     <div className="min-h-dvh bg-[#08090a] text-[#f5f5f0] antialiased">
