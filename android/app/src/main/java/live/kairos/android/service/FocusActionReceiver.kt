@@ -11,6 +11,7 @@ class FocusActionReceiver : BroadcastReceiver() {
         val app = context.applicationContext as KairosApplication
         when (intent.action) {
             FocusService.ACTION_PAUSE_TIMER -> app.appViewModel.pauseActiveFocus()
+            FocusService.ACTION_RESUME_TIMER -> app.appViewModel.resumeActiveFocus()
             FocusService.ACTION_STOP_TIMER -> app.appViewModel.stopActiveFocus()
         }
     }

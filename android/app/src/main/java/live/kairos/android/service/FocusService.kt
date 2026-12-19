@@ -34,6 +34,8 @@ class FocusService : Service() {
     private var reminderMinutes = 120
     private var reminderRepeatMinutes = 30
     private var sessionKey = ""
+    private var paused = false
+    private var pausedRemainingSeconds = -1
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -50,11 +52,19 @@ class FocusService : Service() {
         reminderMinutes = intent?.getIntExtra(EXTRA_REMINDER_MINUTES, 120) ?: 120
         reminderRepeatMinutes = intent?.getIntExtra(EXTRA_REMINDER_REPEAT, 30) ?: 30
         sessionKey = intent?.getStringExtra(EXTRA_SESSION_KEY) ?: ""
+        paused = intent?.getBooleanExtra(EXTRA_PAUSED, false) ?: false
+        pausedRemainingSeconds = intent?.getIntExtra(EXTRA_PAUSED_REMAINING, -1) ?: -1
 
         ensureChannel()
         startForeground(NOTIFICATION_ID, buildNotification())
-        startTicker()
-        scheduleCompletion()
+        if (paused) {
+            stopTicker()
+            completionRunnable?.let(handler::removeCallbacks)
+            completionRunnable = null
+        } else {
+            startTicker()
+            scheduleCompletion()
+        }
         return START_STICKY
     }
 
@@ -101,13 +111,12 @@ class FocusService : Service() {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val pause = actionIntent(ACTION_PAUSE_TIMER, 4)
-        val stop = actionIntent(ACTION_STOP_TIMER, 5)
         val now = System.currentTimeMillis()
-        val seconds = if (countDown) {
-            if (endAt > 0L) ((endAt - now) / 1000).coerceAtLeast(0) else 0
-        } else {
-            baseElapsedSeconds + (now - baseAt) / 1000
+        val seconds = when {
+            paused && countDown -> pausedRemainingSeconds.coerceAtLeast(0).toLong()
+            paused -> baseElapsedSeconds
+            countDown -> if (endAt > 0L) ((endAt - now) / 1000).coerceAtLeast(0) else 0
+            else -> baseElapsedSeconds + (now - baseAt) / 1000
         }
         val clock = formatDialClock(seconds)
         val progress = if (countDown && totalSeconds > 0) {
@@ -115,10 +124,13 @@ class FocusService : Service() {
         } else {
             (seconds % 60) / 60f
         }
+        val primary = if (paused) actionIntent(ACTION_RESUME_TIMER, 7) else actionIntent(ACTION_PAUSE_TIMER, 4)
+        val stop = actionIntent(ACTION_STOP_TIMER, 5)
         val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_kairos)
             .setColor(accentColor)
             .setContentTitle(clock)
+            .setContentText(if (paused) "Paused" else null)
             .setSubText(projectName)
             .setShortCriticalText(clock)
             .setContentIntent(open)
@@ -132,7 +144,11 @@ class FocusService : Service() {
             .setRequestPromotedOngoing(true)
             .setShowWhen(false)
             .setUsesChronometer(false)
-            .addAction(R.drawable.ic_notification_pause, "Pause", pause)
+            .addAction(
+                if (paused) R.drawable.ic_notification_resume else R.drawable.ic_notification_pause,
+                if (paused) "Resume" else "Pause",
+                primary,
+            )
             .addAction(R.drawable.ic_notification_stop, "Stop", stop)
         if (countDown && totalSeconds > 0) {
             builder.setProgress(100, (progress * 100).toInt(), false)
@@ -301,6 +317,7 @@ class FocusService : Service() {
         private const val REMINDER_NOTIFICATION_ID = 43
         const val EXTRA_OPEN_TIMER = "open_timer"
         const val ACTION_PAUSE_TIMER = "live.kairos.android.action.PAUSE_TIMER"
+        const val ACTION_RESUME_TIMER = "live.kairos.android.action.RESUME_TIMER"
         const val ACTION_STOP_TIMER = "live.kairos.android.action.STOP_TIMER"
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_ELAPSED = "elapsed"
@@ -313,6 +330,8 @@ class FocusService : Service() {
         private const val EXTRA_REMINDER_MINUTES = "reminder_minutes"
         private const val EXTRA_REMINDER_REPEAT = "reminder_repeat"
         private const val EXTRA_SESSION_KEY = "session_key"
+        private const val EXTRA_PAUSED = "paused"
+        private const val EXTRA_PAUSED_REMAINING = "paused_remaining"
         private val DEFAULT_COLOR = 0xFFF48562.toInt()
 
         fun start(
@@ -328,6 +347,8 @@ class FocusService : Service() {
             reminderMinutes: Int = 120,
             reminderRepeatMinutes: Int = 30,
             sessionKey: String = "",
+            paused: Boolean = false,
+            pausedRemainingSeconds: Int? = null,
         ) {
             val intent = Intent(context, FocusService::class.java).apply {
                 putExtra(EXTRA_TITLE, title)
@@ -341,6 +362,8 @@ class FocusService : Service() {
                 putExtra(EXTRA_REMINDER_MINUTES, reminderMinutes)
                 putExtra(EXTRA_REMINDER_REPEAT, reminderRepeatMinutes)
                 putExtra(EXTRA_SESSION_KEY, sessionKey)
+                putExtra(EXTRA_PAUSED, paused)
+                putExtra(EXTRA_PAUSED_REMAINING, pausedRemainingSeconds ?: -1)
             }
             ContextCompat.startForegroundService(context, intent)
         }

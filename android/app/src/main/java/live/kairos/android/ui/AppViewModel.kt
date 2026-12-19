@@ -1390,6 +1390,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun resumeActiveFocus() {
+        val current = _state.value
+        if (current.pomodoro.engaged && !current.pomodoro.running) {
+            resumePomodoro()
+        } else if (current.timer != null && !current.timer.running) {
+            resumeTimer()
+        }
+    }
+
     fun stopActiveFocus() {
         if (_state.value.pomodoro.engaged) endPomodoro() else stopTimer()
     }
@@ -2291,7 +2300,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val current = _state.value
         val timer = current.timer
         val reminderUser = current.me?.user
-        if (timer != null && timer.running) {
+        if (timer != null) {
             FocusService.start(
                 context = context,
                 title = timer.itemName.ifBlank { "Timer" },
@@ -2304,11 +2313,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 reminderMinutes = reminderUser?.timerReminderMinutes ?: 120,
                 reminderRepeatMinutes = reminderUser?.timerReminderRepeatMinutes ?: 30,
                 sessionKey = timer.serverId ?: "local-${timer.startedAt}",
+                paused = !timer.running,
             )
             return
         }
         val pomodoro = current.pomodoro
-        if (pomodoro.engaged && pomodoro.running) {
+        if (pomodoro.engaged) {
             val project = current.projects.firstOrNull { it.item.id == pomodoro.projectId }
             FocusService.start(
                 context = context,
@@ -2316,11 +2326,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 projectName = project?.item?.name ?: "Pomodoro",
                 elapsedSeconds = pomodoro.elapsedSeconds(),
                 countDown = true,
-                endAt = pomodoro.phaseEndEpochMs,
+                endAt = if (pomodoro.running) pomodoro.phaseEndEpochMs else null,
                 color = project?.item?.color,
                 totalSeconds = pomodoro.phaseTotalSeconds,
                 reminderEnabled = false,
                 sessionKey = "pomodoro-${pomodoro.phaseStartedAtEpochMs ?: 0}",
+                paused = !pomodoro.running,
+                pausedRemainingSeconds = if (pomodoro.running) null else pomodoro.remainingSeconds,
             )
         } else {
             FocusService.stop(context)
