@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     description,
     images: [
       {
-        url: "/og-kairos.png",
+        url: "/og-kairos.png?v=20261220",
         type: "image/png",
         width: 1200,
         height: 630,
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     description,
     images: [
       {
-        url: "/og-kairos.png",
+        url: "/og-kairos.png?v=20261220",
         width: 1200,
         height: 630,
         alt: "Kairos dashboard showing time tracked, goals, and projects",
