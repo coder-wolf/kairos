@@ -43,7 +43,7 @@ const steps = [
   },
 ];
 
-const faqs = [
+export const linearFaqs = [
   {
     question: "Is Kairos free?",
     answer:
@@ -981,7 +981,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
             </div>
 
             <div className="mt-10 divide-y divide-white/[0.08] border-y border-white/[0.08]">
-              {faqs.map((faq) => (
+              {linearFaqs.map((faq) => (
                 <details key={faq.question} className="group py-5">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-5 text-left [&::-webkit-details-marker]:hidden">
                     <h3 className="text-[14.5px] font-medium tracking-[-0.01em] text-white/85 transition-colors group-hover:text-white">
@@ -1133,8 +1133,16 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
 }
 
 
-export function LinearDownload({ signedIn }: { signedIn: boolean }) {
+export function LinearDownload({
+  signedIn,
+  basePath = "/preview/linear",
+}: {
+  signedIn: boolean;
+  basePath?: string;
+}) {
   const isSignedIn = signedIn;
+  const homeHref = basePath || "/";
+  const downloadHref = `${basePath}/download` || "/download";
 
   return (
     <div className="min-h-dvh bg-[#08090b] text-white antialiased">
@@ -1147,15 +1155,15 @@ export function LinearDownload({ signedIn }: { signedIn: boolean }) {
 
       <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.06] bg-[#08090b]/75 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 md:px-8">
-          <Link href="/preview/linear" className="flex items-center gap-2.5" aria-label="Kairos landing preview">
+          <Link href={homeHref} className="flex items-center gap-2.5" aria-label="Kairos home">
             <Image src="/brand/kairos-mark.png" alt="" width={28} height={28} className="h-7 w-7 rounded-[8px]" priority />
             <span className="text-[16px] font-bold tracking-[-0.03em] text-white">kairos</span>
           </Link>
           <nav aria-label="Download navigation" className="hidden items-center gap-7 text-[13px] font-medium text-white/55 md:flex">
-            <Link href="/preview/linear#features" className="transition-colors hover:text-white">Features</Link>
-            <Link href="/preview/linear#pricing" className="transition-colors hover:text-white">Pricing</Link>
-            <Link href="/preview/linear/download" className="text-white">Download</Link>
-            <Link href="/preview/linear#faq" className="transition-colors hover:text-white">FAQ</Link>
+            <Link href={`${homeHref}#features`} className="transition-colors hover:text-white">Features</Link>
+            <Link href={`${homeHref}#pricing`} className="transition-colors hover:text-white">Pricing</Link>
+            <Link href={downloadHref} className="text-white">Download</Link>
+            <Link href={`${homeHref}#faq`} className="transition-colors hover:text-white">FAQ</Link>
           </nav>
           <div className="flex items-center gap-2">
             {isSignedIn ? (
@@ -1198,7 +1206,7 @@ export function LinearDownload({ signedIn }: { signedIn: boolean }) {
               <Link href="/signup" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white px-5 text-[13.5px] font-semibold text-[#08090b] transition-colors hover:bg-white/90">
                 Create free account <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
-              <Link href="/preview/linear" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/[0.12] bg-white/[0.03] px-5 text-[13.5px] font-semibold text-white/80 transition-colors hover:border-white/25 hover:text-white">
+              <Link href={homeHref} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/[0.12] bg-white/[0.03] px-5 text-[13.5px] font-semibold text-white/80 transition-colors hover:border-white/25 hover:text-white">
                 Back to overview
               </Link>
             </div>
@@ -1337,7 +1345,7 @@ export function LinearDownload({ signedIn }: { signedIn: boolean }) {
               <Link href="/signup" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white px-5 text-[13.5px] font-semibold text-[#08090b] transition-colors hover:bg-white/90">
                 Create your free workspace <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
-              <Link href="/preview/linear/download" className="inline-flex h-11 items-center justify-center rounded-lg border border-white/[0.12] bg-white/[0.03] px-5 text-[13.5px] font-semibold text-white/80 transition-colors hover:border-white/25 hover:text-white">
+              <Link href={downloadHref} className="inline-flex h-11 items-center justify-center rounded-lg border border-white/[0.12] bg-white/[0.03] px-5 text-[13.5px] font-semibold text-white/80 transition-colors hover:border-white/25 hover:text-white">
                 Back to top
               </Link>
             </div>
@@ -1353,8 +1361,8 @@ export function LinearDownload({ signedIn }: { signedIn: boolean }) {
             <span>© {new Date().getFullYear()} Kairos. Time well spent.</span>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2 font-medium">
-            <Link href="/preview/linear" className="transition-colors hover:text-white/60">Overview</Link>
-            <Link href="/preview/linear#pricing" className="transition-colors hover:text-white/60">Pricing</Link>
+            <Link href={homeHref} className="transition-colors hover:text-white/60">Overview</Link>
+            <Link href={`${homeHref}#pricing`} className="transition-colors hover:text-white/60">Pricing</Link>
             <Link href="/terms" className="transition-colors hover:text-white/60">Terms</Link>
             <Link href="/privacy" className="transition-colors hover:text-white/60">Privacy</Link>
             <Link href="/refund" className="transition-colors hover:text-white/60">Refund Policy</Link>
