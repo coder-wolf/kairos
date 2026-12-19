@@ -9,7 +9,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
@@ -23,7 +22,8 @@ import live.kairos.android.ui.theme.KairosColors
 import live.kairos.android.ui.theme.KairosTheme
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: AppViewModel by viewModels()
+    private val viewModel: AppViewModel
+        get() = (application as KairosApplication).appViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,16 +61,6 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(FocusService.EXTRA_OPEN_TIMER, false)) {
             intent.removeExtra(FocusService.EXTRA_OPEN_TIMER)
             viewModel.selectTab(AppTab.TIMER)
-        }
-        if (intent.getBooleanExtra(FocusService.EXTRA_PAUSE_TIMER, false)) {
-            intent.removeExtra(FocusService.EXTRA_PAUSE_TIMER)
-            viewModel.selectTab(AppTab.TIMER)
-            viewModel.pauseActiveFocus()
-        }
-        if (intent.getBooleanExtra(FocusService.EXTRA_STOP_TIMER, false)) {
-            intent.removeExtra(FocusService.EXTRA_STOP_TIMER)
-            viewModel.selectTab(AppTab.TIMER)
-            viewModel.stopActiveFocus()
         }
         val data = intent.data ?: return
         if (data.scheme == "kairos" && data.host == "auth") {

@@ -101,24 +101,8 @@ class FocusService : Service() {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val pause = PendingIntent.getActivity(
-            this,
-            4,
-            Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                putExtra(EXTRA_PAUSE_TIMER, true)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val stop = PendingIntent.getActivity(
-            this,
-            5,
-            Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                putExtra(EXTRA_STOP_TIMER, true)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val pause = actionIntent(ACTION_PAUSE_TIMER, 4)
+        val stop = actionIntent(ACTION_STOP_TIMER, 5)
         val now = System.currentTimeMillis()
         val seconds = if (countDown) {
             if (endAt > 0L) ((endAt - now) / 1000).coerceAtLeast(0) else 0
@@ -180,24 +164,8 @@ class FocusService : Service() {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val pause = PendingIntent.getActivity(
-            this,
-            6,
-            Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                putExtra(EXTRA_PAUSE_TIMER, true)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val stop = PendingIntent.getActivity(
-            this,
-            3,
-            Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                putExtra(EXTRA_STOP_TIMER, true)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val pause = actionIntent(ACTION_PAUSE_TIMER, 6)
+        val stop = actionIntent(ACTION_STOP_TIMER, 3)
         val body = "$projectName has been running for ${formatAge(elapsedSeconds)}. Stop it or keep going?"
         val notification = NotificationCompat.Builder(this, REMINDER_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_kairos)
@@ -215,6 +183,14 @@ class FocusService : Service() {
             .build()
         getSystemService(NotificationManager::class.java).notify(REMINDER_NOTIFICATION_ID, notification)
     }
+
+    private fun actionIntent(action: String, requestCode: Int): PendingIntent =
+        PendingIntent.getBroadcast(
+            this,
+            requestCode,
+            Intent(this, FocusActionReceiver::class.java).setAction(action),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
     private fun formatAge(seconds: Long): String {
         val hours = seconds / 3600
@@ -324,8 +300,8 @@ class FocusService : Service() {
         private const val COMPLETE_NOTIFICATION_ID = 42
         private const val REMINDER_NOTIFICATION_ID = 43
         const val EXTRA_OPEN_TIMER = "open_timer"
-        const val EXTRA_PAUSE_TIMER = "pause_timer"
-        const val EXTRA_STOP_TIMER = "stop_timer"
+        const val ACTION_PAUSE_TIMER = "live.kairos.android.action.PAUSE_TIMER"
+        const val ACTION_STOP_TIMER = "live.kairos.android.action.STOP_TIMER"
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_ELAPSED = "elapsed"
         private const val EXTRA_END_AT = "end_at"

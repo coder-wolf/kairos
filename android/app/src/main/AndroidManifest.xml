@@ -43,5 +43,9 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="focus_timer" />
         </service>
+
+        <receiver
+            android:name=".service.FocusActionReceiver"
+            android:exported="false" />
     </application>
 </manifest>

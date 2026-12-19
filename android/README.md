@@ -32,7 +32,7 @@ The release build ignores `devToken` and uses the browser handoff.
 
 Built locally:
 
-- `dist/Kairos-Android-1.4.23.aab` — release Android App Bundle for Play upload (current `versionName`)
+- `dist/Kairos-Android-1.4.24.aab` — release Android App Bundle for Play upload (current `versionName`)
 - Older `dist/Kairos-Android-1.0.0.*` files are historical preview artifacts signed with the retired preview key
 
 Releases are signed with the Play **upload key** in `keystore/` (`kairos-upload.jks`, signing config `upload`) for Google Play App Signing — Google holds the app-signing key. The old `kairos-preview` key is retired for releases. See [docs/PLAY_STORE.md](docs/PLAY_STORE.md) for the full publishing checklist, including Play Billing setup.
