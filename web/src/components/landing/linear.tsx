@@ -587,6 +587,120 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
+        {/* Android timer themes */}
+        <section
+          id="themes"
+          className="relative scroll-mt-20 overflow-hidden border-b border-white/[0.06] bg-[#090a0e] py-24 md:py-32"
+          aria-labelledby="themes-heading"
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 26% 24% at 24% 32%, rgba(185,215,140,0.10), transparent 68%), radial-gradient(ellipse 26% 24% at 39% 32%, rgba(255,179,45,0.10), transparent 68%), radial-gradient(ellipse 26% 24% at 51% 32%, rgba(77,255,120,0.08), transparent 68%), radial-gradient(ellipse 26% 24% at 64% 32%, rgba(255,79,216,0.10), transparent 68%), radial-gradient(ellipse 26% 24% at 77% 32%, rgba(79,157,255,0.10), transparent 68%), radial-gradient(ellipse 42% 46% at 10% 58%, rgba(79,141,247,0.12), transparent 68%), radial-gradient(ellipse 40% 44% at 29% 60%, rgba(45,212,168,0.10), transparent 68%), radial-gradient(ellipse 38% 44% at 50% 58%, rgba(139,124,246,0.10), transparent 68%), radial-gradient(ellipse 36% 44% at 70% 60%, rgba(232,223,207,0.07), transparent 68%), radial-gradient(ellipse 42% 48% at 90% 58%, rgba(255,226,52,0.07), transparent 68%)",
+            }}
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"
+          />
+          <div className="relative mx-auto max-w-6xl px-5 md:px-8">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a99cff]">
+                Android timer themes
+              </p>
+              <h2
+                id="themes-heading"
+                className="mt-3 text-balance text-[32px] font-semibold leading-[1.06] tracking-[-0.045em] md:text-[46px]"
+              >
+                One timer. <span className="block text-white/35">A mood for every focus.</span>
+              </h2>
+              <p className="mx-auto mt-4 max-w-2xl text-[14.5px] leading-7 text-white/50">
+                Five retro hardware classics, followed by five more favourites: obsidian glass, rainforest rain,
+                terminal night, newsprint, and high-contrast yellow. Each one restyles the timer, fullscreen,
+                and navigation.
+              </p>
+            </div>
+
+            <div className="relative mt-14 lg:mt-20">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute left-1/2 top-[47%] hidden h-px w-full -translate-x-1/2 bg-gradient-to-r from-transparent via-white/[0.09] to-transparent lg:block"
+              />
+              <div
+                aria-hidden
+                className="pointer-events-none absolute left-1/2 top-[48%] h-[380px] w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-[100%] bg-[#6f5ef2]/[0.09] blur-[120px]"
+              />
+
+              {/* Mobile and tablet: one continuous snap rail, retro first. */}
+              <div className="theme-hide-scrollbar relative -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 pt-3 lg:hidden">
+                {mobileThemes.map((theme, index) => (
+                  <MobileThemePhone key={theme.name} theme={theme} index={index} className="w-[156px] sm:w-[178px]" />
+                ))}
+              </div>
+
+              {/* Desktop: three retro hardware themes, then a row of other styles. */}
+              <div className="hidden lg:block">
+                <div className="relative space-y-14">
+                  <div>
+                    <div className="mb-8 flex items-center justify-center gap-4">
+                      <span aria-hidden className="h-px w-12 bg-gradient-to-r from-transparent to-[#f6c177]/50" />
+                      <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-[#f6c177]/75">
+                        Five retro hardware themes
+                      </span>
+                      <span aria-hidden className="h-px w-12 bg-gradient-to-l from-transparent to-[#f6c177]/50" />
+                    </div>
+                    <div className="grid grid-cols-5 items-start gap-4 px-2">
+                      {retroThemes.map((theme, index) => (
+                        <MobileThemePhone
+                          key={theme.name}
+                          theme={theme}
+                          index={index}
+                          className="mx-auto w-full max-w-[158px]"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="pb-4">
+                    <div className="mb-8 flex items-center justify-center gap-4">
+                      <span aria-hidden className="h-px w-12 bg-gradient-to-r from-transparent to-[#a99cff]/50" />
+                      <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-[#a99cff]/75">
+                        More timer themes
+                      </span>
+                      <span aria-hidden className="h-px w-12 bg-gradient-to-l from-transparent to-[#a99cff]/50" />
+                    </div>
+                    <div className="grid grid-cols-5 items-start gap-4 px-2">
+                      {otherThemes.map((theme, index) => (
+                        <MobileThemePhone
+                          key={theme.name}
+                          theme={theme}
+                          index={retroThemes.length + index}
+                          className="mx-auto w-full max-w-[158px]"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:mt-12 sm:flex-row sm:gap-8">
+              <Link
+                href="/download#android"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-5 text-[12px] font-semibold text-white/80 backdrop-blur transition-colors hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
+              >
+                <Smartphone className="h-3.5 w-3.5 text-[#b3a7ff]" aria-hidden />
+                See Kairos for Android
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+              <p className="text-center text-[11px] text-white/35 sm:text-left">
+                Styled themes are included with Pro · preview any theme free for 10 minutes
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* Bento features */}
         <section id="features" className="relative scroll-mt-20 py-24 md:py-32" aria-labelledby="features-heading">
           <div className="mx-auto max-w-6xl px-5 md:px-8">
@@ -981,120 +1095,6 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
               >
                 Set your first goal <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Android timer themes */}
-        <section
-          id="themes"
-          className="relative scroll-mt-20 overflow-hidden border-y border-white/[0.06] bg-[#090a0e] py-24 md:py-32"
-          aria-labelledby="themes-heading"
-        >
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(ellipse 26% 24% at 24% 32%, rgba(185,215,140,0.10), transparent 68%), radial-gradient(ellipse 26% 24% at 39% 32%, rgba(255,179,45,0.10), transparent 68%), radial-gradient(ellipse 26% 24% at 51% 32%, rgba(77,255,120,0.08), transparent 68%), radial-gradient(ellipse 26% 24% at 64% 32%, rgba(255,79,216,0.10), transparent 68%), radial-gradient(ellipse 26% 24% at 77% 32%, rgba(79,157,255,0.10), transparent 68%), radial-gradient(ellipse 42% 46% at 10% 58%, rgba(79,141,247,0.12), transparent 68%), radial-gradient(ellipse 40% 44% at 29% 60%, rgba(45,212,168,0.10), transparent 68%), radial-gradient(ellipse 38% 44% at 50% 58%, rgba(139,124,246,0.10), transparent 68%), radial-gradient(ellipse 36% 44% at 70% 60%, rgba(232,223,207,0.07), transparent 68%), radial-gradient(ellipse 42% 48% at 90% 58%, rgba(255,226,52,0.07), transparent 68%)",
-            }}
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"
-          />
-          <div className="relative mx-auto max-w-6xl px-5 md:px-8">
-            <div className="mx-auto max-w-3xl text-center">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a99cff]">
-                Android timer themes
-              </p>
-              <h2
-                id="themes-heading"
-                className="mt-3 text-balance text-[32px] font-semibold leading-[1.06] tracking-[-0.045em] md:text-[46px]"
-              >
-                One timer. <span className="block text-white/35">A mood for every focus.</span>
-              </h2>
-              <p className="mx-auto mt-4 max-w-2xl text-[14.5px] leading-7 text-white/50">
-                Five retro hardware classics, followed by five more favourites: obsidian glass, rainforest rain,
-                terminal night, newsprint, and high-contrast yellow. Each one restyles the timer, fullscreen,
-                and navigation.
-              </p>
-            </div>
-
-            <div className="relative mt-14 lg:mt-20">
-              <div
-                aria-hidden
-                className="pointer-events-none absolute left-1/2 top-[47%] hidden h-px w-full -translate-x-1/2 bg-gradient-to-r from-transparent via-white/[0.09] to-transparent lg:block"
-              />
-              <div
-                aria-hidden
-                className="pointer-events-none absolute left-1/2 top-[48%] h-[380px] w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-[100%] bg-[#6f5ef2]/[0.09] blur-[120px]"
-              />
-
-              {/* Mobile and tablet: one continuous snap rail, retro first. */}
-              <div className="theme-hide-scrollbar relative -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 pt-3 lg:hidden">
-                {mobileThemes.map((theme, index) => (
-                  <MobileThemePhone key={theme.name} theme={theme} index={index} className="w-[156px] sm:w-[178px]" />
-                ))}
-              </div>
-
-              {/* Desktop: three retro hardware themes, then a row of other styles. */}
-              <div className="hidden lg:block">
-                <div className="relative space-y-14">
-                  <div>
-                    <div className="mb-8 flex items-center justify-center gap-4">
-                      <span aria-hidden className="h-px w-12 bg-gradient-to-r from-transparent to-[#f6c177]/50" />
-                      <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-[#f6c177]/75">
-                        Five retro hardware themes
-                      </span>
-                      <span aria-hidden className="h-px w-12 bg-gradient-to-l from-transparent to-[#f6c177]/50" />
-                    </div>
-                    <div className="grid grid-cols-5 items-start gap-4 px-2">
-                      {retroThemes.map((theme, index) => (
-                        <MobileThemePhone
-                          key={theme.name}
-                          theme={theme}
-                          index={index}
-                          className="mx-auto w-full max-w-[158px]"
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <div className="pb-4">
-                    <div className="mb-8 flex items-center justify-center gap-4">
-                      <span aria-hidden className="h-px w-12 bg-gradient-to-r from-transparent to-[#a99cff]/50" />
-                      <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-[#a99cff]/75">
-                        More timer themes
-                      </span>
-                      <span aria-hidden className="h-px w-12 bg-gradient-to-l from-transparent to-[#a99cff]/50" />
-                    </div>
-                    <div className="grid grid-cols-5 items-start gap-4 px-2">
-                      {otherThemes.map((theme, index) => (
-                        <MobileThemePhone
-                          key={theme.name}
-                          theme={theme}
-                          index={retroThemes.length + index}
-                          className="mx-auto w-full max-w-[158px]"
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:mt-12 sm:flex-row sm:gap-8">
-              <Link
-                href="/download#android"
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-5 text-[12px] font-semibold text-white/80 backdrop-blur transition-colors hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
-              >
-                <Smartphone className="h-3.5 w-3.5 text-[#b3a7ff]" aria-hidden />
-                See Kairos for Android
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-              </Link>
-              <p className="text-center text-[11px] text-white/35 sm:text-left">
-                Styled themes are included with Pro · preview any theme free for 10 minutes
-              </p>
             </div>
           </div>
         </section>
