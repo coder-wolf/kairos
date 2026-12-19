@@ -83,7 +83,7 @@ object TimerThemeCatalog {
         TimerThemeCategory(
             id = "nature",
             name = "Nature",
-            description = "Pressed botanicals, rainforest rain and zen sand.",
+            description = "Pressed botanicals, rainforest rain, zen sand and a living aquarium.",
         ),
         TimerThemeCategory(
             id = "glass",

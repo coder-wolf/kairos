@@ -397,6 +397,15 @@ fun SettingsScreen(
                             )
                         }
                     }
+                    if (selectedTheme.id == "nature-aquarium") {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Reef photo: shankar s. · CC BY 2.0 · via Wikimedia Commons",
+                            fontSize = 8.5.sp,
+                            lineHeight = 12.sp,
+                            color = KairosColors.TextFaint,
+                        )
+                    }
                 }
             }
         }

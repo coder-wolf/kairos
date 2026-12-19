@@ -465,6 +465,7 @@ private fun timerTypography(id: String): TimerDigitTypography = when (id) {
     "nature-botanical" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Normal, spacing = 0.6f)
     "nature-rain" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 2.2f)
     "nature-zen" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Medium, spacing = 0f)
+    "nature-aquarium" -> TimerDigitTypography(FontFamily.Monospace, FontWeight.Bold, spacing = 1.4f)
     "season-winter" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 2.4f)
     "season-autumn" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Bold, spacing = 0f)
     "season-spring" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Normal, italic = true, spacing = 0.5f)
@@ -651,6 +652,21 @@ private val extraStyledThemes = listOf(
         border = Color(0xFF9B8F7C), cornerRadius = 22.dp, shadowOffset = 4.dp, hardShadow = Color(0x447D7463),
         pattern = RetroPattern.ZEN_GARDEN, titleFont = FontFamily.Serif, labelFont = FontFamily.Monospace,
         headerLeft = "ZEN GARDEN", headerMid = "RAKED SAND",
+    ),
+    styledTheme(
+        id = "nature-aquarium", name = "Aquarium", categoryId = "nature",
+        subtitle = "Rising bubbles, reef fish & a rusty brass clock",
+        brandSubtitle = "AQUARIUM · TIDE",
+        bgTop = Color(0xFF0B6787), bgBottom = Color(0xFF04293D),
+        panelTop = Color(0xFF063C50), panelBottom = Color(0xFF042A3A), inset = Color(0xFF0A4A5E),
+        ink = Color(0xFFF0FBF7), inkSoft = Color(0xFFA7D7D7),
+        accent = Color(0xFFE3A25A), accentAlt = Color(0xFF63E6D8), accentInk = Color(0xFF06202A),
+        border = Color(0xFF3B98A0), borderWidth = 1.5.dp, cornerRadius = 20.dp,
+        shadowOffset = 3.dp, hardShadow = Color(0x66030D0A),
+        pattern = RetroPattern.NONE, titleFont = FontFamily.Serif, labelFont = FontFamily.Monospace,
+        digitStyle = RetroDigitStyle.TEXT, dialStyle = RetroDialStyle.OSC,
+        headerLeft = "AQUARIUM", headerMid = "TIDE CLOCK",
+        workingLabel = "WORKING ON", projectLabel = "PROJECT", editLabel = "EDIT TIME",
     ),
     // Glass / aurora
     styledTheme(

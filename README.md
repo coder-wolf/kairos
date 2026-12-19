@@ -27,7 +27,7 @@
 <p>
   <img alt="macOS" src="https://img.shields.io/badge/macOS-1.0.5-000?logo=apple&logoColor=white" />
   <img alt="Windows" src="https://img.shields.io/badge/Windows-1.0.5-0078D4?logo=windows&logoColor=white" />
-  <img alt="Android" src="https://img.shields.io/badge/Android-1.4.20-3DDC84?logo=android&logoColor=black" />
+  <img alt="Android" src="https://img.shields.io/badge/Android-1.4.21-3DDC84?logo=android&logoColor=black" />
 </p>
 
 <p>
@@ -175,6 +175,12 @@ rather than checkboxes.
 </table>
 
 <h4>Theme gallery</h4>
+
+<p align="center">
+  <img src="android/docs/screenshots/styled/nature-aquarium.png" alt="Aquarium timer theme with a real reef aquarium photo, glass reflections, bubbles, and a rusty brass clock" width="260">
+  <br/><sub><b>New — Aquarium: real reef photograph, glass reflections, bubbles &amp; a rusty brass clock</b><br/>
+  Reef photo: shankar s. · CC BY 2.0 · <a href="android/docs/CREDITS.md">credits</a></sub>
+</p>
 
 <table>
   <tr>
