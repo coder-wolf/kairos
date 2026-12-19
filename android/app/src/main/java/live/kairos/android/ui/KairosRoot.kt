@@ -22,6 +22,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
@@ -60,6 +61,22 @@ fun KairosRoot(
     onOpenWeb: (String) -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
+    val appPalette = remember(state.timerThemeId, state.timerAccentHex) {
+        TimerThemeCatalog.appPalette(state.timerThemeId, state.timerAccentHex)
+    }
+    SideEffect {
+        KairosColors.setPalette(appPalette)
+    }
+    val rootView = LocalView.current
+    val styledTheme = TimerThemeCatalog.byId(state.timerThemeId)
+    SideEffect {
+        val window = rootView.context.findActivity()?.window ?: return@SideEffect
+        val controller = WindowCompat.getInsetsController(window, rootView)
+        controller.isAppearanceLightStatusBars =
+            styledTheme.isStyled && TimerThemeCatalog.usesLightSystemBars(styledTheme.id)
+        controller.isAppearanceLightNavigationBars =
+            styledTheme.isStyled && TimerThemeCatalog.usesLightBottomNav(styledTheme.id)
+    }
     when {
         !state.initialized -> Splash()
         !state.signedIn -> SignInScreen(
@@ -101,7 +118,7 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
         val window = view.context.findActivity()?.window ?: return@SideEffect
         val controller = WindowCompat.getInsetsController(window, view)
         controller.isAppearanceLightStatusBars =
-            state.tab == AppTab.TIMER && timerTheme.isStyled && TimerThemeCatalog.usesLightSystemBars(timerTheme.id)
+            timerTheme.isStyled && TimerThemeCatalog.usesLightSystemBars(timerTheme.id)
         controller.isAppearanceLightNavigationBars =
             timerTheme.isStyled && TimerThemeCatalog.usesLightBottomNav(timerTheme.id)
     }

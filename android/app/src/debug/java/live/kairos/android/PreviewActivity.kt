@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +68,14 @@ class PreviewActivity : ComponentActivity() {
         setContent {
             KairosTheme {
                 val mode = previewMode.value
+                val previewThemeExtra = intent.getStringExtra("theme")
+                val previewAccentExtra = intent.getStringExtra("accent") ?: TimerThemeCatalog.DEFAULT_ACCENT_HEX
+                if (previewThemeExtra != null) {
+                    val previewPalette = remember(previewThemeExtra, previewAccentExtra) {
+                        TimerThemeCatalog.appPalette(previewThemeExtra, previewAccentExtra)
+                    }
+                    SideEffect { KairosColors.setPalette(previewPalette) }
+                }
                 val retroStyleId = if (isRetroMode(mode)) retroStyleIdForMode(mode) else null
                 val retroBg = if (retroStyleId != null) TimerThemeCatalog.byId(retroStyleId).backgroundTop else KairosColors.Bg
                 Surface(

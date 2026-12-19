@@ -19,6 +19,7 @@ data class TimerThemeOption(
     val backgroundTop: Color,
     val lightStatusBars: Boolean,
     val lightBottomNav: Boolean,
+    val palette: KairosPalette,
 )
 
 object TimerThemeCatalog {
@@ -45,12 +46,12 @@ object TimerThemeCatalog {
         TimerThemeCategory(
             id = "nature",
             name = "Nature",
-            description = "Forest, ocean and sand palettes with organic contours.",
+            description = "Pressed botanicals, rainforest rain and zen sand.",
         ),
         TimerThemeCategory(
             id = "glass",
             name = "Glass / Aurora",
-            description = "Soft light fields and translucent aurora glow.",
+            description = "Prism, frost and obsidian liquid glass.",
         ),
         TimerThemeCategory(
             id = "neon",
@@ -99,6 +100,7 @@ object TimerThemeCatalog {
         backgroundTop = KairosColors.Bg,
         lightStatusBars = false,
         lightBottomNav = false,
+        palette = KairosPalettes.classic(DEFAULT_ACCENT_HEX),
     )
 
     private val styledOptions: List<TimerThemeOption> = styledThemeMetas().map { meta ->
@@ -112,6 +114,7 @@ object TimerThemeCatalog {
             backgroundTop = meta.backgroundTop,
             lightStatusBars = meta.lightStatusBars,
             lightBottomNav = meta.lightBottomNav,
+            palette = meta.palette,
         )
     }
 
@@ -133,4 +136,7 @@ object TimerThemeCatalog {
 
     fun usesLightBottomNav(id: String): Boolean =
         all.firstOrNull { it.id == id }?.lightBottomNav == true
+
+    fun appPalette(themeId: String, accentHex: String): KairosPalette =
+        if (isStyled(themeId)) byId(themeId).palette else KairosPalettes.classic(accentHex)
 }

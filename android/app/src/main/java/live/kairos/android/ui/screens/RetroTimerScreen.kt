@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -34,6 +35,7 @@ import live.kairos.android.data.*
 import live.kairos.android.ui.UiState
 import live.kairos.android.ui.components.TimeStepperDialog
 import live.kairos.android.ui.theme.KairosColors
+import live.kairos.android.ui.theme.KairosPalette
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
@@ -43,7 +45,8 @@ internal enum class RetroPattern {
     LCD_GRID, GAMEBOY_DOTS, CRT_SCAN, WIN95_DESKTOP, VAPOR_GRID,
     BLUEPRINT, WOODGRAIN, PAPER, LED_METAL,
     NONE, ORGANIC, AURORA, NEON_CIRCUIT, HUD, LEATHER, HALFTONE,
-    CODE_LINES, SNOW, LEAVES, BLOSSOM
+    CODE_LINES, SNOW, LEAVES, BLOSSOM,
+    BOTANICAL, RAINFOREST_RAIN, ZEN_GARDEN, PRISM_RAYS, FROST_CRYSTALS, OBSIDIAN_SHEEN
 }
 
 internal enum class RetroDigitStyle { SEGMENTED, GLOW, TEXT, FLIP }
@@ -448,17 +451,18 @@ private data class TimerDigitTypography(
 )
 
 private fun timerTypography(id: String): TimerDigitTypography = when (id) {
-    "glass-aurora", "glass-rose", "glass-arctic" ->
-        TimerDigitTypography(FontFamily.SansSerif, FontWeight.Normal, spacing = 1.2f)
+    "glass-prism" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 1.8f)
+    "glass-frost" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 2.0f)
+    "glass-obsidian" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Normal, spacing = 1.4f)
     "minimal-mono" -> TimerDigitTypography(FontFamily.Monospace, FontWeight.Light, spacing = 0f)
     "minimal-white" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 1.2f)
     "minimal-stone" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Normal, spacing = 0f)
     "contrast-dark" -> TimerDigitTypography(FontFamily.Monospace, FontWeight.Black, spacing = -2f)
     "contrast-light" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Black, spacing = -3f)
     "contrast-yellow" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Black, spacing = -2f)
-    "nature-forest" -> TimerDigitTypography(FontFamily.Serif, FontWeight.SemiBold, spacing = 0f)
-    "nature-ocean" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 2f)
-    "nature-dune" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Bold, spacing = -0.5f)
+    "nature-botanical" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Normal, spacing = 0.6f)
+    "nature-rain" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 2.2f)
+    "nature-zen" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Medium, spacing = 0f)
     "season-winter" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 2.4f)
     "season-autumn" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Bold, spacing = 0f)
     "season-spring" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Normal, italic = true, spacing = 0.5f)
@@ -615,67 +619,67 @@ private val extraStyledThemes = listOf(
     ),
     // Nature / organic
     styledTheme(
-        id = "nature-forest", name = "Forest Canopy", categoryId = "nature",
-        subtitle = "Deep greens & contours", brandSubtitle = "NATURE · FOREST",
-        bgTop = Color(0xFF0F2418), bgBottom = Color(0xFF0A1A11),
-        panelTop = Color(0xFF173525), panelBottom = Color(0xFF10261A), inset = Color(0xFF1E3F2D),
-        ink = Color(0xFFE8F3E4), inkSoft = Color(0xFF9FC4A8),
-        accent = Color(0xFF7ED9A0), accentAlt = Color(0xFFC7F0B8), accentInk = Color(0xFF0A1A11),
-        border = Color(0xFF4E8F66), cornerRadius = 16.dp, shadowOffset = 3.dp, hardShadow = Color(0x66030D07),
-        pattern = RetroPattern.ORGANIC, titleFont = FontFamily.Serif, digitStyle = RetroDigitStyle.SEGMENTED,
+        id = "nature-botanical", name = "Pressed Botanical", categoryId = "nature",
+        subtitle = "Herbarium paper & fern ink", brandSubtitle = "NATURE · BOTANICAL",
+        bgTop = Color(0xFFEEF0E4), bgBottom = Color(0xFFDCE2CE),
+        panelTop = Color(0xFFF9F7ED), panelBottom = Color(0xFFEDF0E0), inset = Color(0xFFFFFDF6),
+        ink = Color(0xFF23331F), inkSoft = Color(0xFF65755A),
+        accent = Color(0xFF4D7C3A), accentAlt = Color(0xFFC68B3C), accentInk = Color(0xFFFFFDF6),
+        border = Color(0xFF6E8560), cornerRadius = 18.dp, shadowOffset = 3.dp, hardShadow = Color(0x336E8560),
+        pattern = RetroPattern.BOTANICAL, titleFont = FontFamily.Serif, labelFont = FontFamily.Monospace,
+        headerLeft = "HERBARIUM", headerMid = "SPECIMEN 07",
     ),
     styledTheme(
-        id = "nature-ocean", name = "Ocean Tide", categoryId = "nature",
-        subtitle = "Deep teal & flowing waves", brandSubtitle = "NATURE · OCEAN",
-        bgTop = Color(0xFF0B2430), bgBottom = Color(0xFF071820),
-        panelTop = Color(0xFF123845), panelBottom = Color(0xFF0D2A35), inset = Color(0xFF184552),
-        ink = Color(0xFFE7F6FA), inkSoft = Color(0xFF93C5D4),
-        accent = Color(0xFF5DD6E8), accentAlt = Color(0xFFA8F0D1), accentInk = Color(0xFF071820),
-        border = Color(0xFF3B7C8D), cornerRadius = 16.dp, shadowOffset = 3.dp, hardShadow = Color(0x66040D12),
-        pattern = RetroPattern.ORGANIC, digitStyle = RetroDigitStyle.GLOW, glowColor = Color(0xFF5DD6E8),
+        id = "nature-rain", name = "Rainforest Rain", categoryId = "nature",
+        subtitle = "Deep emerald & falling rain", brandSubtitle = "NATURE · RAIN",
+        bgTop = Color(0xFF061713), bgBottom = Color(0xFF0B2620),
+        panelTop = Color(0xFF0E322A), panelBottom = Color(0xFF0A241E), inset = Color(0xFF134038),
+        ink = Color(0xFFE7FBF3), inkSoft = Color(0xFF8EC9B6),
+        accent = Color(0xFF4BE0B0), accentAlt = Color(0xFF7FD8FF), accentInk = Color(0xFF04130F),
+        border = Color(0xFF2A7B68), cornerRadius = 20.dp, shadowOffset = 3.dp, hardShadow = Color(0x66030D0A),
+        pattern = RetroPattern.RAINFOREST_RAIN, headerLeft = "CANOPY", headerMid = "MONSOON",
     ),
     styledTheme(
-        id = "nature-dune", name = "Desert Dune", categoryId = "nature",
-        subtitle = "Sand, clay & cactus green", brandSubtitle = "NATURE · DUNE",
-        bgTop = Color(0xFFD9BE94), bgBottom = Color(0xFFC7A678),
-        panelTop = Color(0xFFEAD7B8), panelBottom = Color(0xFFDEC29B), inset = Color(0xFFF5E9D2),
-        ink = Color(0xFF3A2A1B), inkSoft = Color(0xFF7C6247),
-        accent = Color(0xFF8C5A2B), accentAlt = Color(0xFF3F6A54), accentInk = Color(0xFFF5E9D2),
-        border = Color(0xFF6A4A2D), cornerRadius = 18.dp, shadowOffset = 4.dp, hardShadow = Color(0x553A2412),
-        pattern = RetroPattern.ORGANIC, titleFont = FontFamily.Serif, labelFont = FontFamily.Monospace,
+        id = "nature-zen", name = "Zen Sand Garden", categoryId = "nature",
+        subtitle = "Raked sand & moss stone", brandSubtitle = "NATURE · ZEN",
+        bgTop = Color(0xFFE9DFC9), bgBottom = Color(0xFFD5C5A6),
+        panelTop = Color(0xFFF4ECDB), panelBottom = Color(0xFFE6DAC3), inset = Color(0xFFFAF5E9),
+        ink = Color(0xFF3B352B), inkSoft = Color(0xFF7D7463),
+        accent = Color(0xFF6D8B58), accentAlt = Color(0xFFB08C5A), accentInk = Color(0xFFFAF5E9),
+        border = Color(0xFF9B8F7C), cornerRadius = 22.dp, shadowOffset = 4.dp, hardShadow = Color(0x447D7463),
+        pattern = RetroPattern.ZEN_GARDEN, titleFont = FontFamily.Serif, labelFont = FontFamily.Monospace,
+        headerLeft = "ZEN GARDEN", headerMid = "RAKED SAND",
     ),
     // Glass / aurora
     styledTheme(
-        id = "glass-aurora", name = "Aurora Borealis", categoryId = "glass",
-        subtitle = "Green-violet northern glass", brandSubtitle = "GLASS · AURORA",
-        bgTop = Color(0xFF07151F), bgBottom = Color(0xFF0B1D2E),
-        panelTop = Color(0xFF102A3A), panelBottom = Color(0xFF0B2233), inset = Color(0xFF0A1D2B),
-        ink = Color(0xFFEAFBFF), inkSoft = Color(0xFF9AC8DD),
-        accent = Color(0xFF54F0C8), accentAlt = Color(0xFF9C7CFF), accentInk = Color(0xFF05131B),
-        border = Color(0xFF4A9E9A), borderWidth = 1.5.dp, cornerRadius = 20.dp,
-        pattern = RetroPattern.AURORA, digitStyle = RetroDigitStyle.GLOW, dialStyle = RetroDialStyle.GLOW,
-        glowColor = Color(0xFF54F0C8),
+        id = "glass-prism", name = "Crystal Prism", categoryId = "glass",
+        subtitle = "Pearl glass & prismatic light", brandSubtitle = "PRISM · CRYSTAL",
+        bgTop = Color(0xFFEEF1F8), bgBottom = Color(0xFFDDE4F2),
+        panelTop = Color(0xFFF8F9FE), panelBottom = Color(0xFFE9EDF8), inset = Color(0xFFFFFFFF),
+        ink = Color(0xFF1E2433), inkSoft = Color(0xFF69738C),
+        accent = Color(0xFF7C6CFF), accentAlt = Color(0xFF38C6D9), accentInk = Color(0xFFFFFFFF),
+        border = Color(0xFFB9C2DE), borderWidth = 1.3.dp, cornerRadius = 18.dp,
+        pattern = RetroPattern.PRISM_RAYS, headerLeft = "PRISM", headerMid = "SPECTRUM",
     ),
     styledTheme(
-        id = "glass-rose", name = "Rose Quartz Glass", categoryId = "glass",
-        subtitle = "Blush glass & peach light", brandSubtitle = "GLASS · ROSE",
-        bgTop = Color(0xFF1D1226), bgBottom = Color(0xFF2A1630),
-        panelTop = Color(0xFF34203D), panelBottom = Color(0xFF251631), inset = Color(0xFF1A1022),
-        ink = Color(0xFFFFF0FA), inkSoft = Color(0xFFD1A8D9),
-        accent = Color(0xFFFF8DC7), accentAlt = Color(0xFFFFC6A8), accentInk = Color(0xFF240F20),
-        border = Color(0xFFA9679C), borderWidth = 1.5.dp, cornerRadius = 20.dp,
-        pattern = RetroPattern.AURORA, digitStyle = RetroDigitStyle.GLOW, dialStyle = RetroDialStyle.VAPOR,
-        glowColor = Color(0xFFFF8DC7),
+        id = "glass-frost", name = "Frosted Ice", categoryId = "glass",
+        subtitle = "Pale frost & ice crystals", brandSubtitle = "GLASS · FROST",
+        bgTop = Color(0xFFEAF4FA), bgBottom = Color(0xFFD3E5F1),
+        panelTop = Color(0xFFF7FBFE), panelBottom = Color(0xFFE4F0F8), inset = Color(0xFFFFFFFF),
+        ink = Color(0xFF173248), inkSoft = Color(0xFF64849B),
+        accent = Color(0xFF3F9EDB), accentAlt = Color(0xFF9B8CFF), accentInk = Color(0xFFFFFFFF),
+        border = Color(0xFFAECBDD), borderWidth = 1.3.dp, cornerRadius = 18.dp,
+        pattern = RetroPattern.FROST_CRYSTALS, headerLeft = "FROST", headerMid = "CRYSTAL",
     ),
     styledTheme(
-        id = "glass-arctic", name = "Arctic Glass", categoryId = "glass",
-        subtitle = "Icy pale blue glass", brandSubtitle = "GLASS · ARCTIC",
-        bgTop = Color(0xFFDCE8EE), bgBottom = Color(0xFFC4D6E0),
-        panelTop = Color(0xFFEEF5F8), panelBottom = Color(0xFFD9E6ED), inset = Color(0xFFF9FCFD),
-        ink = Color(0xFF142B37), inkSoft = Color(0xFF5D7B88),
-        accent = Color(0xFF2B9BD6), accentAlt = Color(0xFF8E7CF0), accentInk = Color(0xFF081A24),
-        border = Color(0xFF93B6C6), borderWidth = 1.5.dp, cornerRadius = 20.dp,
-        pattern = RetroPattern.AURORA,
+        id = "glass-obsidian", name = "Obsidian Glass", categoryId = "glass",
+        subtitle = "Black glass & petrol sheen", brandSubtitle = "OBSIDIAN · GLASS",
+        bgTop = Color(0xFF07090E), bgBottom = Color(0xFF0D111A),
+        panelTop = Color(0xFF121620), panelBottom = Color(0xFF0C1018), inset = Color(0xFF171C28),
+        ink = Color(0xFFF2F6FF), inkSoft = Color(0xFF9BA6BD),
+        accent = Color(0xFF6EE7FF), accentAlt = Color(0xFFA78BFA), accentInk = Color(0xFF05080D),
+        border = Color(0xFF44506B), borderWidth = 1.3.dp, cornerRadius = 18.dp,
+        pattern = RetroPattern.OBSIDIAN_SHEEN, headerLeft = "OBSIDIAN", headerMid = "PETROL",
     ),
     // Neon / cyberpunk
     styledTheme(
@@ -944,7 +948,48 @@ data class StyledThemeMeta(
     val backgroundTop: Color,
     val lightStatusBars: Boolean,
     val lightBottomNav: Boolean,
+    val palette: KairosPalette,
 )
+
+private fun appPaletteForStyle(style: RetroStyle): KairosPalette {
+    val light = style.bgTop.luminance() > 0.45f
+    val darkChrome = !light && style.bgInk != style.ink
+    val surface = when {
+        light -> style.panelTop
+        darkChrome -> lerp(style.bgTop, style.panelTop, 0.18f)
+        else -> style.panelTop
+    }
+    val surfaceRaised = when {
+        darkChrome -> lerp(surface, style.panelTop, 0.10f)
+        light -> lerp(style.panelTop, Color.White, 0.45f)
+        else -> lerp(style.panelTop, style.ink, 0.06f)
+    }
+    val surfaceAlt = when {
+        light -> style.panelBottom
+        darkChrome -> lerp(style.bgBottom, style.panelBottom, 0.18f)
+        else -> style.panelBottom
+    }
+    val text = style.bgInk
+    val textMuted = style.bgInkSoft
+    val textFaint = style.bgInkSoft.copy(alpha = 0.68f)
+    val accent = if (style.id == "win95") style.accentAlt else style.accent
+    val onAccent = if (style.id == "win95") Color.White else style.accentInk
+    val highContrast = style.categoryId == "contrast"
+    return KairosPalette(
+        bg = style.bgTop,
+        surface = surface,
+        surfaceRaised = surfaceRaised,
+        surfaceAlt = surfaceAlt,
+        line = text.copy(alpha = if (highContrast) 0.40f else 0.12f),
+        lineStrong = text.copy(alpha = if (highContrast) 0.72f else 0.24f),
+        text = text,
+        textMuted = textMuted,
+        textFaint = textFaint,
+        accent = accent,
+        accentSoft = accent.copy(alpha = if (highContrast) 0.24f else 0.18f),
+        onAccent = onAccent,
+    )
+}
 
 fun styledThemeMetas(): List<StyledThemeMeta> = allStyledThemes.map { style ->
     StyledThemeMeta(
@@ -956,6 +1001,7 @@ fun styledThemeMetas(): List<StyledThemeMeta> = allStyledThemes.map { style ->
         backgroundTop = style.bgTop,
         lightStatusBars = style.bgTop.luminance() > 0.45f,
         lightBottomNav = style.panelTop.luminance() > 0.35f,
+        palette = appPaletteForStyle(style),
     )
 }
 
@@ -2585,6 +2631,177 @@ internal fun DrawScope.drawRetroBackground(style: RetroStyle) {
             )
         }
         RetroPattern.NONE -> Unit
+        RetroPattern.BOTANICAL -> {
+            repeat(10) { index ->
+                val bx = ((index * 71 + 13) % 100) / 100f * size.width
+                val by = ((index * 43 + 9) % 100) / 100f * size.height
+                val angle = (index * 53) % 360f
+                rotate(angle, Offset(bx, by)) {
+                    val stemEnd = by + 84.dp.toPx()
+                    drawLine(style.accent.copy(alpha = 0.26f), Offset(bx, by), Offset(bx, stemEnd), 1.8.dp.toPx())
+                    repeat(7) { k ->
+                        val t = (k + 1) / 8f
+                        val yy = by + (stemEnd - by) * t
+                        val len = 20.dp.toPx() * (1f - t * 0.55f)
+                        drawOval(
+                            color = style.accentAlt.copy(alpha = 0.20f),
+                            topLeft = Offset(bx - len, yy - 3.2.dp.toPx()),
+                            size = Size(len, 6.4.dp.toPx()),
+                        )
+                        drawOval(
+                            color = style.accent.copy(alpha = 0.14f),
+                            topLeft = Offset(bx, yy - 3.2.dp.toPx()),
+                            size = Size(len, 6.4.dp.toPx()),
+                        )
+                    }
+                }
+            }
+        }
+        RetroPattern.RAINFOREST_RAIN -> {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    listOf(Color(0x0014A090), Color(0x2614A090), Color(0x00060F0D)),
+                ),
+            )
+            repeat(90) { index ->
+                val x = ((index * 37 + 5) % 100) / 100f * size.width
+                val y = ((index * 61 + 17) % 100) / 100f * size.height
+                val len = (18f + (index % 4) * 9f).dp.toPx()
+                drawLine(
+                    color = style.accentAlt.copy(alpha = if (index % 3 == 0) 0.24f else 0.13f),
+                    start = Offset(x, y),
+                    end = Offset(x - len * 0.14f, y + len),
+                    strokeWidth = if (index % 5 == 0) 1.8.dp.toPx() else 1.1.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
+            repeat(9) { index ->
+                val lx = ((index * 83 + 21) % 100) / 100f * size.width
+                val ly = ((index * 47 + 31) % 100) / 100f * size.height
+                rotate((index * 67) % 360f, Offset(lx, ly)) {
+                    drawOval(
+                        color = style.accent.copy(alpha = 0.10f),
+                        topLeft = Offset(lx - 30.dp.toPx(), ly - 13.dp.toPx()),
+                        size = Size(60.dp.toPx(), 26.dp.toPx()),
+                    )
+                }
+            }
+        }
+        RetroPattern.ZEN_GARDEN -> {
+            val centers = listOf(
+                Offset(size.width * 0.25f, size.height * 0.26f),
+                Offset(size.width * 0.78f, size.height * 0.58f),
+            )
+            centers.forEach { centerPoint ->
+                for (ring in 1..9) {
+                    val radius = ring * 20.dp.toPx()
+                    val path = Path()
+                    var angle = 0.0
+                    while (angle <= 360.0) {
+                        val a = Math.toRadians(angle)
+                        val wobble = sin((angle * 0.04) + ring * 1.7).toFloat() * 2.6.dp.toPx()
+                        val px = centerPoint.x + cos(a).toFloat() * (radius + wobble)
+                        val py = centerPoint.y + sin(a).toFloat() * (radius + wobble)
+                        if (angle == 0.0) path.moveTo(px, py) else path.lineTo(px, py)
+                        angle += 6.0
+                    }
+                    drawPath(path, style.inkSoft.copy(alpha = 0.20f), style = Stroke(1.3.dp.toPx()))
+                }
+            }
+            val stones = listOf(
+                Offset(size.width * 0.58f, size.height * 0.30f) to 20.dp,
+                Offset(size.width * 0.68f, size.height * 0.35f) to 12.dp,
+                Offset(size.width * 0.20f, size.height * 0.72f) to 16.dp,
+            )
+            stones.forEach { (point, r) ->
+                drawOval(
+                    color = Color(0x332F2B24),
+                    topLeft = Offset(point.x - r.toPx(), point.y - r.toPx() * 0.62f),
+                    size = Size(r.toPx() * 2f, r.toPx() * 1.24f),
+                )
+                drawOval(
+                    color = style.accent.copy(alpha = 0.25f),
+                    topLeft = Offset(point.x - r.toPx() * 0.8f, point.y - r.toPx() * 0.5f),
+                    size = Size(r.toPx() * 1.2f, r.toPx() * 0.5f),
+                )
+            }
+        }
+        RetroPattern.PRISM_RAYS -> {
+            val beamColors = listOf(style.accent, style.accentAlt, Color.White, style.accent, style.accentAlt)
+            repeat(7) { index ->
+                val startX = -size.width * 0.35f + index * size.width * 0.23f
+                val color = beamColors[index % beamColors.size]
+                drawLine(
+                    color = color.copy(alpha = 0.09f),
+                    start = Offset(startX, 0f),
+                    end = Offset(startX + size.height * 0.45f, size.height),
+                    strokeWidth = (42f + (index % 3) * 16f).dp.toPx(),
+                    cap = StrokeCap.Butt,
+                )
+            }
+            repeat(5) { index ->
+                val x = size.width * (0.12f + index * 0.2f)
+                val y = size.height * (0.08f + (index % 2) * 0.12f)
+                drawLine(Color.White.copy(alpha = 0.55f), Offset(x - 8.dp.toPx(), y), Offset(x + 8.dp.toPx(), y), 1.4.dp.toPx())
+                drawLine(Color.White.copy(alpha = 0.55f), Offset(x, y - 8.dp.toPx()), Offset(x, y + 8.dp.toPx()), 1.4.dp.toPx())
+            }
+        }
+        RetroPattern.FROST_CRYSTALS -> {
+            val crystalColor = Color(0xFF74B9E6)
+            repeat(12) { index ->
+                val cx = ((index * 73 + 9) % 100) / 100f * size.width
+                val cy = ((index * 41 + 17) % 100) / 100f * size.height
+                val arm = (9f + (index % 3) * 5f).dp.toPx()
+                repeat(6) { armIndex ->
+                    val angle = Math.toRadians(armIndex * 60.0)
+                    val dx = cos(angle).toFloat() * arm
+                    val dy = sin(angle).toFloat() * arm
+                    drawLine(
+                        color = crystalColor.copy(alpha = 0.30f),
+                        start = Offset(cx, cy),
+                        end = Offset(cx + dx, cy + dy),
+                        strokeWidth = 1.3.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                    val branchAngle = angle + Math.toRadians(45.0)
+                    val bx = cx + dx * 0.6f
+                    val by = cy + dy * 0.6f
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.55f),
+                        start = Offset(bx, by),
+                        end = Offset(
+                            bx + cos(branchAngle).toFloat() * arm * 0.36f,
+                            by + sin(branchAngle).toFloat() * arm * 0.36f,
+                        ),
+                        strokeWidth = 1.1.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                }
+                drawCircle(crystalColor.copy(alpha = 0.22f), 2.2.dp.toPx(), Offset(cx, cy))
+            }
+        }
+        RetroPattern.OBSIDIAN_SHEEN -> {
+            val sheenColors = listOf(style.accent, style.accentAlt, Color.White, style.accent)
+            repeat(6) { index ->
+                val startX = -size.width * 0.3f + index * size.width * 0.28f
+                drawLine(
+                    color = sheenColors[index % sheenColors.size].copy(alpha = 0.08f),
+                    start = Offset(startX, 0f),
+                    end = Offset(startX + size.height * 0.62f, size.height),
+                    strokeWidth = (54f + (index % 3) * 22f).dp.toPx(),
+                    cap = StrokeCap.Butt,
+                )
+            }
+            repeat(4) { index ->
+                val startX = size.width * 0.1f + index * size.width * 0.28f
+                drawLine(
+                    color = Color.White.copy(alpha = 0.16f),
+                    start = Offset(startX, 0f),
+                    end = Offset(startX + size.height * 0.62f, size.height),
+                    strokeWidth = 1.2.dp.toPx(),
+                )
+            }
+        }
         RetroPattern.ORGANIC -> {
             val step = 44.dp.toPx()
             var baseY = -size.height * 0.05f

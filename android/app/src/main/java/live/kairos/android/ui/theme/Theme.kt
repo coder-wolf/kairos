@@ -6,26 +6,76 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+data class KairosPalette(
+    val bg: Color,
+    val surface: Color,
+    val surfaceRaised: Color,
+    val surfaceAlt: Color,
+    val line: Color,
+    val lineStrong: Color,
+    val text: Color,
+    val textMuted: Color,
+    val textFaint: Color,
+    val accent: Color,
+    val accentSoft: Color,
+    val onAccent: Color,
+)
+
+object KairosPalettes {
+    fun classic(accentHex: String): KairosPalette {
+        val raw = accentHex.removePrefix("#").take(6)
+        val rgb = raw.toLongOrNull(16)
+        val accent = if (rgb != null) Color(0xFF000000L or rgb) else KairosColors.Cobalt
+        val onAccent = if (accent.luminance() > 0.55f) Color(0xFF0B0C10) else Color.White
+        return KairosPalette(
+            bg = Color(0xFF0B0C10),
+            surface = Color(0xFF14161B),
+            surfaceRaised = Color(0xFF1B1E25),
+            surfaceAlt = Color(0xFF22262E),
+            line = Color(0x14FFFFFF),
+            lineStrong = Color(0x24FFFFFF),
+            text = Color(0xFFF4F1EA),
+            textMuted = Color(0xFF9A96A1),
+            textFaint = Color(0xFF66626D),
+            accent = accent,
+            accentSoft = accent.copy(alpha = 0.18f),
+            onAccent = onAccent,
+        )
+    }
+}
+
 object KairosColors {
-    val Bg = Color(0xFF0B0C10)
-    val Surface = Color(0xFF14161B)
-    val SurfaceRaised = Color(0xFF1B1E25)
-    val SurfaceAlt = Color(0xFF22262E)
-    val Line = Color(0x14FFFFFF)
-    val LineStrong = Color(0x24FFFFFF)
-    val Text = Color(0xFFF4F1EA)
-    val TextMuted = Color(0xFF9A96A1)
-    val TextFaint = Color(0xFF66626D)
-    val Accent = Color(0xFFF48562)
-    val AccentSoft = Color(0x26F48562)
+    private val defaultPalette = KairosPalettes.classic("#F48562")
+    private val paletteState = mutableStateOf(defaultPalette)
+
+    val palette: KairosPalette get() = paletteState.value
+    fun setPalette(value: KairosPalette) {
+        paletteState.value = value
+    }
+
+    val Bg: Color get() = palette.bg
+    val Surface: Color get() = palette.surface
+    val SurfaceRaised: Color get() = palette.surfaceRaised
+    val SurfaceAlt: Color get() = palette.surfaceAlt
+    val Line: Color get() = palette.line
+    val LineStrong: Color get() = palette.lineStrong
+    val Text: Color get() = palette.text
+    val TextMuted: Color get() = palette.textMuted
+    val TextFaint: Color get() = palette.textFaint
+    val Accent: Color get() = palette.accent
+    val AccentSoft: Color get() = palette.accentSoft
+
+    // Fixed brand/semantic colors used by specific features.
     val Cobalt = Color(0xFF5B8CFF)
     val CobaltBright = Color(0xFF86A8FF)
     val CobaltDeep = Color(0xFF2E5BFF)
@@ -106,23 +156,6 @@ object TimerPalettes {
     }
 }
 
-private val scheme = darkColorScheme(
-    primary = KairosColors.Accent,
-    onPrimary = Color.White,
-    secondary = KairosColors.Tomato,
-    onSecondary = Color.White,
-    background = KairosColors.Bg,
-    onBackground = KairosColors.Text,
-    surface = KairosColors.Surface,
-    onSurface = KairosColors.Text,
-    surfaceVariant = KairosColors.SurfaceAlt,
-    onSurfaceVariant = KairosColors.TextMuted,
-    outline = KairosColors.LineStrong,
-    outlineVariant = KairosColors.Line,
-    error = KairosColors.Danger,
-    onError = Color.White,
-)
-
 private val typography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.Monospace,
@@ -186,6 +219,23 @@ private val typography = Typography(
 
 @Composable
 fun KairosTheme(content: @Composable () -> Unit) {
+    val palette = KairosColors.palette
+    val scheme = darkColorScheme(
+        primary = palette.accent,
+        onPrimary = palette.onAccent,
+        secondary = KairosColors.Tomato,
+        onSecondary = Color.White,
+        background = palette.bg,
+        onBackground = palette.text,
+        surface = palette.surface,
+        onSurface = palette.text,
+        surfaceVariant = palette.surfaceAlt,
+        onSurfaceVariant = palette.textMuted,
+        outline = palette.lineStrong,
+        outlineVariant = palette.line,
+        error = KairosColors.Danger,
+        onError = Color.White,
+    )
     MaterialTheme(
         colorScheme = scheme,
         typography = typography,
