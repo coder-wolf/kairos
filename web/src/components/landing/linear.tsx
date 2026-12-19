@@ -4,8 +4,10 @@ import calendarShot from "../../../docs/screenshots/calendar.png";
 import dashboardShot from "../../../docs/screenshots/dashboard.png";
 import goalsShot from "../../../docs/screenshots/goals.png";
 import mobileAmberCrt from "../../../docs/screenshots/mobile/amber-crt.webp";
-import mobileVaporwave from "../../../docs/screenshots/mobile/vaporwave.webp";
+import mobileBlueprint from "../../../docs/screenshots/mobile/blueprint.webp";
 import mobileGlassObsidian from "../../../docs/screenshots/mobile/glass-obsidian.webp";
+import mobileGreenCrt from "../../../docs/screenshots/mobile/green-crt.webp";
+import mobileVaporwave from "../../../docs/screenshots/mobile/vaporwave.webp";
 import mobileNewsprint from "../../../docs/screenshots/mobile/newsprint.webp";
 import mobileRainforest from "../../../docs/screenshots/mobile/rainforest-rain.webp";
 import mobileSageLcd from "../../../docs/screenshots/mobile/sage-lcd.webp";
@@ -123,14 +125,22 @@ const retroThemes: MobileTheme[] = [
     category: "Retro",
     image: mobileSageLcd,
     glow: "#b9d78c",
-    tilt: -3,
-    lift: 8,
+    tilt: -4,
+    lift: 9,
   },
   {
     name: "Amber CRT",
     category: "Retro",
     image: mobileAmberCrt,
     glow: "#ffb32d",
+    tilt: -2,
+    lift: 4,
+  },
+  {
+    name: "Green Phosphor CRT",
+    category: "Retro",
+    image: mobileGreenCrt,
+    glow: "#4dff78",
     tilt: 0,
     lift: 0,
   },
@@ -139,8 +149,16 @@ const retroThemes: MobileTheme[] = [
     category: "Retro",
     image: mobileVaporwave,
     glow: "#ff4fd8",
-    tilt: 3,
-    lift: 8,
+    tilt: 2,
+    lift: 4,
+  },
+  {
+    name: "Blueprint Drafting",
+    category: "Retro",
+    image: mobileBlueprint,
+    glow: "#4f9dff",
+    tilt: 4,
+    lift: 9,
   },
 ];
 
@@ -978,7 +996,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(ellipse 30% 28% at 50% 34%, rgba(168,198,47,0.11), transparent 68%), radial-gradient(ellipse 42% 48% at 10% 42%, rgba(79,141,247,0.13), transparent 68%), radial-gradient(ellipse 40% 46% at 29% 46%, rgba(45,212,168,0.10), transparent 68%), radial-gradient(ellipse 36% 44% at 47% 38%, rgba(255,179,45,0.10), transparent 68%), radial-gradient(ellipse 38% 46% at 66% 44%, rgba(139,124,246,0.12), transparent 68%), radial-gradient(ellipse 42% 48% at 90% 42%, rgba(255,226,52,0.08), transparent 68%)",
+                "radial-gradient(ellipse 26% 24% at 24% 32%, rgba(185,215,140,0.10), transparent 68%), radial-gradient(ellipse 26% 24% at 39% 32%, rgba(255,179,45,0.10), transparent 68%), radial-gradient(ellipse 26% 24% at 51% 32%, rgba(77,255,120,0.08), transparent 68%), radial-gradient(ellipse 26% 24% at 64% 32%, rgba(255,79,216,0.10), transparent 68%), radial-gradient(ellipse 26% 24% at 77% 32%, rgba(79,157,255,0.10), transparent 68%), radial-gradient(ellipse 42% 46% at 10% 58%, rgba(79,141,247,0.12), transparent 68%), radial-gradient(ellipse 40% 44% at 29% 60%, rgba(45,212,168,0.10), transparent 68%), radial-gradient(ellipse 38% 44% at 50% 58%, rgba(139,124,246,0.10), transparent 68%), radial-gradient(ellipse 36% 44% at 70% 60%, rgba(232,223,207,0.07), transparent 68%), radial-gradient(ellipse 42% 48% at 90% 58%, rgba(255,226,52,0.07), transparent 68%)",
             }}
           />
           <div
@@ -997,9 +1015,9 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
                 One timer. <span className="block text-white/35">A mood for every focus.</span>
               </h2>
               <p className="mx-auto mt-4 max-w-2xl text-[14.5px] leading-7 text-white/50">
-                Eight timer themes from Kairos for Android — three retro hardware classics, then obsidian glass,
-                rainforest rain, terminal night, newsprint, and high-contrast yellow. Each one restyles the
-                timer, fullscreen, and navigation.
+                Five retro hardware classics, followed by five more favourites: obsidian glass, rainforest rain,
+                terminal night, newsprint, and high-contrast yellow. Each one restyles the timer, fullscreen,
+                and navigation.
               </p>
             </div>
 
@@ -1027,17 +1045,17 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
                     <div className="mb-8 flex items-center justify-center gap-4">
                       <span aria-hidden className="h-px w-12 bg-gradient-to-r from-transparent to-[#f6c177]/50" />
                       <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-[#f6c177]/75">
-                        Three retro hardware themes
+                        Five retro hardware themes
                       </span>
                       <span aria-hidden className="h-px w-12 bg-gradient-to-l from-transparent to-[#f6c177]/50" />
                     </div>
-                    <div className="mx-auto grid max-w-3xl grid-cols-3 items-start gap-8 px-6">
+                    <div className="grid grid-cols-5 items-start gap-4 px-2">
                       {retroThemes.map((theme, index) => (
                         <MobileThemePhone
                           key={theme.name}
                           theme={theme}
                           index={index}
-                          className="mx-auto w-full max-w-[170px]"
+                          className="mx-auto w-full max-w-[158px]"
                         />
                       ))}
                     </div>
