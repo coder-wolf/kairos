@@ -8,6 +8,7 @@ import mobileBlueprint from "../../../docs/screenshots/mobile/blueprint.webp";
 import mobileGlassObsidian from "../../../docs/screenshots/mobile/glass-obsidian.webp";
 import mobileGreenCrt from "../../../docs/screenshots/mobile/green-crt.webp";
 import mobileVaporwave from "../../../docs/screenshots/mobile/vaporwave.webp";
+import mobileMonoInk from "../../../docs/screenshots/mobile/mono-ink.webp";
 import mobileNewsprint from "../../../docs/screenshots/mobile/newsprint.webp";
 import mobileSageLcd from "../../../docs/screenshots/mobile/sage-lcd.webp";
 import mobileStudioMetal from "../../../docs/screenshots/mobile/studio-metal.webp";
@@ -168,23 +169,31 @@ const otherThemes: MobileTheme[] = [
     image: mobileGlassObsidian,
     glow: "#4f8df7",
     tilt: -2,
-    lift: 8,
+    lift: 6,
   },
   {
     name: "Studio Metal",
     category: "Tactile",
     image: mobileStudioMetal,
     glow: "#b8c2cc",
-    tilt: -0.7,
-    lift: 2,
+    tilt: -1,
+    lift: 3,
+  },
+  {
+    name: "Mono Ink",
+    category: "Minimal",
+    image: mobileMonoInk,
+    glow: "#e5e5e5",
+    tilt: 0,
+    lift: 0,
   },
   {
     name: "Newsprint",
     category: "Paper / Print",
     image: mobileNewsprint,
     glow: "#e8dfcf",
-    tilt: 0.7,
-    lift: 2,
+    tilt: 1,
+    lift: 3,
   },
   {
     name: "Black on Yellow",
@@ -192,7 +201,7 @@ const otherThemes: MobileTheme[] = [
     image: mobileYellow,
     glow: "#ffe234",
     tilt: 2,
-    lift: 8,
+    lift: 6,
   },
 ];
 
@@ -608,8 +617,9 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
                 One timer. <span className="block text-white/35">A mood for every focus.</span>
               </h2>
               <p className="mx-auto mt-4 max-w-2xl text-[14.5px] leading-7 text-white/50">
-                Five retro hardware classics, followed by four more favourites: obsidian glass, studio metal,
-                newsprint, and high-contrast yellow. Each one restyles the timer, fullscreen, and navigation.
+                Five retro hardware classics, followed by five more favourites: obsidian glass, studio metal,
+                mono ink, newsprint, and high-contrast yellow. Each one restyles the timer, fullscreen, and
+                navigation.
               </p>
             </div>
 
@@ -660,13 +670,13 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
                       </span>
                       <span aria-hidden className="h-px w-12 bg-gradient-to-l from-transparent to-[#a99cff]/50" />
                     </div>
-                    <div className="mx-auto grid max-w-4xl grid-cols-4 items-start gap-6 px-4">
+                    <div className="grid grid-cols-5 items-start gap-4 px-2">
                       {otherThemes.map((theme, index) => (
                         <MobileThemePhone
                           key={theme.name}
                           theme={theme}
                           index={retroThemes.length + index}
-                          className="mx-auto w-full max-w-[170px]"
+                          className="mx-auto w-full max-w-[158px]"
                         />
                       ))}
                     </div>
