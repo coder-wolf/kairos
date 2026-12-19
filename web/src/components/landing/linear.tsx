@@ -4,9 +4,11 @@ import calendarShot from "../../../docs/screenshots/calendar.png";
 import dashboardShot from "../../../docs/screenshots/dashboard.png";
 import goalsShot from "../../../docs/screenshots/goals.png";
 import mobileAmberCrt from "../../../docs/screenshots/mobile/amber-crt.webp";
+import mobileVaporwave from "../../../docs/screenshots/mobile/vaporwave.webp";
 import mobileGlassObsidian from "../../../docs/screenshots/mobile/glass-obsidian.webp";
 import mobileNewsprint from "../../../docs/screenshots/mobile/newsprint.webp";
 import mobileRainforest from "../../../docs/screenshots/mobile/rainforest-rain.webp";
+import mobileSageLcd from "../../../docs/screenshots/mobile/sage-lcd.webp";
 import mobileTokyoNight from "../../../docs/screenshots/mobile/tokyo-night.webp";
 import mobileYellow from "../../../docs/screenshots/mobile/yellow-contrast.webp";
 import { ANDROID_DOWNLOAD, MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
@@ -106,56 +108,86 @@ const calendarMini: Array<Array<{ color: string; h: string }>> = [
 
 const habitDots = new Set([0, 1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 14, 15, 17, 18, 19, 20, 22]);
 
-const mobileThemes = [
+type MobileTheme = {
+  name: string;
+  category: string;
+  image: typeof mobileGlassObsidian;
+  glow: string;
+  tilt: number;
+  lift: number;
+};
+
+const retroThemes: MobileTheme[] = [
   {
-    name: "Glass Obsidian",
-    category: "Glass / Aurora",
-    image: mobileGlassObsidian,
-    glow: "#4f8df7",
-    tilt: -5,
-    lift: 26,
-  },
-  {
-    name: "Rainforest Rain",
-    category: "Nature",
-    image: mobileRainforest,
-    glow: "#2dd4a8",
+    name: "Sage LCD '83",
+    category: "Retro",
+    image: mobileSageLcd,
+    glow: "#b9d78c",
     tilt: -3,
-    lift: 13,
+    lift: 8,
   },
   {
     name: "Amber CRT",
     category: "Retro",
     image: mobileAmberCrt,
     glow: "#ffb32d",
+    tilt: 0,
+    lift: 0,
+  },
+  {
+    name: "Vaporwave '86",
+    category: "Retro",
+    image: mobileVaporwave,
+    glow: "#ff4fd8",
+    tilt: 3,
+    lift: 8,
+  },
+];
+
+const otherThemes: MobileTheme[] = [
+  {
+    name: "Glass Obsidian",
+    category: "Glass / Aurora",
+    image: mobileGlassObsidian,
+    glow: "#4f8df7",
+    tilt: -2,
+    lift: 6,
+  },
+  {
+    name: "Rainforest Rain",
+    category: "Nature",
+    image: mobileRainforest,
+    glow: "#2dd4a8",
     tilt: -1,
-    lift: 4,
+    lift: 3,
   },
   {
     name: "Tokyo Night",
     category: "Terminal",
     image: mobileTokyoNight,
     glow: "#8b7cf6",
-    tilt: 1,
-    lift: 4,
+    tilt: 0,
+    lift: 0,
   },
   {
     name: "Newsprint",
     category: "Paper / Print",
     image: mobileNewsprint,
     glow: "#e8dfcf",
-    tilt: 3,
-    lift: 13,
+    tilt: 1,
+    lift: 3,
   },
   {
     name: "Black on Yellow",
     category: "High Contrast",
     image: mobileYellow,
     glow: "#ffe234",
-    tilt: 5,
-    lift: 26,
+    tilt: 2,
+    lift: 6,
   },
-] as const;
+];
+
+const mobileThemes: MobileTheme[] = [...retroThemes, ...otherThemes];
 
 const platforms = [
   {
@@ -252,6 +284,83 @@ function IconBadge({
     >
       <Icon className="h-4 w-4" aria-hidden />
     </span>
+  );
+}
+
+function MobileThemePhone({
+  theme,
+  index,
+  className = "",
+}: {
+  theme: MobileTheme;
+  index: number;
+  className?: string;
+}) {
+  return (
+    <figure className={`group relative shrink-0 snap-center hover:z-20 ${className}`}>
+      <div
+        className="theme-fan-item relative"
+        style={
+          {
+            "--theme-tilt": `${theme.tilt}deg`,
+            "--theme-lift": `${theme.lift}px`,
+          } as React.CSSProperties
+        }
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -inset-x-7 -inset-y-8 rounded-[3.5rem] opacity-55 blur-3xl transition-opacity duration-700 group-hover:opacity-90"
+          style={{
+            background: `radial-gradient(ellipse at 50% 50%, ${theme.glow}80, transparent 68%)`,
+          }}
+        />
+        <div className="theme-phone-frame relative rounded-[2.28rem] p-[2px]">
+          <span aria-hidden className="theme-phone-button theme-phone-button-left top-[19%] h-6" />
+          <span aria-hidden className="theme-phone-button theme-phone-button-left top-[29%] h-10" />
+          <span aria-hidden className="theme-phone-button theme-phone-button-right top-[24%] h-12" />
+          <div className="rounded-[calc(2.28rem-2px)] bg-gradient-to-b from-[#16171d] to-[#08090d] p-[5px] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(255,255,255,0.04)]">
+            <div className="rounded-[calc(2.28rem-12px)] border border-black/80 bg-black p-[1.5px] shadow-[0_0_0_1px_rgba(255,255,255,0.04)]">
+              <div className="theme-phone-screen relative overflow-hidden rounded-[1.88rem] bg-black">
+                <Image
+                  src={theme.image}
+                  alt={`${theme.name} Android timer theme`}
+                  placeholder="blur"
+                  sizes="(min-width: 1024px) 190px, 178px"
+                  className="h-auto w-full"
+                />
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute left-1/2 top-[7px] z-20 h-[7px] w-[7px] -translate-x-1/2 rounded-full bg-[#020307] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_0_0_1px_rgba(0,0,0,0.7)]"
+                >
+                  <span className="absolute left-[1.4px] top-[1.4px] h-[2.2px] w-[2.2px] rounded-full bg-[#7fc6ff]/75" />
+                </span>
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 rounded-[1.88rem] shadow-[inset_0_0_1px_rgba(255,255,255,0.18),inset_0_0_22px_rgba(0,0,0,0.42)]"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgba(255,255,255,0.20),rgba(255,255,255,0.045)_20%,transparent_34%,transparent_72%,rgba(255,255,255,0.075)_86%,transparent)] opacity-70 mix-blend-screen"
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-white/[0.08] to-transparent"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption className="relative mt-4 text-center">
+          <p
+            className="font-mono text-[8.5px] font-medium uppercase tracking-[0.18em]"
+            style={{ color: theme.glow }}
+          >
+            {String(index + 1).padStart(2, "0")} / {theme.category}
+          </p>
+          <p className="mt-1 text-[12px] font-semibold tracking-[-0.01em] text-white/85">{theme.name}</p>
+        </figcaption>
+      </div>
+    </figure>
   );
 }
 
@@ -869,7 +978,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(ellipse 42% 48% at 10% 38%, rgba(79,141,247,0.13), transparent 68%), radial-gradient(ellipse 40% 46% at 29% 40%, rgba(45,212,168,0.10), transparent 68%), radial-gradient(ellipse 36% 44% at 47% 36%, rgba(255,179,45,0.09), transparent 68%), radial-gradient(ellipse 38% 46% at 66% 40%, rgba(139,124,246,0.12), transparent 68%), radial-gradient(ellipse 42% 48% at 90% 38%, rgba(255,226,52,0.08), transparent 68%)",
+                "radial-gradient(ellipse 30% 28% at 50% 34%, rgba(168,198,47,0.11), transparent 68%), radial-gradient(ellipse 42% 48% at 10% 42%, rgba(79,141,247,0.13), transparent 68%), radial-gradient(ellipse 40% 46% at 29% 46%, rgba(45,212,168,0.10), transparent 68%), radial-gradient(ellipse 36% 44% at 47% 38%, rgba(255,179,45,0.10), transparent 68%), radial-gradient(ellipse 38% 46% at 66% 44%, rgba(139,124,246,0.12), transparent 68%), radial-gradient(ellipse 42% 48% at 90% 42%, rgba(255,226,52,0.08), transparent 68%)",
             }}
           />
           <div
@@ -887,79 +996,72 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
               >
                 One timer. <span className="block text-white/35">A mood for every focus.</span>
               </h2>
-              <p className="mx-auto mt-4 max-w-xl text-[14.5px] leading-7 text-white/50">
-                Six timer themes from Kairos for Android — obsidian glass, rainforest rain, vintage amber CRT,
-                terminal night, newsprint, and high-contrast yellow. Each one restyles the timer, fullscreen,
-                and navigation.
+              <p className="mx-auto mt-4 max-w-2xl text-[14.5px] leading-7 text-white/50">
+                Eight timer themes from Kairos for Android — three retro hardware classics, then obsidian glass,
+                rainforest rain, terminal night, newsprint, and high-contrast yellow. Each one restyles the
+                timer, fullscreen, and navigation.
               </p>
             </div>
 
             <div className="relative mt-14 lg:mt-20">
               <div
                 aria-hidden
-                className="pointer-events-none absolute left-1/2 top-[46%] hidden h-px w-full -translate-x-1/2 bg-gradient-to-r from-transparent via-white/[0.09] to-transparent lg:block"
+                className="pointer-events-none absolute left-1/2 top-[47%] hidden h-px w-full -translate-x-1/2 bg-gradient-to-r from-transparent via-white/[0.09] to-transparent lg:block"
               />
               <div
                 aria-hidden
-                className="pointer-events-none absolute left-1/2 top-[54%] h-[360px] w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-[100%] bg-[#6f5ef2]/[0.09] blur-[120px]"
+                className="pointer-events-none absolute left-1/2 top-[48%] h-[380px] w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-[100%] bg-[#6f5ef2]/[0.09] blur-[120px]"
               />
-              <div className="theme-hide-scrollbar relative -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 pt-3 lg:mx-0 lg:grid lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-7 lg:pt-4">
+
+              {/* Mobile and tablet: one continuous snap rail, retro first. */}
+              <div className="theme-hide-scrollbar relative -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 pt-3 lg:hidden">
                 {mobileThemes.map((theme, index) => (
-                  <figure
-                    key={theme.name}
-                    className="group relative w-[156px] shrink-0 snap-center hover:z-20 sm:w-[178px] lg:w-auto"
-                  >
-                    <div
-                      className="theme-fan-item relative"
-                      style={
-                        {
-                          "--theme-tilt": `${theme.tilt}deg`,
-                          "--theme-lift": `${theme.lift}px`,
-                        } as React.CSSProperties
-                      }
-                    >
-                      <div
-                        aria-hidden
-                        className="pointer-events-none absolute -inset-x-7 -inset-y-8 rounded-[3.5rem] opacity-55 blur-3xl transition-opacity duration-700 group-hover:opacity-90"
-                        style={{
-                          background: `radial-gradient(ellipse at 50% 50%, ${theme.glow}80, transparent 68%)`,
-                        }}
-                      />
-                      <div className="theme-phone-frame relative rounded-[2.1rem] p-px">
-                        <div className="rounded-[calc(2.1rem-1px)] bg-[#06070a] p-[4px]">
-                          <div className="theme-phone-screen relative overflow-hidden rounded-[1.78rem] bg-black">
-                            <Image
-                              src={theme.image}
-                              alt={`${theme.name} Android timer theme`}
-                              placeholder="blur"
-                              sizes="(min-width: 1024px) 176px, 178px"
-                              className="h-auto w-full"
-                            />
-                            <div
-                              aria-hidden
-                              className="pointer-events-none absolute inset-0 bg-[linear-gradient(118deg,rgba(255,255,255,0.14),transparent_24%,transparent_70%,rgba(255,255,255,0.06))] opacity-70 mix-blend-screen"
-                            />
-                            <div
-                              aria-hidden
-                              className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-white/[0.09] to-transparent"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                      <figcaption className="relative mt-4 text-center">
-                        <p
-                          className="font-mono text-[8.5px] font-medium uppercase tracking-[0.18em]"
-                          style={{ color: theme.glow }}
-                        >
-                          {String(index + 1).padStart(2, "0")} / {theme.category}
-                        </p>
-                        <p className="mt-1 text-[12px] font-semibold tracking-[-0.01em] text-white/85">
-                          {theme.name}
-                        </p>
-                      </figcaption>
-                    </div>
-                  </figure>
+                  <MobileThemePhone key={theme.name} theme={theme} index={index} className="w-[156px] sm:w-[178px]" />
                 ))}
+              </div>
+
+              {/* Desktop: three retro hardware themes, then a row of other styles. */}
+              <div className="hidden lg:block">
+                <div className="relative space-y-14">
+                  <div>
+                    <div className="mb-8 flex items-center justify-center gap-4">
+                      <span aria-hidden className="h-px w-12 bg-gradient-to-r from-transparent to-[#f6c177]/50" />
+                      <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-[#f6c177]/75">
+                        Three retro hardware themes
+                      </span>
+                      <span aria-hidden className="h-px w-12 bg-gradient-to-l from-transparent to-[#f6c177]/50" />
+                    </div>
+                    <div className="mx-auto grid max-w-3xl grid-cols-3 items-start gap-8 px-6">
+                      {retroThemes.map((theme, index) => (
+                        <MobileThemePhone
+                          key={theme.name}
+                          theme={theme}
+                          index={index}
+                          className="mx-auto w-full max-w-[170px]"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="pb-4">
+                    <div className="mb-8 flex items-center justify-center gap-4">
+                      <span aria-hidden className="h-px w-12 bg-gradient-to-r from-transparent to-[#a99cff]/50" />
+                      <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-[#a99cff]/75">
+                        More timer themes
+                      </span>
+                      <span aria-hidden className="h-px w-12 bg-gradient-to-l from-transparent to-[#a99cff]/50" />
+                    </div>
+                    <div className="grid grid-cols-5 items-start gap-4 px-2">
+                      {otherThemes.map((theme, index) => (
+                        <MobileThemePhone
+                          key={theme.name}
+                          theme={theme}
+                          index={retroThemes.length + index}
+                          className="mx-auto w-full max-w-[158px]"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 

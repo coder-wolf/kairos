@@ -524,21 +524,45 @@ body {
 .theme-phone-frame {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.34),
-    rgba(255, 255, 255, 0.09) 28%,
-    rgba(255, 255, 255, 0.03) 62%,
-    rgba(255, 255, 255, 0.16)
+    #f1f1f6 0%,
+    #a9abb6 12%,
+    #5a5c68 28%,
+    #242630 48%,
+    #12141b 62%,
+    #474a56 80%,
+    #c4c6d0 100%
   );
   box-shadow:
-    0 40px 80px -36px rgba(0, 0, 0, 0.95),
-    0 12px 28px -14px rgba(0, 0, 0, 0.9),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    0 48px 86px -38px rgba(0, 0, 0, 0.96),
+    0 16px 32px -16px rgba(0, 0, 0, 0.92),
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55);
 }
 
 .theme-phone-screen {
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.7),
     inset 0 0 24px rgba(0, 0, 0, 0.45);
+}
+
+.theme-phone-button {
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #e4e5eb 0%, #7c7f8b 24%, #30323c 58%, #8f929f 100%);
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.32),
+    0 1px 2px rgba(0, 0, 0, 0.65);
+  z-index: 1;
+}
+
+.theme-phone-button-left {
+  left: -2px;
+}
+
+.theme-phone-button-right {
+  right: -2px;
 }
 
 .theme-hide-scrollbar {
