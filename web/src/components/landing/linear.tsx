@@ -317,7 +317,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-white/[0.12] bg-white/[0.03] px-5 text-[13.5px] font-semibold text-white/80 backdrop-blur transition-colors hover:border-white/25 hover:bg-white/[0.06] hover:text-white sm:w-auto"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden />
-                Download for desktop
+                Download
               </Link>
             </div>
             <p className="mt-4 text-[11px] text-white/35">
