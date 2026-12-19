@@ -4,8 +4,8 @@ import SwiftUI
 enum Theme {
     // MARK: Palette
 
-    static let accent = adaptive(dark: 0xF48562, light: 0xC94A2C)
-    static let accentBright = Color(hex: 0xF7A07F)
+    static let accent = adaptive(dark: 0x5B8CFF, light: 0x2E5BFF)
+    static let accentBright = Color(hex: 0x86A8FF)
     static let brand = Color(hex: 0x1B1C20)
     static let brandRing = Color(hex: 0xF7F2E8)
     static let brandHand = Color(hex: 0xE8623C)

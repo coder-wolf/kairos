@@ -12,8 +12,8 @@
           <SolidColorBrush x:Key="KairosText" Color="#F3F0EA" />
           <SolidColorBrush x:Key="KairosMuted" Color="#8F8B96" />
           <SolidColorBrush x:Key="KairosFaint" Color="#635F6B" />
-          <SolidColorBrush x:Key="KairosAccent" Color="#F48562" />
-          <SolidColorBrush x:Key="KairosAccentSoft" Color="#26F48562" />
+          <SolidColorBrush x:Key="KairosAccent" Color="#5B8CFF" />
+          <SolidColorBrush x:Key="KairosAccentSoft" Color="#265B8CFF" />
           <SolidColorBrush x:Key="KairosTomato" Color="#E8623C" />
           <SolidColorBrush x:Key="KairosGreen" Color="#6FCF97" />
           <SolidColorBrush x:Key="KairosAmber" Color="#F2C94C" />
@@ -30,8 +30,8 @@
           <SolidColorBrush x:Key="KairosText" Color="#17181B" />
           <SolidColorBrush x:Key="KairosMuted" Color="#6E6A73" />
           <SolidColorBrush x:Key="KairosFaint" Color="#8D8993" />
-          <SolidColorBrush x:Key="KairosAccent" Color="#C94A2C" />
-          <SolidColorBrush x:Key="KairosAccentSoft" Color="#1FC94A2C" />
+          <SolidColorBrush x:Key="KairosAccent" Color="#2E5BFF" />
+          <SolidColorBrush x:Key="KairosAccentSoft" Color="#1F2E5BFF" />
           <SolidColorBrush x:Key="KairosTomato" Color="#B33E23" />
           <SolidColorBrush x:Key="KairosGreen" Color="#2E9E66" />
           <SolidColorBrush x:Key="KairosAmber" Color="#B7791F" />

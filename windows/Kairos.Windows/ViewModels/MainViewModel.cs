@@ -129,7 +129,7 @@ public partial class MainViewModel : ObservableObject
         "offline" => new SolidColorBrush(Color.Parse("#F2C94C")),
         "paused" => new SolidColorBrush(Color.Parse("#F2C94C")),
         "live" => new SolidColorBrush(Color.Parse("#6FCF97")),
-        _ => new SolidColorBrush(Color.Parse("#F48562")),
+        _ => new SolidColorBrush(Color.Parse("#5B8CFF")),
     };
     public bool IsSignedOut => !SignedIn;
     public bool IsTimerSection => Section == AppSection.Timer;
