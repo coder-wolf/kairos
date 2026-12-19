@@ -1,12 +1,35 @@
 import Foundation
 
+struct OfflineSessionDraft: Codable, Identifiable {
+    let id: String
+    let itemId: String?
+    let itemName: String
+    let itemColor: String?
+    let description: String
+    let startTime: Date
+    let endTime: Date
+    let durationSeconds: Int
+    let fromBaselineTimer: Bool
+    let baselineTimerId: String?
+}
+
+struct OfflineTimerState: Codable {
+    var baselineTimer: TimerDTO?
+    var baselineKnown: Bool = false
+    var localStartedAt: Date?
+    var completed: [OfflineSessionDraft] = []
+    var pending: Bool = false
+}
+
 struct CacheSnapshot: Codable {
     var me: MeResponse?
     var items: [ItemDTO]
     var timer: TimerDTO?
+    var timerFetchedAt: Date?
     var dayKey: String?
     var sessions: [SessionDTO]
     var calendarSessions: [SessionDTO]?
+    var offlineTimer: OfflineTimerState?
     var savedAt: Date
 }
 

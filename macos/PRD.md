@@ -29,7 +29,8 @@ It is **fully native SwiftUI from v1.0** — no web view, no wrapper, no increme
 | 2026-12-09 | **Default shortcuts** | `⌃⌥Space` start/pause, `⌃⌥⇧Space` stop, `⌃⌥K` open app; configurable. |
 | 2026-12-09 | **Pomodoro in v1.0** | Native cycle, menu bar state, notifications, saves focus sessions. |
 | 2026-12-09 | **Device-token auth via native handoff** | `ASWebAuthenticationSession`, Keychain token, one-time code. |
-| 2026-12-09 | **Read-only offline mode** | Cached snapshot and honest offline state; no queued writes. |
+| 2026-12-09 | **Read-only offline mode** | Superseded 2026-12-19: timer controls work offline and queue changes. |
+| 2026-12-19 | **Offline timer queue with conflict resolution** | Start/pause/resume/stop/switch project/note work offline; queued timer changes sync on reconnect, with deterministic conflict handling against other devices. Calendar entry editing stays online-only. |
 | 2026-12-09 | **macOS 14.0+, universal** | Apple silicon and Intel. |
 | 2026-12-09 | **App identity** | Name “Kairos”; bundle `live.kairos-app.mac`; scheme `kairos`. |
 | 2026-12-09 | **Telemetry** | Opt-in crash reports plus server-side aggregate counts. |
@@ -158,7 +159,7 @@ A native multi-day view centered on the selected day. The window shows 3, 5, or 
 - **Creating:** drag empty time in any column to select a range, or use New entry.
 - Overnight sessions are clipped to each day with a marker.
 - Empty state: “Nothing tracked here yet. Start a timer, or click an empty spot to add time.”
-- Offline: cached blocks remain visible; editing is disabled until reconnect.
+- Offline: cached blocks remain visible; timer runs locally and queued timer sessions appear immediately; calendar entry editing is disabled until reconnect.
 - Pomodoro focus sessions are saved as normal time sessions and count in daily totals.
 
 ### 6.6 Project selection (read-only)
@@ -180,15 +181,16 @@ A native multi-day view centered on the selected day. The window shows 3, 5, or 
 - Version/build, privacy note, feedback link.
 
 ### 6.8 Offline
-Read-only, explicit, and never lossy:
-- Cache the last `/me`, `/items`, `/timer`, and the selected day’s sessions.
+The timer works offline; calendar entry editing waits for reconnect:
+- Cache the last `/me`, `/items`, `/timer`, and the selected day’s sessions, plus pending offline timer state.
 - Menu bar offline icon + “last synced” time.
-- Elapsed time frozen at the last snapshot, never presented as live.
-- Start/pause/resume/stop disabled with the reason shown.
-- Failed stop stays **Running · Not saved yet** with retry; never implies success.
+- Start, pause, resume, stop, project switch, and notes work offline using the local clock; elapsed time keeps counting while running.
+- Offline timer sessions appear immediately in the day list and totals.
+- Pending timer state survives relaunch.
 - Exponential backoff + retry on activation/network change.
-- On reconnect, the server wins and the UI reconciles.
-- No local session creation; no queued writes.
+- On reconnect, upload standalone offline sessions, slide baseline timer elapsed time to the local value, and continue local timers.
+- Conflict resolution: if another device stopped/replaced the baseline timer, the server state wins and the conflict is announced; offline timer sessions still upload, and a timer started offline takes over (finalizing any server timer) so no tracked time is lost.
+- Calendar create/edit/delete stays online-only with a clear reconnect message.
 
 ### 6.9 Native integrations
 - Global shortcuts (configurable).
@@ -218,7 +220,7 @@ Read-only, explicit, and never lossy:
 | Week/month calendar | No | Yes |
 | Billing / upgrade | Link only | Full |
 | Settings | Mac-specific only | Full account settings |
-| Offline | Cached read-only | Browser behavior |
+| Offline | Timer works offline; edits wait for reconnect | Browser behavior |
 
 Every “No” includes a clear link to the exact web page.
 
@@ -286,9 +288,11 @@ No item mutation endpoints in v1. Session create/update/delete is limited to tim
 - Optimistic UI limited to disabling controls and “Saving…”; failure reverts visibly.
 
 ### 8.6 Cache and offline
-- Atomic JSON files, schema-versioned, created-at timestamp.
+- Atomic JSON files with an offline timer queue and timestamp.
 - Render cache immediately on launch, marked stale, then fetch `/timer` and `/me`.
-- Controls stay disabled until a successful sync.
+- Offline timer actions persist immediately and reconcile on reconnect.
+- Calendar entry edits stay disabled offline.
+- On reconnect, resolve timer conflicts deterministically (local offline timer wins if server was untouched or server timer can be finalized; otherwise server wins with notice).
 - Cache cleared on sign out.
 
 ### 8.7 Timezone
@@ -398,7 +402,7 @@ The MVP remains useful even if the calendar slips: menu bar + timer + Pomodoro i
 | App feels too thin | Users bounce to web | Make timer/Pomodoro/menu bar excellent; clear “Open on web” affordances; measure repeat use. |
 | Auth handoff friction | Blocks onboarding | One screen, clear copy, retry, web-first fallback, 95% success bar. |
 | Timer logic diverges | Wrong sessions | Shared server service; contract tests against web actions. |
-| Offline confusion | Trust loss | Explicit states, frozen clock, last synced, disabled controls, retry. |
+| Offline confusion | Trust loss | Explicit offline state, live local timer, queued sync, and clear conflict notice. |
 | Notarization/update delays | Launch slip | Configure Developer ID and Sparkle in week 0. |
 | Xcode missing on build machine | Cannot build | Install full Xcode before Phase 1; CI on `macos-14`. |
 | Scope creep | Bloat | This PRD is the scope; editing, goals, analytics, projects CRUD stay on web. |
@@ -414,7 +418,7 @@ The MVP remains useful even if the calendar slips: menu bar + timer + Pomodoro i
 - Device-token auth via `ASWebAuthenticationSession`.
 - macOS 14.0+, universal.
 - Name **Kairos**, `live.kairos-app.mac`, `kairos://`.
-- Read-only offline; no queued writes.
+- Offline timer queue with conflict resolution; calendar entry edits stay online-only.
 - Pomodoro in v1; goals/analytics/week view remain web.
 - Opt-in crash reports only.
 - Default shortcuts as listed; configurable.

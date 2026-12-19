@@ -231,7 +231,7 @@ private struct OfflineBanner: View {
         HStack(spacing: 8) {
             Image(systemName: "wifi.slash")
                 .font(.system(size: 11, weight: .semibold))
-            Text("Offline — showing the last synced state. Timer changes are disabled.")
+            Text("Offline — the timer keeps running on this Mac and syncs when you reconnect.")
                 .font(.system(size: 11, weight: .medium))
             Spacer()
             Button("Retry") {

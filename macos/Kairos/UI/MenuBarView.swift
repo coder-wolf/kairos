@@ -299,7 +299,6 @@ struct MenuBarView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(PrimaryButtonStyle(compact: true))
-            .disabled(app.offline)
 
             if app.timer != nil {
                 Button {
@@ -308,7 +307,6 @@ struct MenuBarView: View {
                     Image(systemName: "stop.fill")
                 }
                 .buttonStyle(IconButtonStyle(size: 32, destructive: true))
-                .disabled(app.offline)
                 .help("Stop and save")
             }
         }
@@ -346,7 +344,6 @@ struct MenuBarView: View {
         .frame(height: 24)
         .background(Theme.surfaceAlt, in: Capsule())
         .overlay(Capsule().strokeBorder(Theme.line, lineWidth: 1))
-        .disabled(app.offline && app.timer == nil)
     }
 
     private var footer: some View {
@@ -383,7 +380,10 @@ struct MenuBarView: View {
     }
 
     private var statusText: String {
-        if app.offline { return "Offline" }
+        if app.offline {
+            guard let timer = app.timer else { return "Offline" }
+            return timer.isRunning ? "Live · Offline" : "Paused · Offline"
+        }
         guard let timer = app.timer else { return "Ready" }
         return timer.isRunning ? "Live" : "Paused"
     }

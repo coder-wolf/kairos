@@ -29,6 +29,9 @@ final class AppModel: ObservableObject {
     private var api: APIClient?
     private var pomodoroCancellable: AnyCancellable?
     private var timerFetchedAt = Date()
+    private var offlineState = OfflineTimerState()
+    private var reconcilingOffline = false
+    private var bootstrapInFlight = false
     private var syncTimer: Timer?
     private var timerMutationVersion = 0
     private var timerRefreshInFlight = false
@@ -55,6 +58,14 @@ final class AppModel: ObservableObject {
         if let token = Self.storedToken() {
             api = APIClient(token: token)
             signedIn = true
+            if let cache = CacheStore.load() {
+                timer = cache.timer
+                timerFetchedAt = cache.timerFetchedAt ?? cache.savedAt
+                offlineState = cache.offlineTimer
+                    ?? OfflineTimerState(baselineTimer: cache.timer, baselineKnown: true)
+                sessions = cache.sessions
+                calendarSessions = cache.calendarSessions ?? cache.sessions
+            }
             startSync()
             Task { await bootstrap() }
         } else if let cache = CacheStore.load() {
@@ -142,7 +153,6 @@ final class AppModel: ObservableObject {
 
     func elapsedSeconds(at date: Date = Date()) -> Int {
         guard let timer else { return 0 }
-        if offline { return timer.elapsedSeconds }
         if timer.isRunning {
             return timer.elapsedSeconds + Int(max(0, date.timeIntervalSince(timerFetchedAt)))
         }
@@ -150,28 +160,50 @@ final class AppModel: ObservableObject {
     }
 
     func bootstrap() async {
-        guard let api else { return }
+        guard let api, !bootstrapInFlight else { return }
+        bootstrapInFlight = true
         loading = true
-        defer { loading = false }
+        defer {
+            bootstrapInFlight = false
+            loading = false
+        }
         do {
             async let me: MeResponse = api.get("me")
             async let items: ItemsResponse = api.get("items")
-            async let timer: TimerResponse = api.get("timer")
-            let (meValue, itemsValue, timerValue) = try await (me, items, timer)
+            async let timerResp: TimerResponse = api.get("timer")
+            let (meValue, itemsValue, timerValue) = try await (me, items, timerResp)
             self.me = await syncDeviceTimezone(meValue)
             if followsToday, dayKey(for: selectedDate) != dayKey(for: Date()) {
                 selectedDate = Date()
             }
             scheduleMidnight()
             self.items = itemsValue.items
-            self.timer = timerValue.timer
-            self.timerFetchedAt = Date()
+            var syncMessage: String?
+            if offlineState.pending {
+                reconcilingOffline = true
+                let hadConflict: Bool
+                do {
+                    hadConflict = try await reconcileOfflineTimer(api: api)
+                    reconcilingOffline = false
+                } catch {
+                    reconcilingOffline = false
+                    throw error
+                }
+                syncMessage = hadConflict
+                    ? "Back online — resolved timer conflicts with your other devices."
+                    : "Back online — offline timer synced."
+            } else {
+                self.timer = timerValue.timer
+                self.timerFetchedAt = Date()
+                self.offlineState.baselineTimer = timerValue.timer
+                self.offlineState.baselineKnown = true
+            }
             self.refreshTimerReminder()
             self.offline = false
             self.lastSynced = Date()
             self.signedIn = true
             self.startSync()
-            self.message = nil
+            self.message = syncMessage
             self.retryDelay = 5
             self.retryTask?.cancel()
             await loadDay()
@@ -182,7 +214,9 @@ final class AppModel: ObservableObject {
                 signOut()
             } else {
                 offline = true
-                message = "Offline · showing the last synced state."
+                message = offlineState.pending
+                    ? "Offline — the timer is saved on this Mac and will sync when you reconnect."
+                    : "Offline · showing the last synced state."
                 lastSynced = CacheStore.load()?.savedAt ?? lastSynced
                 if let cache = CacheStore.load() { apply(cache) }
                 scheduleRetry()
@@ -207,7 +241,7 @@ final class AppModel: ObservableObject {
     }
 
     func refreshTimer() async {
-        guard let api, !timerRefreshInFlight else { return }
+        guard let api, !timerRefreshInFlight, !reconcilingOffline, !offlineState.pending else { return }
         timerRefreshInFlight = true
         defer { timerRefreshInFlight = false }
         let version = timerMutationVersion
@@ -216,6 +250,8 @@ final class AppModel: ObservableObject {
             guard version == timerMutationVersion else { return }
             let previous = timer
             let changed = !Self.sameTimerState(previous, response.timer)
+            offlineState.baselineTimer = response.timer
+            offlineState.baselineKnown = true
             if changed {
                 timer = response.timer
                 timerFetchedAt = Date()
@@ -257,22 +293,62 @@ final class AppModel: ObservableObject {
             message = "End the Pomodoro before starting the regular timer."
             return
         }
+        guard !reconcilingOffline else { return }
+        if offline || offlineState.pending || api == nil {
+            startTimerOffline(itemId: itemId, description: description)
+            return
+        }
         guard let api else { return }
-        await mutate {
+        timerMutationVersion += 1
+        loading = true
+        defer {
+            loading = false
+            timerMutationVersion += 1
+        }
+        do {
             let payload: [String: Any] = ["itemId": itemId ?? NSNull(), "description": description]
             let response: TimerResponse = try await api.post("timer/start", json: payload)
             self.timer = response.timer
             self.timerFetchedAt = Date()
+            offline = false
+            lastSynced = Date()
+            message = nil
+            syncBaselineAfterSuccess(self.timer)
+            persistCache()
+        } catch {
+            if isConnectivityError(error) {
+                startTimerOffline(itemId: itemId, description: description)
+            } else {
+                message = (error as? LocalizedError)?.errorDescription ?? "Could not start the timer."
+            }
         }
         refreshTimerReminder()
     }
 
     func pauseTimer() async {
+        guard !reconcilingOffline else { return }
+        if offline || offlineState.pending || api == nil {
+            pauseTimerOffline()
+            return
+        }
         guard let api else { return }
-        await mutate {
+        timerMutationVersion += 1
+        defer { timerMutationVersion += 1 }
+        do {
             let response: TimerResponse = try await api.post("timer/pause")
             self.timer = response.timer
             self.timerFetchedAt = Date()
+            offline = false
+            lastSynced = Date()
+            message = nil
+            syncBaselineAfterSuccess(self.timer)
+            persistCache()
+        } catch {
+            if isConnectivityError(error) {
+                pauseTimerOffline()
+            } else {
+                message = (error as? LocalizedError)?.errorDescription ?? "Could not pause the timer."
+            }
         }
         refreshTimerReminder()
     }
@@ -282,11 +358,29 @@ final class AppModel: ObservableObject {
             message = "End the Pomodoro before resuming the regular timer."
             return
         }
+        guard !reconcilingOffline else { return }
+        if offline || offlineState.pending || api == nil {
+            resumeTimerOffline()
+            return
+        }
         guard let api else { return }
-        await mutate {
+        timerMutationVersion += 1
+        defer { timerMutationVersion += 1 }
+        do {
             let response: TimerResponse = try await api.post("timer/resume")
             self.timer = response.timer
             self.timerFetchedAt = Date()
+            offline = false
+            lastSynced = Date()
+            message = nil
+            syncBaselineAfterSuccess(self.timer)
+            persistCache()
+        } catch {
+            if isConnectivityError(error) {
+                resumeTimerOffline()
+            } else {
+                message = (error as? LocalizedError)?.errorDescription ?? "Could not resume the timer."
+            }
         }
         refreshTimerReminder()
     }
@@ -296,39 +390,462 @@ final class AppModel: ObservableObject {
             pomodoro.end()
             return
         }
+        guard !reconcilingOffline else { return }
+        if offline || offlineState.pending || api == nil {
+            stopTimerOffline()
+            return
+        }
         guard let api else { return }
-        await mutate {
+        timerMutationVersion += 1
+        do {
             let response: StopResponse = try await api.post("timer/stop")
             self.timer = response.timer
             self.timerFetchedAt = Date()
+            offline = false
+            lastSynced = Date()
+            message = nil
+            syncBaselineAfterSuccess(self.timer)
+            persistCache()
             await self.loadDay()
+        } catch {
+            if isConnectivityError(error) {
+                stopTimerOffline()
+            } else {
+                message = (error as? LocalizedError)?.errorDescription ?? "Could not stop the timer."
+            }
         }
+        timerMutationVersion += 1
         refreshTimerReminder()
     }
 
     func changeTimerItem(_ itemId: String?) async {
+        guard !reconcilingOffline else { return }
+        if offline || offlineState.pending || api == nil {
+            changeTimerItemOffline(itemId)
+            return
+        }
         guard let api else { return }
-        await mutate {
+        timerMutationVersion += 1
+        defer { timerMutationVersion += 1 }
+        do {
             let payload: [String: Any] = ["itemId": itemId ?? NSNull()]
             let response: TimerResponse = try await api.patch("timer", json: payload)
             self.timer = response.timer
             self.timerFetchedAt = Date()
+            offline = false
+            lastSynced = Date()
+            message = nil
+            syncBaselineAfterSuccess(self.timer)
+            persistCache()
+        } catch {
+            if isConnectivityError(error) {
+                changeTimerItemOffline(itemId)
+            } else {
+                message = (error as? LocalizedError)?.errorDescription ?? "Could not change the project."
+            }
         }
         refreshTimerReminder()
     }
 
     func updateTimerDescription(_ description: String) async {
-        guard let api, timer != nil else { return }
+        guard timer != nil, !reconcilingOffline else { return }
+        if offline || offlineState.pending || api == nil {
+            updateTimerDescriptionOffline(description)
+            return
+        }
+        guard let api else { return }
         timerMutationVersion += 1
         defer { timerMutationVersion += 1 }
         do {
             let response: TimerResponse = try await api.patch("timer", json: ["description": description])
             timer = response.timer
             timerFetchedAt = Date()
+            offline = false
+            lastSynced = Date()
+            message = nil
+            syncBaselineAfterSuccess(timer)
             persistCache()
         } catch {
-            message = (error as? LocalizedError)?.errorDescription ?? "Could not save the description."
+            if isConnectivityError(error) {
+                updateTimerDescriptionOffline(description)
+            } else {
+                message = (error as? LocalizedError)?.errorDescription ?? "Could not save the description."
+            }
         }
+    }
+
+    // MARK: - Offline timer
+
+    private static func isLocalTimerId(_ id: String) -> Bool {
+        id.hasPrefix("local-")
+    }
+
+    private static func sameServerTimer(_ a: TimerDTO?, _ b: TimerDTO?) -> Bool {
+        guard let a, let b else { return a == nil && b == nil }
+        return a.id == b.id
+            && a.status == b.status
+            && a.startedAt == b.startedAt
+            && a.accumulatedSeconds == b.accumulatedSeconds
+            && a.itemId == b.itemId
+            && (a.description ?? "") == (b.description ?? "")
+            && a.source == b.source
+    }
+
+    private func isConnectivityError(_ error: Error) -> Bool {
+        if let apiError = error as? APIError { return apiError.status == nil }
+        return true
+    }
+
+    private func ensureBaselineCaptured() {
+        guard !offlineState.baselineKnown else { return }
+        offlineState.baselineTimer = timer
+        offlineState.baselineKnown = true
+    }
+
+    private func syncBaselineAfterSuccess(_ syncedTimer: TimerDTO?) {
+        offlineState.baselineTimer = syncedTimer
+        offlineState.baselineKnown = true
+        if !offlineState.pending {
+            offlineState.completed = []
+            offlineState.localStartedAt = nil
+        }
+    }
+
+    private func markOfflineTimerChange(at date: Date = Date()) {
+        timerMutationVersion += 1
+        offlineState.pending = true
+        offline = true
+        message = "Offline — the timer is saved on this Mac and will sync when you reconnect."
+        scheduleRetry()
+        persistCache()
+        refreshTimerReminder()
+    }
+
+    private func resolvedOfflineItem(_ itemId: String?) -> (id: String, name: String, color: String?, isUnassigned: Bool)? {
+        if let itemId, !itemId.isEmpty {
+            guard let item = items.first(where: { $0.id == itemId }), item.archivedAt == nil else { return nil }
+            return (item.id, item.isSystem ? "Unassigned" : item.name, item.color, item.isSystem)
+        }
+        if let system = items.first(where: { $0.isSystem }) {
+            return (system.id, "Unassigned", system.color, true)
+        }
+        return ("", "Unassigned", nil, true)
+    }
+
+    private func startTimerOffline(itemId: String?, description: String) {
+        guard let resolved = resolvedOfflineItem(itemId) else {
+            message = "That project is archived or no longer exists."
+            return
+        }
+        if timer != nil { stopTimerOffline() }
+        ensureBaselineCaptured()
+        let now = Date()
+        let note = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        let dto = TimerDTO(
+            id: "local-\(UUID().uuidString)",
+            itemId: resolved.id,
+            itemName: resolved.name,
+            itemColor: resolved.color,
+            isUnassigned: resolved.isUnassigned,
+            status: "RUNNING",
+            startedAt: now,
+            accumulatedSeconds: 0,
+            elapsedSeconds: 0,
+            description: note.isEmpty ? nil : String(note.prefix(280)),
+            source: "TIMER"
+        )
+        timer = dto
+        timerFetchedAt = now
+        offlineState.localStartedAt = now
+        markOfflineTimerChange(at: now)
+    }
+
+    private func pauseTimerOffline(at now: Date = Date()) {
+        guard let current = timer, current.isRunning else { return }
+        ensureBaselineCaptured()
+        let elapsed = elapsedSeconds(at: now)
+        timer = TimerDTO(
+            id: current.id,
+            itemId: current.itemId,
+            itemName: current.itemName,
+            itemColor: current.itemColor,
+            isUnassigned: current.isUnassigned,
+            status: "PAUSED",
+            startedAt: now,
+            accumulatedSeconds: elapsed,
+            elapsedSeconds: elapsed,
+            description: current.description,
+            source: current.source
+        )
+        timerFetchedAt = now
+        markOfflineTimerChange(at: now)
+    }
+
+    private func resumeTimerOffline(at now: Date = Date()) {
+        guard let current = timer, !current.isRunning else { return }
+        ensureBaselineCaptured()
+        timer = TimerDTO(
+            id: current.id,
+            itemId: current.itemId,
+            itemName: current.itemName,
+            itemColor: current.itemColor,
+            isUnassigned: current.isUnassigned,
+            status: "RUNNING",
+            startedAt: now,
+            accumulatedSeconds: current.accumulatedSeconds,
+            elapsedSeconds: current.elapsedSeconds,
+            description: current.description,
+            source: current.source
+        )
+        timerFetchedAt = now
+        markOfflineTimerChange(at: now)
+    }
+
+    private func stopTimerOffline(at now: Date = Date()) {
+        guard let current = timer else { return }
+        ensureBaselineCaptured()
+        let elapsed = max(0, elapsedSeconds(at: now))
+        let isLocal = Self.isLocalTimerId(current.id)
+        let duration = min(elapsed, 86_400)
+        let itemId = current.isUnassigned || current.itemId.isEmpty ? nil : current.itemId
+
+        if isLocal {
+            if elapsed >= 5 {
+                let draft = OfflineSessionDraft(
+                    id: UUID().uuidString,
+                    itemId: itemId,
+                    itemName: current.itemName,
+                    itemColor: current.itemColor,
+                    description: current.description ?? "",
+                    startTime: now.addingTimeInterval(-Double(duration)),
+                    endTime: now,
+                    durationSeconds: duration,
+                    fromBaselineTimer: false,
+                    baselineTimerId: nil
+                )
+                offlineState.completed.append(draft)
+                appendLocalSession(from: current, duration: duration, end: now)
+            }
+        } else {
+            // The server owns this timer's original session start; keep a draft
+            // so reconnect can slide its elapsed time and stop it server-side.
+            let draft = OfflineSessionDraft(
+                id: UUID().uuidString,
+                itemId: itemId,
+                itemName: current.itemName,
+                itemColor: current.itemColor,
+                description: current.description ?? "",
+                startTime: now.addingTimeInterval(-Double(duration)),
+                endTime: now,
+                durationSeconds: duration,
+                fromBaselineTimer: true,
+                baselineTimerId: current.id
+            )
+            offlineState.completed.append(draft)
+            if elapsed >= 5 {
+                appendLocalSession(from: current, duration: duration, end: now)
+            }
+        }
+
+        timer = nil
+        timerFetchedAt = now
+        offlineState.localStartedAt = nil
+        markOfflineTimerChange(at: now)
+    }
+
+    private func appendLocalSession(from timer: TimerDTO, duration: Int, end: Date) {
+        let start = end.addingTimeInterval(-Double(duration))
+        let session = SessionDTO(
+            id: "local-\(UUID().uuidString)",
+            itemId: timer.itemId,
+            itemName: timer.itemName,
+            itemColor: timer.itemColor,
+            itemIcon: nil,
+            itemArchived: false,
+            startTime: start,
+            endTime: end,
+            durationSeconds: duration,
+            description: timer.description,
+            source: timer.source
+        )
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timezone
+        let dayStart = calendar.startOfDay(for: selectedDate)
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400)
+        if start < dayEnd && end > dayStart {
+            sessions.append(session)
+            sessions.sort { $0.startTime < $1.startTime }
+        }
+        if !calendarSessions.contains(where: { $0.id == session.id }) {
+            calendarSessions.append(session)
+            calendarSessions.sort { $0.startTime < $1.startTime }
+        }
+    }
+
+    private func changeTimerItemOffline(_ itemId: String?) {
+        guard let current = timer else { return }
+        guard let resolved = resolvedOfflineItem(itemId) else {
+            message = "That project is archived or no longer exists."
+            return
+        }
+        ensureBaselineCaptured()
+        timer = TimerDTO(
+            id: current.id,
+            itemId: resolved.id,
+            itemName: resolved.name,
+            itemColor: resolved.color,
+            isUnassigned: resolved.isUnassigned,
+            status: current.status,
+            startedAt: current.startedAt,
+            accumulatedSeconds: current.accumulatedSeconds,
+            elapsedSeconds: current.elapsedSeconds,
+            description: current.description,
+            source: current.source
+        )
+        markOfflineTimerChange()
+    }
+
+    private func updateTimerDescriptionOffline(_ description: String) {
+        guard let current = timer else { return }
+        ensureBaselineCaptured()
+        let trimmed = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        timer = TimerDTO(
+            id: current.id,
+            itemId: current.itemId,
+            itemName: current.itemName,
+            itemColor: current.itemColor,
+            isUnassigned: current.isUnassigned,
+            status: current.status,
+            startedAt: current.startedAt,
+            accumulatedSeconds: current.accumulatedSeconds,
+            elapsedSeconds: current.elapsedSeconds,
+            description: trimmed.isEmpty ? nil : String(trimmed.prefix(280)),
+            source: current.source
+        )
+        markOfflineTimerChange()
+    }
+
+    /// Reconciles timer work done while offline with the server.
+    /// - Standalone offline sessions are uploaded first.
+    /// - A baseline timer stopped offline is slid to its local elapsed time and stopped.
+    /// - A timer started offline becomes the active timer (any server timer is finalized by `timer/start`).
+    /// - If another device replaced or stopped the baseline timer, the server state wins and
+    ///   the conflict is reported to the user.
+    private func reconcileOfflineTimer(api: APIClient) async throws -> Bool {
+        var conflict = false
+
+        while let draft = offlineState.completed.first {
+            do {
+                if draft.fromBaselineTimer {
+                    let currentResponse: TimerResponse = try await api.get("timer")
+                    if let current = currentResponse.timer,
+                       let baselineId = draft.baselineTimerId,
+                       current.id == baselineId {
+                        let payload: [String: Any] = [
+                            "itemId": draft.itemId ?? NSNull(),
+                            "description": draft.description,
+                            "elapsedSeconds": draft.durationSeconds
+                        ]
+                        let _: TimerResponse = try await api.patch("timer", json: payload)
+                        let _: StopResponse = try await api.post("timer/stop")
+                    } else {
+                        // Another device already finalized the baseline timer.
+                        conflict = true
+                    }
+                } else {
+                    let formatter = ISO8601DateFormatter()
+                    let payload: [String: Any] = [
+                        "itemId": draft.itemId ?? NSNull(),
+                        "startTime": formatter.string(from: draft.startTime),
+                        "endTime": formatter.string(from: draft.endTime),
+                        "description": draft.description
+                    ]
+                    let _: SessionWriteResponse = try await api.post("sessions", json: payload)
+                }
+            } catch let error as APIError where error.status != nil && error.status != 401 {
+                // Invalid or stale offline draft: drop it rather than blocking sync forever.
+                conflict = true
+            }
+            offlineState.completed.removeFirst()
+            persistCache()
+        }
+
+        let latestResponse: TimerResponse = try await api.get("timer")
+        let serverNow = latestResponse.timer
+        let baseline = offlineState.baselineTimer
+
+        if let local = timer {
+            if Self.isLocalTimerId(local.id) {
+                if let serverNow, !Self.sameServerTimer(baseline, serverNow) {
+                    conflict = true
+                } else if serverNow != nil {
+                    conflict = true
+                }
+                let elapsed = local.isRunning ? elapsedSeconds(at: Date()) : local.elapsedSeconds
+                let capped = min(86_400, max(0, elapsed))
+                var payload: [String: Any] = [
+                    "itemId": local.isUnassigned || local.itemId.isEmpty ? NSNull() : local.itemId,
+                    "description": local.description ?? "",
+                    "elapsedSeconds": capped
+                ]
+                var response: TimerResponse
+                do {
+                    response = try await api.post("timer/start", json: payload)
+                } catch let error as APIError where error.status != nil && error.status != 401 {
+                    // The chosen project may have been archived while offline.
+                    conflict = true
+                    payload["itemId"] = NSNull()
+                    response = try await api.post("timer/start", json: payload)
+                }
+                if !local.isRunning {
+                    response = try await api.post("timer/pause")
+                }
+                self.timer = response.timer
+                self.timerFetchedAt = Date()
+            } else if let serverNow, serverNow.id == local.id {
+                let elapsed = local.isRunning ? elapsedSeconds(at: Date()) : local.elapsedSeconds
+                let payload: [String: Any] = [
+                    "itemId": local.isUnassigned || local.itemId.isEmpty ? NSNull() : local.itemId,
+                    "description": local.description ?? "",
+                    "elapsedSeconds": min(86_400, max(0, elapsed))
+                ]
+                do {
+                    var response: TimerResponse = try await api.patch("timer", json: payload)
+                    if let current = response.timer, current.isRunning != local.isRunning {
+                        if local.isRunning {
+                            response = try await api.post("timer/resume")
+                        } else {
+                            response = try await api.post("timer/pause")
+                        }
+                    }
+                    self.timer = response.timer
+                    self.timerFetchedAt = Date()
+                } catch let error as APIError where error.status != nil && error.status != 401 {
+                    conflict = true
+                    let restored: TimerResponse = try await api.get("timer")
+                    self.timer = restored.timer
+                    self.timerFetchedAt = Date()
+                }
+            } else {
+                // Baseline timer was stopped or replaced on another device.
+                conflict = true
+                self.timer = serverNow
+                self.timerFetchedAt = Date()
+            }
+        } else {
+            self.timer = serverNow
+            self.timerFetchedAt = Date()
+        }
+
+        offlineState.pending = false
+        offlineState.localStartedAt = nil
+        offlineState.completed = []
+        offlineState.baselineTimer = timer
+        offlineState.baselineKnown = true
+        sessions.removeAll { $0.id.hasPrefix("local-") }
+        calendarSessions.removeAll { $0.id.hasPrefix("local-") }
+        persistCache()
+        return conflict
     }
 
     func updateTimerReminder(enabled: Bool, minutes: Int, repeatMinutes: Int) async {
@@ -383,7 +900,9 @@ final class AppModel: ObservableObject {
             ])
             calendarSessions = response.sessions
             sessions = response.sessions.filter { $0.startTime < dayEnd && $0.endTime > center }
-            offline = false
+            if !offlineState.pending {
+                offline = false
+            }
             lastSynced = Date()
             retryDelay = 5
             retryTask?.cancel()
@@ -510,6 +1029,7 @@ final class AppModel: ObservableObject {
         signedIn = false
         offline = false
         lastSynced = nil
+        offlineState = OfflineTimerState()
         syncTimer?.invalidate()
         syncTimer = nil
         reminderTimer?.invalidate()
@@ -528,33 +1048,17 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func mutate(_ operation: @escaping () async throws -> Void) async {
-        timerMutationVersion += 1
-        loading = true
-        defer {
-            loading = false
-            timerMutationVersion += 1
-        }
-        do {
-            try await operation()
-            offline = false
-            lastSynced = Date()
-            message = nil
-            persistCache()
-        } catch {
-            message = (error as? LocalizedError)?.errorDescription ?? "Something went wrong."
-            offline = true
-            scheduleRetry()
-        }
-    }
-
     private func apply(_ cache: CacheSnapshot) {
         me = cache.me
         items = cache.items
         timer = cache.timer
-        timerFetchedAt = cache.savedAt
+        timerFetchedAt = cache.timerFetchedAt ?? cache.savedAt
         sessions = cache.sessions
         calendarSessions = cache.calendarSessions ?? cache.sessions
+        offlineState = cache.offlineTimer ?? OfflineTimerState(baselineTimer: cache.timer, baselineKnown: true)
+        if offlineState.pending {
+            offlineState.baselineKnown = true
+        }
         lastSynced = cache.savedAt
         if let dayKey = cache.dayKey {
             let formatter = DateFormatter()
@@ -574,9 +1078,11 @@ final class AppModel: ObservableObject {
             me: me,
             items: items,
             timer: timer,
+            timerFetchedAt: timerFetchedAt,
             dayKey: selectedDayKey,
             sessions: sessions,
             calendarSessions: calendarSessions,
+            offlineTimer: offlineState,
             savedAt: Date()
         ))
     }
@@ -632,7 +1138,7 @@ final class AppModel: ObservableObject {
             Task { @MainActor in
                 guard let self, self.signedIn else { return }
                 self.checkDayChange()
-                if self.offline {
+                if self.offline || self.offlineState.pending {
                     await self.bootstrap()
                 } else {
                     await self.refreshTimer()
@@ -697,7 +1203,7 @@ final class AppModel: ObservableObject {
         monitor.pathUpdateHandler = { [weak self] path in
             guard path.status == .satisfied else { return }
             Task { @MainActor in
-                guard let self, self.signedIn, self.offline else { return }
+                guard let self, self.signedIn, self.offline || self.offlineState.pending else { return }
                 await self.bootstrap()
             }
         }

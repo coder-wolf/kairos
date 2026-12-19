@@ -59,7 +59,7 @@ struct TimerView: View {
                 .frame(height: 40)
                 .kairosField()
                 .padding(.top, 20)
-                .disabled(app.offline || app.pomodoro.isActive)
+                .disabled(app.pomodoro.isActive)
                 .onChange(of: description) { _, value in
                     guard let timer = app.timer, value != (timer.description ?? "") else { return }
                     saveTask?.cancel()
@@ -83,7 +83,7 @@ struct TimerView: View {
                 HStack(spacing: 9) {
                     Text("Started \(timer.startedAt.formatted(date: .omitted, time: .shortened))")
                     Circle().fill(Theme.textFaint).frame(width: 2, height: 2)
-                    Text(app.offline ? "Elapsed time frozen" : timer.isRunning ? "Tracking now" : "Paused")
+                    Text(app.offline ? "Saved offline · syncs on reconnect" : timer.isRunning ? "Tracking now" : "Paused")
                 }
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(Theme.textFaint)
@@ -99,7 +99,7 @@ struct TimerView: View {
             HStack(spacing: 10) {
                 primaryAction
                     .frame(width: 190)
-                    .opacity(app.offline || app.pomodoro.isActive ? 0.45 : 1)
+                    .opacity(app.pomodoro.isActive ? 0.45 : 1)
                 if app.timer != nil {
                     Button {
                         Task { await app.stopTimer() }
@@ -107,8 +107,8 @@ struct TimerView: View {
                         Image(systemName: "stop.fill")
                     }
                     .buttonStyle(IconButtonStyle(size: 46, tint: Theme.textSecondary, destructive: true))
-                    .disabled(app.offline || app.pomodoro.isActive)
-                    .opacity(app.offline || app.pomodoro.isActive ? 0.45 : 1)
+                    .disabled(app.pomodoro.isActive)
+                    .opacity(app.pomodoro.isActive ? 0.45 : 1)
                     .help("Stop and save")
                 }
                 Spacer()
@@ -152,7 +152,6 @@ struct TimerView: View {
         .padding(.horizontal, 11)
         .frame(height: 30)
         .kairosField()
-        .disabled(app.offline && app.timer == nil)
     }
 
     private var primaryAction: some View {
@@ -176,7 +175,7 @@ struct TimerView: View {
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(PrimaryButtonStyle())
-        .disabled(app.offline || app.pomodoro.isActive)
+        .disabled(app.pomodoro.isActive)
         .help(app.pomodoro.isActive ? "End the Pomodoro first" : primaryTitle)
     }
 
@@ -205,7 +204,10 @@ struct TimerView: View {
     }
 
     private var statusText: String {
-        if app.offline { return "Offline" }
+        if app.offline {
+            guard let timer = app.timer else { return "Offline" }
+            return timer.isRunning ? "Offline · Live" : "Offline · Paused"
+        }
         guard let timer = app.timer else { return "Ready" }
         return timer.isRunning ? "Live" : "Paused"
     }
