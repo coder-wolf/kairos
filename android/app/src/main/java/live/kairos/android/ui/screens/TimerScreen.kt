@@ -50,6 +50,7 @@ fun TimerScreen(
     onSetPomodoroDuration: (Int) -> Unit,
     onSetElapsed: (Long) -> Unit,
     onUpgrade: () -> Unit,
+    onSync: () -> Unit = {},
     palette: TimerPalette = TimerPalettes.CobaltCalm,
 ) {
     var conflictTarget by remember { mutableStateOf<FocusMode?>(null) }
@@ -105,7 +106,7 @@ fun TimerScreen(
                     color = KairosColors.TextFaint,
                 )
                 Spacer(Modifier.weight(1f))
-                SyncPill(state.offline)
+                SyncPill(state.offline, loading = state.loading, onClick = onSync)
                 Spacer(Modifier.width(10.dp))
                 SettingsIconButton(onClick = onOpenSettings)
             }

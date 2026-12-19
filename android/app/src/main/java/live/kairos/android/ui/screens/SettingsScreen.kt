@@ -317,7 +317,7 @@ fun SettingsScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     KLabel("Workspace")
                     Spacer(Modifier.weight(1f))
-                    SyncPill(state.offline)
+                    SyncPill(state.offline, loading = state.loading, onClick = onRefresh)
                 }
                 Spacer(Modifier.height(11.dp))
                 SettingRow("Workspace", state.workspaceName)
@@ -334,12 +334,6 @@ fun SettingsScreen(
                     Icon(Icons.Outlined.Folder, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Manage projects")
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(13.dp)) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Sync now")
                 }
             }
         }

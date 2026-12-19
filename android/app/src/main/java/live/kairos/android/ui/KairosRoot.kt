@@ -167,6 +167,7 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
                             onSetPomodoroDuration = viewModel::setPomodoroDuration,
                             onSetElapsed = viewModel::adjustTimerElapsed,
                             onUpgrade = viewModel::showPaywall,
+                            onSync = viewModel::refresh,
                         )
                     } else {
                         TimerScreen(
@@ -189,6 +190,7 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
                             onSetPomodoroDuration = viewModel::setPomodoroDuration,
                             onSetElapsed = viewModel::adjustTimerElapsed,
                             onUpgrade = viewModel::showPaywall,
+                            onSync = viewModel::refresh,
                         )
                     }
                     AppTab.CALENDAR -> CalendarScreen(

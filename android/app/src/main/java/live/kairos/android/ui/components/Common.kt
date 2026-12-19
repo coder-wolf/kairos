@@ -76,20 +76,34 @@ fun Wordmark(markSize: Dp = 34.dp) {
 }
 
 @Composable
-fun SyncPill(offline: Boolean) {
+fun SyncPill(
+    offline: Boolean,
+    loading: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
     val color = if (offline) KairosColors.Warning else KairosColors.Success
+    val shape = RoundedCornerShape(20.dp)
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(shape)
             .background(KairosColors.SurfaceAlt)
-            .border(1.dp, KairosColors.Line, RoundedCornerShape(20.dp))
+            .border(1.dp, KairosColors.Line, shape)
+            .then(if (onClick != null) Modifier.clickable(enabled = !loading, onClick = onClick) else Modifier)
             .padding(horizontal = 9.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(5.dp).clip(CircleShape).background(color))
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(9.dp),
+                strokeWidth = 1.5.dp,
+                color = KairosColors.TextMuted,
+            )
+        } else {
+            Box(Modifier.size(5.dp).clip(CircleShape).background(color))
+        }
         Spacer(Modifier.width(6.dp))
         Text(
-            if (offline) "Offline" else "Synced",
+            if (loading) "Syncing…" else "Sync now",
             fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (offline) KairosColors.Warning else KairosColors.TextMuted,

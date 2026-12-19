@@ -1083,6 +1083,7 @@ fun RetroTimerScreen(
     onUpgrade: () -> Unit,
     fullScreen: Boolean = false,
     onExitFullScreen: () -> Unit = {},
+    onSync: () -> Unit = {},
 ) {
     val style = retroStyle(styleId)
     var conflictTarget by remember { mutableStateOf<FocusMode?>(null) }
@@ -1182,6 +1183,7 @@ fun RetroTimerScreen(
                 onProject = if (isPomodoro) onPomodoroProject else onTimerProject,
                 onEdit = { if (isPomodoro) editingPomodoroDuration = true else editingElapsed = true },
                 onExitFullScreen = onExitFullScreen,
+                onSync = onSync,
             ),
         )
     } else {
@@ -1205,7 +1207,7 @@ fun RetroTimerScreen(
                     onExit = onExitFullScreen,
                 )
             } else {
-                RetroHeader(style = style, state = state, onOpenSettings = onOpenSettings)
+                RetroHeader(style = style, state = state, onOpenSettings = onOpenSettings, onSync = onSync)
             }
 
             Spacer(Modifier.height(8.dp))
@@ -1448,7 +1450,7 @@ private fun RetroFullScreenHeader(
 }
 
 @Composable
-private fun RetroHeader(style: RetroStyle, state: UiState, onOpenSettings: () -> Unit) {
+private fun RetroHeader(style: RetroStyle, state: UiState, onOpenSettings: () -> Unit, onSync: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
@@ -1508,6 +1510,7 @@ private fun RetroHeader(style: RetroStyle, state: UiState, onOpenSettings: () ->
                 .clip(RoundedCornerShape(minOf(style.cornerRadius, 5.dp)))
                 .background(style.panelTop)
                 .border(1.8.dp, style.border, RoundedCornerShape(minOf(style.cornerRadius, 5.dp)))
+                .clickable(enabled = !state.loading, onClick = onSync)
                 .padding(horizontal = 7.dp, vertical = 5.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1518,7 +1521,7 @@ private fun RetroHeader(style: RetroStyle, state: UiState, onOpenSettings: () ->
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    if (state.offline) "OFFLINE" else "SYNC",
+                    if (state.loading) "SYNCING" else "SYNC NOW",
                     fontFamily = style.labelFont,
                     fontSize = 7.sp,
                     fontWeight = FontWeight.Bold,

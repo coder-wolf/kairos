@@ -51,6 +51,7 @@ import live.kairos.android.data.FocusMode
 import live.kairos.android.data.PomodoroPhase
 import live.kairos.android.data.ProjectOption
 import live.kairos.android.ui.UiState
+import live.kairos.android.ui.theme.KairosColors
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -65,6 +66,7 @@ internal data class CategoryTimerActions(
     val onProject: (String) -> Unit,
     val onEdit: () -> Unit,
     val onExitFullScreen: () -> Unit,
+    val onSync: () -> Unit,
 )
 
 internal fun categoryPrimaryLabel(
@@ -404,15 +406,31 @@ private fun MinimalTypoTimerLayout(
                         color = style.bgInk,
                     )
                     Spacer(Modifier.weight(1f))
-                    Text(
-                        if (state.offline) "OFFLINE" else "SYNC",
-                        fontFamily = style.labelFont,
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = style.labelSpacing.sp,
-                        color = style.bgInkSoft,
-                    )
-                    Spacer(Modifier.width(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(style.panelTop.copy(alpha = if (isContrast) 1f else 0.35f))
+                            .border(
+                                style.borderWidth.coerceAtMost(2.dp),
+                                style.border.copy(alpha = if (isContrast) 1f else 0.45f),
+                                RoundedCornerShape(12.dp),
+                            )
+                            .clickable(enabled = !state.loading, onClick = actions.onSync)
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(5.dp).clip(CircleShape).background(if (state.offline) KairosColors.Warning else style.bgInk))
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            if (state.loading) "SYNCING" else "SYNC NOW",
+                            fontFamily = style.labelFont,
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = style.labelSpacing.sp,
+                            color = style.bgInk,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
                     Box(
                         Modifier
                             .size(32.dp)
@@ -762,13 +780,14 @@ private fun OrganicTimerLayout(
                             .clip(pill)
                             .background(style.panelTop)
                             .border(1.5.dp, style.border, pill)
+                            .clickable(enabled = !state.loading, onClick = actions.onSync)
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(5.dp).clip(CircleShape).background(style.ink))
+                            Box(Modifier.size(5.dp).clip(CircleShape).background(if (state.offline) KairosColors.Warning else style.ink))
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                if (state.offline) "OFFLINE" else "SYNC",
+                                if (state.loading) "SYNCING" else "SYNC NOW",
                                 fontFamily = style.labelFont,
                                 fontSize = 7.sp,
                                 fontWeight = FontWeight.Bold,
@@ -1322,6 +1341,31 @@ private fun LiquidGlassTimerLayout(
                     }
                 } else {
                     LiquidGlassSurface(
+                        modifier = Modifier.height(42.dp),
+                        shape = pill,
+                        light = light,
+                        accent = style.accent,
+                    ) {
+                        Row(
+                            Modifier
+                                .clickable(enabled = !state.loading, onClick = actions.onSync)
+                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(Modifier.size(5.dp).clip(CircleShape).background(if (state.offline) Color(0xFFF2C15C) else ink))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                if (state.loading) "SYNCING" else "SYNC NOW",
+                                fontFamily = style.labelFont,
+                                fontSize = 7.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp,
+                                color = ink,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(7.dp))
+                    LiquidGlassSurface(
                         modifier = Modifier.size(42.dp),
                         shape = CircleShape,
                         light = light,
@@ -1799,17 +1843,25 @@ private fun TactileHardwareTimerLayout(
                     Spacer(Modifier.weight(1f))
                     if (!fullScreen) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(6.dp).clip(CircleShape).background(style.accent))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                if (state.offline) "OFFLINE" else "SYNC",
-                                fontFamily = style.labelFont,
-                                fontSize = 7.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.8.sp,
-                                color = style.bgInkSoft,
-                            )
-                            Spacer(Modifier.width(8.dp))
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable(enabled = !state.loading, onClick = actions.onSync)
+                                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(Modifier.size(6.dp).clip(CircleShape).background(if (state.offline) KairosColors.Warning else style.accent))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    if (state.loading) "SYNCING" else "SYNC NOW",
+                                    fontFamily = style.labelFont,
+                                    fontSize = 7.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                    color = style.bgInkSoft,
+                                )
+                            }
+                            Spacer(Modifier.width(5.dp))
                             Box(
                                 Modifier
                                     .size(32.dp)
@@ -2233,14 +2285,18 @@ private fun EditorialTimerLayout(
                 } else {
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            if (state.offline) "OFFLINE" else "SYNC",
+                            if (state.loading) "SYNCING" else "SYNC NOW",
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(3.dp))
+                                .clickable(enabled = !state.loading, onClick = actions.onSync)
+                                .padding(horizontal = 5.dp, vertical = 3.dp),
                             fontFamily = style.labelFont,
                             fontSize = 7.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.9.sp,
-                            color = style.bgInkSoft,
+                            color = if (state.offline) KairosColors.Warning else style.bgInkSoft,
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(3.dp))
                         Box(
                             Modifier
                                 .size(30.dp)
@@ -2573,11 +2629,15 @@ private fun TerminalTimerLayout(
                     )
                 } else {
                     Text(
-                        if (state.offline) "[offline]" else "[sync]",
+                        if (state.loading) "[syncing]" else "[sync now]",
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable(enabled = !state.loading, onClick = actions.onSync)
+                            .padding(horizontal = 4.dp, vertical = 3.dp),
                         fontFamily = style.labelFont,
                         fontSize = 8.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = style.inkSoft,
+                        color = if (state.offline) style.accentAlt else style.inkSoft,
                     )
                     Spacer(Modifier.width(8.dp))
                     Icon(
@@ -2935,15 +2995,16 @@ private fun NeonArcadeTimerLayout(
                             .clip(chipShape)
                             .background(style.panelTop)
                             .border(1.2.dp, style.accent.copy(alpha = 0.6f), chipShape)
+                            .clickable(enabled = !state.loading, onClick = actions.onSync)
                             .padding(horizontal = 7.dp, vertical = 5.dp),
                     ) {
                         Text(
-                            if (state.offline) "OFFLINE" else "SYNC",
+                            if (state.loading) "SYNCING" else "SYNC NOW",
                             fontFamily = style.labelFont,
                             fontSize = 7.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.7.sp,
-                            color = style.accentAlt,
+                            color = if (state.offline) KairosColors.Warning else style.accentAlt,
                         )
                     }
                     Spacer(Modifier.width(6.dp))
