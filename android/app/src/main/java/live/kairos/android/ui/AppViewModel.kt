@@ -135,9 +135,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private val bootTimerTheme: String = store.timerTheme().let { themeId ->
+        if (themeId == TimerThemeCatalog.CLASSIC_ID || TimerThemeCatalog.isStyled(themeId)) {
+            themeId
+        } else {
+            // Migrate away from a theme removed from the catalog.
+            store.saveTimerTheme(TimerThemeCatalog.CLASSIC_ID)
+            TimerThemeCatalog.CLASSIC_ID
+        }
+    }
+
     private val _state = MutableStateFlow(
         UiState(
-            timerThemeId = bootThemeTrial?.first ?: store.timerTheme(),
+            timerThemeId = bootThemeTrial?.first ?: bootTimerTheme,
             timerAccentHex = store.timerAccentColor(),
             themeTrialThemeId = bootThemeTrial?.first,
             themeTrialEndsAt = bootThemeTrial?.second,
