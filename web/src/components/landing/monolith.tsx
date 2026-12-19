@@ -11,8 +11,10 @@ import {
   Download,
   Lock,
   Play,
+  Smartphone,
   Timer,
 } from "lucide-react";
+import { MobileThemePhone, mobileThemes, otherThemes, retroThemes } from "./mobile-themes";
 import { PLATFORM_DOWNLOADS, WEB_APP, shortHash } from "./platforms";
 
 const monthlyPrice = process.env.NEXT_PUBLIC_PRO_MONTHLY_PRICE || "$6/mo";
@@ -67,6 +69,7 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
           <MonoLogo href="/" />
           <nav aria-label="Main" className="hidden items-center gap-8 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/45 md:flex">
             <Link href="#system" className="transition-colors hover:text-white">System</Link>
+            <Link href="#themes" className="transition-colors hover:text-white">Themes</Link>
             <Link href="#product" className="transition-colors hover:text-white">Product</Link>
             <Link href="#pricing" className="transition-colors hover:text-white">Pricing</Link>
             <Link href="/download" className="transition-colors hover:text-white">Download</Link>
@@ -151,6 +154,115 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
             <span>Goals that roll up</span><span aria-hidden>✦</span>
             <span>Offline desktop & Android</span><span aria-hidden>✦</span>
             <span>Built-in Pomodoro</span><span aria-hidden>✦</span>
+          </div>
+        </section>
+
+        {/* Android timer themes */}
+        <section
+          id="themes"
+          className="relative overflow-hidden border-b border-white/10 bg-[#08090a] py-20 md:py-28"
+          aria-labelledby="themes-heading"
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 28% 30% at 22% 62%, rgba(185,215,140,0.10), transparent 68%), radial-gradient(ellipse 28% 30% at 35% 62%, rgba(255,179,45,0.11), transparent 68%), radial-gradient(ellipse 28% 30% at 48% 62%, rgba(77,255,120,0.08), transparent 68%), radial-gradient(ellipse 28% 30% at 61% 62%, rgba(255,79,216,0.10), transparent 68%), radial-gradient(ellipse 28% 30% at 74% 62%, rgba(79,157,255,0.10), transparent 68%), radial-gradient(ellipse 44% 32% at 18% 86%, rgba(79,141,247,0.10), transparent 70%), radial-gradient(ellipse 44% 32% at 45% 86%, rgba(232,223,207,0.06), transparent 70%), radial-gradient(ellipse 44% 32% at 78% 86%, rgba(255,226,52,0.07), transparent 70%)",
+            }}
+          />
+          <div className="relative mx-auto max-w-[1280px] px-5 md:px-8">
+            <div className="grid gap-8 border-b border-white/10 pb-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-end lg:pb-12">
+              <div>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#d6ff3f]">
+                  Android timer themes
+                </p>
+                <h2
+                  id="themes-heading"
+                  className="mt-5 text-[46px] font-black leading-[0.84] tracking-[-0.065em] md:text-[76px]"
+                >
+                  ONE TIMER.
+                  <br />
+                  <span className="text-transparent [-webkit-text-stroke:1.5px_#f5f5f0]">TEN MOODS.</span>
+                </h2>
+              </div>
+              <div className="lg:pb-1">
+                <p className="max-w-xl text-[14.5px] leading-7 text-white/50">
+                  Five retro hardware classics, then five modern favourites: obsidian glass, studio metal, mono
+                  ink, newsprint, and high-contrast yellow. Each one restyles the timer, fullscreen, and
+                  navigation.
+                </p>
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/download#android"
+                    className="inline-flex h-10 items-center gap-2 rounded-full bg-[#d6ff3f] px-5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#08090a] transition-colors hover:bg-white"
+                  >
+                    <Smartphone className="h-3.5 w-3.5" aria-hidden />
+                    See Kairos for Android
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  </Link>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/35">
+                    Pro themes · 10-minute free preview
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative mt-12 md:mt-16">
+              {/* Mobile and tablet: one continuous snap rail, retro first. */}
+              <div className="theme-hide-scrollbar relative -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 pt-2 lg:hidden">
+                {mobileThemes.map((theme, index) => (
+                  <MobileThemePhone
+                    key={theme.name}
+                    theme={theme}
+                    index={index}
+                    className="w-[156px] sm:w-[178px]"
+                  />
+                ))}
+              </div>
+
+              {/* Desktop: five retro hardware themes, then five modern favourites. */}
+              <div className="hidden lg:block">
+                <div className="relative space-y-14">
+                  <div>
+                    <div className="mb-7 flex items-center gap-4">
+                      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d6ff3f]">
+                        01 — 05 / Retro hardware
+                      </span>
+                      <span aria-hidden className="h-px flex-1 bg-gradient-to-r from-[#d6ff3f]/40 to-transparent" />
+                    </div>
+                    <div className="grid grid-cols-5 items-start gap-5">
+                      {retroThemes.map((theme, index) => (
+                        <MobileThemePhone
+                          key={theme.name}
+                          theme={theme}
+                          index={index}
+                          className="mx-auto w-full max-w-[172px]"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="pb-3">
+                    <div className="mb-7 flex items-center gap-4">
+                      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">
+                        06 — 10 / Modern favourites
+                      </span>
+                      <span aria-hidden className="h-px flex-1 bg-gradient-to-r from-white/15 to-transparent" />
+                    </div>
+                    <div className="grid grid-cols-5 items-start gap-5">
+                      {otherThemes.map((theme, index) => (
+                        <MobileThemePhone
+                          key={theme.name}
+                          theme={theme}
+                          index={retroThemes.length + index}
+                          className="mx-auto w-full max-w-[172px]"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -243,6 +355,108 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
                   </div>
                 </div>
               </article>
+            </div>
+          </div>
+        </section>
+
+        {/* macOS app */}
+        <section id="mac" className="relative overflow-hidden border-b border-white/10 bg-[#08090a] py-20 md:py-28">
+          <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[620px] w-[980px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#d6ff3f]/[0.06] blur-[140px]" />
+          <div className="relative mx-auto max-w-[1280px] px-5 md:px-8">
+            <div className="grid gap-8 lg:grid-cols-[1fr_0.9fr] lg:items-end">
+              <div>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#d6ff3f]">
+                  Kairos for Mac
+                </p>
+                <h2 className="mt-5 max-w-3xl text-[42px] font-black leading-[0.9] tracking-[-0.06em] md:text-[68px]">
+                  THE CLOCK,
+                  <br />
+                  <span className="text-transparent [-webkit-text-stroke:1.5px_#f5f5f0]">IN YOUR MENU BAR.</span>
+                </h2>
+              </div>
+              <div className="lg:pb-1">
+                <p className="max-w-md text-[14.5px] leading-7 text-white/50">
+                  A native macOS companion with a menu-bar timer, Pomodoro, an editable day timeline, and offline
+                  sync. Same workspace, one keystroke away.
+                </p>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/download#mac"
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 px-5 text-[11px] font-bold uppercase tracking-[0.12em] text-white/75 transition-colors hover:border-[#d6ff3f] hover:text-[#d6ff3f]"
+                  >
+                    Download for Mac <ArrowDown className="h-3.5 w-3.5" aria-hidden />
+                  </Link>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/35">
+                    macOS 14+ · Universal · 3.5 MB
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative mt-12 md:mt-16">
+              <div aria-hidden className="absolute inset-x-16 top-10 h-[62%] rounded-[40px] bg-[#d6ff3f]/15 blur-[110px]" />
+              <div className="relative mx-auto max-w-[1080px] rounded-[28px] border border-white/12 bg-white/[0.035] p-2 shadow-[0_60px_140px_-50px_rgba(214,255,63,0.28)] backdrop-blur md:p-3">
+                <div className="overflow-hidden rounded-[20px] border border-white/10 bg-[#0e1013]">
+                  <Image
+                    src="/brand/mac-timer.png"
+                    alt="Kairos for Mac showing the timer, today timeline, and Pomodoro"
+                    width={1000}
+                    height={700}
+                    sizes="(min-width: 1280px) 1056px, 100vw"
+                    className="h-auto w-full"
+                  />
+                </div>
+              </div>
+
+              <div className="mx-auto mt-5 grid max-w-[1080px] gap-5 md:grid-cols-[1.28fr_0.72fr]">
+                <figure className="overflow-hidden rounded-[26px] border border-white/10 bg-[#0c0e11] p-2">
+                  <div className="overflow-hidden rounded-[20px] border border-white/8 bg-[#0e1013]">
+                    <Image
+                      src="/brand/mac-menubar.png"
+                      alt="Kairos timer reading 00:31:07 in the macOS menu bar"
+                      width={2400}
+                      height={900}
+                      sizes="(min-width: 1024px) 690px, 100vw"
+                      className="h-auto w-full"
+                    />
+                  </div>
+                  <figcaption className="px-3 py-4">
+                    <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[#d6ff3f]">
+                      Menu-bar timer
+                    </p>
+                    <p className="mt-2 text-[15px] font-bold tracking-[-0.015em] text-white/85">
+                      Elapsed time, always in reach.
+                    </p>
+                    <p className="mt-1 text-[12.5px] leading-6 text-white/45">
+                      The live timer sits in your macOS menu bar beside the clock — no window to switch to.
+                    </p>
+                  </figcaption>
+                </figure>
+
+                <figure className="flex flex-col rounded-[26px] border border-white/10 bg-[#0c0e11] p-2">
+                  <div className="flex flex-1 items-center justify-center rounded-[20px] border border-white/8 bg-[#14161b] p-5">
+                    <Image
+                      src="/brand/mac-popover.png"
+                      alt="Kairos menu-bar popover with pause, project, note, and open controls"
+                      width={320}
+                      height={265}
+                      sizes="(min-width: 1024px) 280px, 70vw"
+                      className="h-auto w-[260px] max-w-full drop-shadow-[0_24px_40px_rgba(0,0,0,0.55)]"
+                    />
+                  </div>
+                  <figcaption className="px-3 py-4">
+                    <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-[#d6ff3f]">
+                      Popover controls
+                    </p>
+                    <p className="mt-2 text-[15px] font-bold tracking-[-0.015em] text-white/85">
+                      One click, everything in reach.
+                    </p>
+                    <p className="mt-1 text-[12.5px] leading-6 text-white/45">
+                      Pause, switch projects, edit details, or open Kairos without leaving your work.
+                    </p>
+                  </figcaption>
+                </figure>
+              </div>
             </div>
           </div>
         </section>
@@ -347,6 +561,8 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
           <MonoLogo href="/" />
           <nav className="flex flex-wrap gap-x-7 gap-y-2 font-mono text-[10px] uppercase tracking-[0.16em] text-white/35">
             <Link href="#system" className="hover:text-white">System</Link>
+            <Link href="#themes" className="hover:text-white">Themes</Link>
+            <Link href="#mac" className="hover:text-white">Mac app</Link>
             <Link href="/download" className="hover:text-white">Download</Link>
             <Link href="/terms" className="hover:text-white">Terms</Link>
             <Link href="/privacy" className="hover:text-white">Privacy</Link>
@@ -375,6 +591,7 @@ export function MonolithDownload({ signedIn, basePath = "" }: { signedIn: boolea
           <MonoLogo href={homeHref} />
           <nav className="hidden items-center gap-8 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45 md:flex">
             <Link href={`${homeHref}#system`} className="hover:text-white">System</Link>
+            <Link href={`${homeHref}#themes`} className="hover:text-white">Themes</Link>
             <Link href={`${homeHref}#pricing`} className="hover:text-white">Pricing</Link>
             <span className="text-[#d6ff3f]">Download</span>
           </nav>
