@@ -8,27 +8,27 @@ import goalsShot from "../../docs/screenshots/goals.png";
 import timerShot from "../../docs/screenshots/timer.png";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
-import { MAC_DOWNLOAD } from "@/lib/download";
-import { SiteNavbar } from "@/components/layout/site-navbar";
+import { ANDROID_DOWNLOAD, MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
 import {
-  ArrowRight,
   BarChart3,
+  BatteryFull,
+  Bluetooth,
   CalendarRange,
   Check,
-  ChevronDown,
   Download,
   Flame,
+  Headphones,
+  Heart,
   Laptop,
-  LineChart,
   Lock,
-  MousePointerClick,
-  Pause,
   Play,
+  Plus,
   ShieldCheck,
   Sparkles,
   Target,
   Timer,
-  Zap,
+  Wifi,
+  X,
 } from "lucide-react";
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://kairos-app.live";
@@ -119,52 +119,34 @@ const features = [
   },
 ];
 
-const steps = [
-  {
-    icon: Sparkles,
-    title: "Set up your workspace",
-    body: "Create areas and projects as deep as you need. Kairos keeps every hour attributable to the right place.",
-  },
-  {
-    icon: Play,
-    title: "Start a timer",
-    body: "Pick a project or choose No project. Add details when you stop — the clock never makes you fill a form first.",
-  },
-  {
-    icon: LineChart,
-    title: "Review and adjust",
-    body: "Move blocks on the calendar, check analytics, and let goals tell you whether the week matched your intent.",
-  },
-];
-
 const faqs = [
   {
-    question: "Is Kairos free?",
+    question: "is kairos free?",
     answer:
       "Yes. The free plan includes core time tracking, a full calendar and history, up to 5 active projects, and 3 active goals. Pro removes those limits and adds Pomodoro and advanced analytics.",
   },
   {
-    question: "Do I need to install anything?",
+    question: "do i need to install anything?",
     answer:
-      "No. Kairos runs entirely in your browser on desktop, tablet, and phone. There are also native Mac and Windows apps if you want a menu bar or tray timer, Pomodoro, and a multi-day calendar without another tab.",
+      "No. Kairos runs entirely in your browser on desktop, tablet, and phone. There are also native Mac, Windows, and Android apps if you want a menu bar or tray timer, Pomodoro, and a multi-day calendar without another tab.",
   },
   {
-    question: "How is Kairos different from other time trackers?",
+    question: "how is kairos different from other time trackers?",
     answer:
       "Kairos is built around calm precision: one-click timers that never block you on a project choice, a drag-and-drop week calendar for fixing entries after the fact, and goals that roll up across nested projects automatically.",
   },
   {
-    question: "Does Kairos include a Pomodoro timer?",
+    question: "does kairos include a pomodoro timer?",
     answer:
       "Yes. Pro includes focus and break cycles with custom durations, presets, and automatic history. If a Pomodoro is running, the timer page opens straight into it.",
   },
   {
-    question: "Can I edit time entries after tracking them?",
+    question: "can i edit time entries after tracking them?",
     answer:
       "Every entry can be edited, moved, or deleted. Drag blocks on the week calendar, right-click for actions, or open an entry to change its project, start time, duration, or notes.",
   },
   {
-    question: "Is my data private?",
+    question: "is my data private?",
     answer:
       "Your sessions, projects, and goals belong to your workspace. Kairos does not sell your data, and exports are available whenever you want a copy.",
   },
@@ -176,7 +158,7 @@ const softwareJsonLd = {
   name: "Kairos",
   applicationCategory: "BusinessApplication",
   applicationSubCategory: "Time Tracking",
-  operatingSystem: "Web",
+  operatingSystem: "Web, macOS, Windows, Android",
   url: appUrl,
   image: `${appUrl}/og-kairos.png`,
   description:
@@ -247,38 +229,416 @@ const websiteJsonLd = {
   inLanguage: "en",
 };
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
+const featureRows = [
+  {
+    bubble: "kairos, start a timer",
+    heading: "just start the thing",
+    body: "Pick a project or don’t. Kairos starts the clock first and asks questions later — pause, resume, or switch projects mid-session without losing a second.",
+    image: timerShot,
+    title: "Timer — Kairos",
+    caption: "timer.png",
+    alt: "Kairos timer with a running session, project selector, and session details",
+  },
+  {
+    bubble: "show me my week",
+    heading: "fix your week in seconds",
+    body: "Drag empty space to create an entry, drag a block to move it, right-click for actions. Your whole week stays readable at a glance, with second-level detail when you need it.",
+    image: calendarShot,
+    title: "Calendar — Kairos",
+    caption: "calendar.png",
+    alt: "Kairos week calendar with color-coded time blocks across Monday to Sunday",
+  },
+  {
+    bubble: "how are my habits?",
+    heading: "goals that keep up",
+    body: "Set daily, weekly, or monthly targets across several projects. Streaks, pace, and the monthly rhythm grid update automatically — whether you’re on track or need to catch up.",
+    image: goalsShot,
+    title: "Goals & Habits — Kairos",
+    caption: "goals.png",
+    alt: "Kairos goals and habits page with monthly rhythm, streaks, and progress",
+  },
+  {
+    bubble: "where did the time go?",
+    heading: "see the real shape of it",
+    body: "Compare periods, spot your strongest days, and see where hours actually went — down to the minute, without turning tracking into a second job.",
+    image: analyticsShot,
+    title: "Analytics — Kairos",
+    caption: "analytics.png",
+    alt: "Kairos analytics with tracked hours, daily average, active days, and a time trend chart",
+  },
+];
+
+const calendarColumns = [
+  [
+    { color: "#8ebcff", height: 26 },
+    { color: "#b9a6ff", height: 16 },
+  ],
+  [
+    { color: "#90d7a0", height: 18 },
+    { color: "#8ebcff", height: 24 },
+  ],
+  [
+    { color: "#ffc680", height: 30 },
+    { color: "#ff9eb5", height: 12 },
+  ],
+  [
+    { color: "#b9a6ff", height: 22 },
+    { color: "#90d7a0", height: 18 },
+  ],
+  [{ color: "#8ebcff", height: 14 }],
+  [{ color: "#ff9eb5", height: 20 }],
+  [{ color: "#ffc680", height: 12 }],
+];
+
+const habitDots = new Set([0, 1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 14, 15, 17, 18, 19, 20, 22]);
+
+const wallTones = [
+  "bg-[#f1d7dc]",
+  "bg-[#dbe7fa]",
+  "bg-[#d9ebd8]",
+  "bg-[#f3e5c8]",
+  "bg-[#e6dff7]",
+  "bg-[#f3d8cf]",
+];
+
+const wallRotations = [
+  "lg:-rotate-[0.6deg]",
+  "lg:rotate-[0.5deg]",
+  "lg:-rotate-[0.35deg]",
+  "lg:rotate-[0.6deg]",
+  "lg:-rotate-[0.45deg]",
+  "lg:rotate-[0.35deg]",
+];
+
+const WAVE_BARS = [6, 10, 14, 8, 18, 12, 6, 16, 9, 13, 7, 15, 10, 5];
+
+function TrafficLights() {
   return (
-    <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-primary">{children}</p>
+    <span className="flex items-center gap-[5px]" aria-hidden>
+      <span className="h-[8px] w-[8px] rounded-full border border-[#e0443e] bg-[#ff5f57]" />
+      <span className="h-[8px] w-[8px] rounded-full border border-[#dea123] bg-[#febc2e]" />
+      <span className="h-[8px] w-[8px] rounded-full border border-[#1aab29] bg-[#28c840]" />
+    </span>
   );
 }
 
-function Screenshot({
+function WindowChrome({
+  title,
+  children,
+  tone = "bg-[#ededed]",
+  bodyClassName = "bg-white",
+  className = "",
+  titleClassName = "text-black/40",
+  showClose = true,
+}: {
+  title?: string;
+  children: React.ReactNode;
+  tone?: string;
+  bodyClassName?: string;
+  className?: string;
+  titleClassName?: string;
+  showClose?: boolean;
+}) {
+  return (
+    <div
+      className={`kairos-window-shadow overflow-hidden rounded-[12px] border border-black/20 bg-white ${className}`}
+    >
+      <div className={`relative flex h-[30px] items-center px-2.5 ${tone}`}>
+        <TrafficLights />
+        {title ? (
+          <span
+            className={`pointer-events-none absolute inset-x-10 truncate text-center text-[10px] font-medium tracking-[0.01em] ${titleClassName}`}
+          >
+            {title}
+          </span>
+        ) : null}
+        {showClose ? (
+          <X className={`ml-auto h-3 w-3 opacity-50 ${titleClassName}`} aria-hidden />
+        ) : (
+          <span className="ml-auto" />
+        )}
+      </div>
+      <div className={bodyClassName}>{children}</div>
+    </div>
+  );
+}
+
+function ScreenshotWindow({
   src,
   alt,
+  title,
+  caption,
+  className = "",
+  bodyClassName = "relative bg-black",
   priority = false,
-  className,
+  sizes,
+  overlay,
 }: {
-  src: StaticImageData;
+  src: StaticImageData | string;
   alt: string;
+  title: string;
+  caption?: string;
+  className?: string;
+  bodyClassName?: string;
   priority?: boolean;
+  sizes?: string;
+  overlay?: React.ReactNode;
+}) {
+  return (
+    <figure className={className}>
+      <WindowChrome title={title} className="rounded-[14px]" bodyClassName={bodyClassName}>
+        {typeof src === "string" ? (
+          <Image src={src} alt={alt} width={1000} height={700} sizes={sizes} className="h-auto w-full" />
+        ) : (
+          <Image
+            src={src}
+            alt={alt}
+            priority={priority}
+            placeholder="blur"
+            sizes={sizes ?? "(min-width: 1024px) 600px, 100vw"}
+            className="h-auto w-full"
+          />
+        )}
+        {overlay}
+      </WindowChrome>
+      {caption ? (
+        <figcaption className="mt-2.5 text-center font-mono text-[10.5px] text-black/35">
+          {caption}
+        </figcaption>
+      ) : null}
+    </figure>
+  );
+}
+
+function StickyNote({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
   className?: string;
 }) {
   return (
     <div
-      className={`group relative overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_30px_80px_-40px_rgba(10,10,30,0.6)] ${className ?? ""}`}
+      className={`rounded-[2px] bg-[#3b82f6] px-1.5 pb-1.5 pt-1 shadow-[0_2px_7px_rgba(0,0,0,0.18)] ${className}`}
     >
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-      <Image
-        src={src}
-        alt={alt}
-        priority={priority}
-        placeholder="blur"
-        sizes="(min-width: 1024px) 900px, 100vw"
-        className="h-auto w-full"
-      />
+      <div className="h-1.5 rounded-[1px] bg-black/15" />
+      <p className="mt-1.5 whitespace-nowrap text-center font-serif text-[12px] italic leading-none text-white">
+        {children}
+      </p>
     </div>
   );
+}
+
+function DesktopFolder({ className = "" }: { className?: string }) {
+  return (
+    <span aria-hidden className={`relative block h-[34px] w-[44px] ${className}`}>
+      <span className="absolute left-0 top-0 h-[9px] w-[19px] rounded-t-[4px] border border-b-0 border-white/60 bg-[#7ac8ff]" />
+      <span className="absolute inset-x-0 bottom-0 top-[5px] rounded-[5px] border border-white/60 bg-gradient-to-b from-[#92d4ff] to-[#49a6f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_3px_8px_rgba(20,90,170,0.25)]" />
+    </span>
+  );
+}
+
+function DesktopTrash({ className = "" }: { className?: string }) {
+  return (
+    <span aria-hidden className={`relative block h-[42px] w-[34px] ${className}`}>
+      <span className="absolute left-[7px] top-[4px] h-[5px] w-[8px] rotate-[-14deg] rounded-[2px] bg-[#ffd45c]" />
+      <span className="absolute right-[6px] top-[3px] h-[5px] w-[8px] rotate-[18deg] rounded-[2px] bg-[#8fd0ff]" />
+      <span className="absolute inset-x-0 bottom-0 top-[8px] rounded-b-[7px] border border-white/70 bg-gradient-to-b from-white/85 to-[#c7c7c7]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_4px_8px_rgba(0,0,0,0.12)]" />
+      <span className="absolute left-[-2px] right-[-2px] top-0 h-[9px] rounded-full border border-white/80 bg-gradient-to-b from-white to-[#d9d9d9] shadow-[0_2px_4px_rgba(0,0,0,0.12)]" />
+      <span className="absolute left-[11px] top-[13px] h-[20px] w-[1.5px] rotate-[-7deg] rounded-full bg-black/10" />
+      <span className="absolute right-[11px] top-[13px] h-[20px] w-[1.5px] rotate-[7deg] rounded-full bg-black/10" />
+    </span>
+  );
+}
+
+function MiniTimerWindow({ className = "" }: { className?: string }) {
+  return (
+    <WindowChrome title="Timer" className={className}>
+      <div className="bg-[#e8f2ff] p-3">
+        <div className="flex items-center justify-between text-[8px] font-semibold text-black/45">
+          <span className="inline-flex items-center gap-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#30c46c]" />
+            focus
+          </span>
+          <span>startup work</span>
+        </div>
+        <p className="mt-2 text-center font-mono text-[22px] font-medium tracking-[-0.05em] text-[#0f172a]">
+          00:24:18
+        </p>
+        <div className="mt-2.5 flex items-center justify-center gap-2">
+          <span className="kairos-glossy-blue inline-flex h-6 items-center rounded-full px-3 text-[8.5px] font-semibold text-black">
+            pause
+          </span>
+          <span className="kairos-glossy-white inline-flex h-6 items-center rounded-full px-3 text-[8.5px] font-semibold text-black">
+            stop
+          </span>
+        </div>
+      </div>
+    </WindowChrome>
+  );
+}
+
+function MiniCalendarWindow({ className = "" }: { className?: string }) {
+  return (
+    <WindowChrome title="Calendar" className={className}>
+      <div className="bg-[#fff5ec] p-3">
+        <div className="flex items-center justify-between text-[8px] font-semibold text-black/45">
+          <span>this week</span>
+          <span>17h</span>
+        </div>
+        <div className="mt-2 grid grid-cols-7 gap-1 text-center text-[6.5px] font-semibold text-black/35">
+          {["M", "T", "W", "T", "F", "S", "S"].map((day, i) => (
+            <span key={`${day}-${i}`}>{day}</span>
+          ))}
+        </div>
+        <div className="mt-1.5 flex items-start gap-1">
+          {calendarColumns.map((blocks, i) => (
+            <div key={i} className="flex h-[44px] flex-1 flex-col gap-1">
+              {blocks.map((block, j) => (
+                <span
+                  key={j}
+                  className="block w-full rounded-[2px]"
+                  style={{ backgroundColor: block.color, height: `${Math.min(block.height, 30)}px` }}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </WindowChrome>
+  );
+}
+
+function MiniGoalsWindow({ className = "" }: { className?: string }) {
+  return (
+    <WindowChrome title="Habits" className={className}>
+      <div className="bg-[#eff9f1] p-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate text-[9.5px] font-semibold text-black/80">read every day</p>
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-[8px] font-medium text-[#d98016]">
+            <Flame className="h-2.5 w-2.5" aria-hidden /> 1 day
+          </span>
+        </div>
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/10">
+          <div className="h-full w-[62%] rounded-full bg-[#36c46c]" />
+        </div>
+        <div className="mt-2.5 grid grid-cols-12 gap-[3px]">
+          {Array.from({ length: 24 }).map((_, i) => (
+            <span
+              key={i}
+              className={`h-2.5 rounded-[2px] ${habitDots.has(i) ? "bg-[#3bc56f]" : "bg-black/10"}`}
+            />
+          ))}
+        </div>
+      </div>
+    </WindowChrome>
+  );
+}
+
+function MiniStatsWindow({ className = "" }: { className?: string }) {
+  return (
+    <WindowChrome title="Analytics" className={className}>
+      <div className="bg-[#f3f0ff] p-3">
+        <div className="flex items-center justify-between text-[8px] font-semibold text-black/45">
+          <span>this week</span>
+          <span className="text-[11px] text-black/80">17h</span>
+        </div>
+        <div className="mt-2 flex h-[46px] items-end gap-1.5">
+          {[60, 78, 45, 68, 92, 32, 22].map((height, i) => (
+            <span
+              key={i}
+              className="flex-1 rounded-t-[3px]"
+              style={{
+                height: `${height}%`,
+                background:
+                  i < 5
+                    ? "linear-gradient(180deg,#9b8cff,#7b68f2)"
+                    : "rgba(123,104,242,0.22)",
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    </WindowChrome>
+  );
+}
+
+function Waveform({ className = "" }: { className?: string }) {
+  return (
+    <div aria-hidden className={`flex items-center gap-[3px] ${className}`}>
+      {WAVE_BARS.map((height, i) => (
+        <span
+          key={i}
+          className={`w-[3px] rounded-full ${i % 3 === 0 ? "bg-black/55" : "bg-black/15"}`}
+          style={{ height: `${height}px` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function BrickStairs({ side }: { side: "left" | "right" }) {
+  const counts =
+    side === "left"
+      ? [3, 5, 8, 10, 12, 10, 8, 7, 6, 5, 4]
+      : [4, 6, 8, 10, 12, 10, 8, 7, 6, 5, 3];
+
+  return (
+    <div aria-hidden className={`flex items-end gap-[4px] ${side === "right" ? "flex-row-reverse" : ""}`}>
+      {counts.map((count, ci) => {
+        const hue =
+          side === "left"
+            ? 240 + (ci / Math.max(counts.length - 1, 1)) * 72
+            : 102 - (ci / Math.max(counts.length - 1, 1)) * 42;
+        return (
+          <div key={ci} className="flex flex-col gap-[3px]">
+            {Array.from({ length: count }).map((_, ri) => (
+              <span
+                key={ri}
+                className="block h-[11px] w-[21px] rounded-[4px] border border-white/35"
+                style={{
+                  background: `linear-gradient(180deg, hsl(${hue} 90% 84%) 0%, hsl(${hue} 78% 69%) 100%)`,
+                  opacity: 0.9,
+                }}
+              />
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const KAIROS_GLYPHS: Record<string, string[]> = {
+  k: ["10000", "10010", "10100", "11000", "10100", "10010", "10001"],
+  a: ["01110", "10001", "00001", "01111", "10001", "10001", "01111"],
+  i: ["00100", "00000", "01100", "00100", "00100", "00100", "01110"],
+  r: ["00000", "10110", "11001", "10000", "10000", "10000", "10000"],
+  o: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+  s: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+};
+
+function BrickWordmark() {
+  return (
+    <div aria-hidden className="flex items-end gap-[clamp(4px,0.5vw,10px)]">
+      {"kairos".split("").map((letter, gi) => (
+        <div key={`${letter}-${gi}`} className="grid grid-cols-5 gap-[clamp(2px,0.25vw,4px)]">
+          {KAIROS_GLYPHS[letter].flatMap((row, ri) =>
+            row.split("").map((bit, ci) => (
+              <span
+                key={`${ri}-${ci}`}
+                className={`kairos-brick ${bit === "1" ? "" : "opacity-0"}`}
+              />
+            )),
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CloudSkyBackground() {
+  return <div aria-hidden className="kairos-clouds pointer-events-none absolute inset-0" />;
 }
 
 export default async function HomePage() {
@@ -289,497 +649,719 @@ export default async function HomePage() {
   const isSignedIn = Boolean(signedInUser);
 
   return (
-    <div className="min-h-dvh bg-bg text-text">
+    <div className="kairos-landing min-h-dvh overflow-x-hidden bg-[#f5f5f5] text-[#0a0a0a]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify([websiteJsonLd, softwareJsonLd, macSoftwareJsonLd, faqJsonLd]) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify([websiteJsonLd, softwareJsonLd, macSoftwareJsonLd, faqJsonLd]),
+        }}
       />
 
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-contrast"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[#2f7df6] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
         Skip to content
       </a>
 
-      <SiteNavbar signedIn={isSignedIn} />
-
-      <main id="main">
-        <section className="relative overflow-hidden" aria-labelledby="hero-heading">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 opacity-70"
-            style={{
-              backgroundImage:
-                "radial-gradient(ellipse 60% 50% at 50% -10%, color-mix(in srgb, var(--primary) 24%, transparent), transparent 70%), radial-gradient(ellipse 40% 40% at 85% 10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 65%)",
-            }}
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 opacity-[0.25]"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, var(--grid-line) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)",
-              backgroundSize: "64px 64px",
-              maskImage: "radial-gradient(ellipse 70% 60% at 50% 0%, black, transparent 75%)",
-              WebkitMaskImage: "radial-gradient(ellipse 70% 60% at 50% 0%, black, transparent 75%)",
-            }}
-          />
-
-          <div className="relative mx-auto w-full max-w-6xl px-5 pb-16 pt-16 md:px-8 md:pb-24 md:pt-24">
-            <div className="mx-auto max-w-3xl text-center">
-              <p className="motion-safe:animate-rise inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
-                <span className="h-1.5 w-1.5 rounded-full bg-success" />
-                Free to start · no credit card
-              </p>
-              <h1
-                id="hero-heading"
-                className="motion-safe:animate-rise mt-6 text-[40px] font-extrabold leading-[1.02] tracking-[-0.05em] md:text-[68px]"
-                style={{ animationDelay: "40ms" }}
-              >
-                Know where your hours
-                <br className="hidden sm:block" />{" "}
-                <span className="font-serif italic font-normal tracking-[-0.02em] text-primary">actually</span> go.
-              </h1>
-              <p
-                className="motion-safe:animate-rise mx-auto mt-6 max-w-xl text-[15px] leading-7 text-muted md:text-[17px]"
-                style={{ animationDelay: "90ms" }}
-              >
-                Kairos is a calm, dark-mode-first time tracker. Start a timer in one click, fix your week on a
-                drag-and-drop calendar, and let goals roll up across projects — without turning tracking into a
-                second job.
-              </p>
-              <div
-                className="motion-safe:animate-rise mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row"
-                style={{ animationDelay: "140ms" }}
-              >
-                <Link
-                  href="/signup"
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-7 text-[14px] font-bold text-primary-contrast shadow-[0_18px_50px_-18px_var(--primary)] transition-transform hover:-translate-y-0.5 sm:w-auto"
-                >
-                  <Play className="h-4 w-4 fill-current" /> Start tracking free
-                </Link>
-                <Link
-                  href="/download"
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border-strong bg-surface/70 px-7 text-[14px] font-bold text-text transition-colors hover:bg-surface-2 sm:w-auto"
-                >
-                  <Download className="h-4 w-4" /> Download for desktop
-                </Link>
-              </div>
-              <p className="mt-4 text-[11px] font-medium text-muted-2">
-                30-second setup · Works in your browser · Cancel Pro anytime
-              </p>
-            </div>
-
-            <div className="motion-safe:animate-rise relative mt-14 md:mt-20" style={{ animationDelay: "200ms" }}>
-              <div
-                aria-hidden
-                className="pointer-events-none absolute -inset-x-10 -top-10 bottom-10 rounded-[40px] opacity-60 blur-3xl"
-                style={{ background: "radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--primary) 28%, transparent), transparent 65%)" }}
-              />
-              <Screenshot
-                src={dashboardShot}
-                alt="Kairos home dashboard showing projects, weekly time tracked, and a greeting"
-                priority
-                className="relative mx-auto max-w-5xl"
-              />
-            </div>
-
-            <dl className="mx-auto mt-12 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-3">
-              {[
-                { value: "1 click", label: "to start a timer" },
-                { value: "15 min", label: "snap precision on the calendar" },
-                { value: "$0", label: "to track your first week" },
-              ].map((stat) => (
-                <div key={stat.label} className="rounded-2xl border border-border bg-surface/60 px-5 py-4 text-center">
-                  <dt className="text-[20px] font-extrabold tracking-[-0.03em]">{stat.value}</dt>
-                  <dd className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-2">{stat.label}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
-
-        <section id="features" className="scroll-mt-24 border-t border-border/60 bg-surface/30 py-20 md:py-28" aria-labelledby="features-heading">
-          <div className="mx-auto w-full max-w-6xl px-5 md:px-8">
-            <div className="max-w-2xl">
-              <Eyebrow>Everything you need, nothing you don&apos;t</Eyebrow>
-              <h2 id="features-heading" className="mt-3 text-[30px] font-extrabold leading-tight tracking-[-0.04em] md:text-[42px]">
-                Tracking that stays out of your way
-              </h2>
-              <p className="mt-4 text-[14px] leading-7 text-muted">
-                Six deliberate choices that make Kairos feel lighter than the spreadsheet you left behind.
-              </p>
-            </div>
-
-            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {features.map((feature) => {
-                const Icon = feature.icon;
-                return (
-                  <li key={feature.title} className="rounded-2xl border border-border bg-surface p-6 transition-colors hover:border-border-strong">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-soft text-primary">
-                      <Icon className="h-4 w-4" aria-hidden />
-                    </span>
-                    <h3 className="mt-4 text-[14px] font-bold tracking-tight">{feature.title}</h3>
-                    <p className="mt-1.5 text-[12.5px] leading-6 text-muted">{feature.body}</p>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </section>
-
-        <section className="py-20 md:py-28" aria-labelledby="timer-heading">
-          <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 md:px-8 lg:grid-cols-2 lg:gap-16">
-            <div>
-              <Eyebrow>Timer</Eyebrow>
-              <h2 id="timer-heading" className="mt-3 text-[30px] font-extrabold leading-tight tracking-[-0.04em] md:text-[40px]">
-                One clock. Zero friction.
-              </h2>
-              <p className="mt-4 text-[14px] leading-7 text-muted">
-                Pick a project or don&apos;t. Kairos starts the clock first and asks questions later. Pause, resume,
-                or switch projects mid-session from the same dial — or from the floating window while you work.
-              </p>
-              <ul className="mt-6 space-y-3">
-                {[
-                  "Assign a project later without losing time",
-                  "Floating timer that follows you across the app",
-                  "Every session saved with second-level precision",
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-[13px] text-muted">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden /> {item}
-                  </li>
-                ))}
-              </ul>
-              <Link href="/signup" className="mt-7 inline-flex items-center gap-1.5 text-[13px] font-bold text-primary hover:underline">
-                Start your first timer <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-            <Screenshot src={timerShot} alt="Kairos timer with a running session, project selector, and session details" />
-          </div>
-        </section>
-
-        <section className="border-y border-border/60 bg-surface/30 py-20 md:py-28" aria-labelledby="calendar-heading">
-          <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 md:px-8 lg:grid-cols-2 lg:gap-16">
-            <Screenshot
-              src={calendarShot}
-              alt="Kairos week calendar with color-coded time blocks across Monday to Sunday"
-              className="order-2 lg:order-1"
+      {/* Desktop menu bar */}
+      <header className="sticky top-0 z-50 h-[52px] border-b border-black/[0.07] bg-white/80 backdrop-blur-xl">
+        <div className="relative mx-auto grid h-full max-w-[1440px] grid-cols-2 items-center px-4 md:px-6 lg:grid-cols-3">
+          <nav aria-label="Main navigation" className="hidden items-center gap-4 text-[12px] font-medium text-black/70 lg:flex lg:gap-5">
+            <Link href="/#features" className="transition-colors hover:text-black">features</Link>
+            <Link href="/#pricing" className="transition-colors hover:text-black">pricing</Link>
+            <Link href="/#details" className="transition-colors hover:text-black">details</Link>
+            <Link href="/download" className="transition-colors hover:text-black">download</Link>
+            <Link href="/#faq" className="hidden transition-colors hover:text-black lg:inline">faq</Link>
+          </nav>
+          <Link href="/" aria-label="Kairos home" className="justify-self-start lg:justify-self-center">
+            <Image
+              src="/brand/kairos-mark.png"
+              alt=""
+              width={26}
+              height={26}
+              className="h-[24px] w-[24px] rounded-[7px] shadow-sm"
+              priority
             />
-            <div className="order-1 lg:order-2">
-              <Eyebrow>Calendar</Eyebrow>
-              <h2 id="calendar-heading" className="mt-3 text-[30px] font-extrabold leading-tight tracking-[-0.04em] md:text-[40px]">
-                Fix your week in seconds.
-              </h2>
-              <p className="mt-4 text-[14px] leading-7 text-muted">
-                Drag empty space to create an entry. Drag a block to move it. Right-click for edit, delete, or add
-                time. Your whole week stays readable at a glance, with second-level detail when you need it.
-              </p>
-              <ul className="mt-6 space-y-3">
-                {[
-                  "Drag to create and drag to move time blocks",
-                  "Right-click menus for quick edits and deletes",
-                  "Day totals, session counts, and a live now line",
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-[13px] text-muted">
-                    <MousePointerClick className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden /> {item}
-                  </li>
-                ))}
-              </ul>
+          </Link>
+          <div className="flex items-center justify-end justify-self-end gap-3">
+            <div className="hidden items-center gap-2.5 text-black/55 xl:flex" aria-hidden>
+              <Wifi className="h-3.5 w-3.5" />
+              <Headphones className="h-3.5 w-3.5" />
+              <Bluetooth className="h-3.5 w-3.5" />
+              <BatteryFull className="h-4 w-4" />
+              <span className="ml-1 font-mono text-[11px] tabular-nums text-black/65">9:41 AM</span>
             </div>
-          </div>
-        </section>
-
-        <section className="py-20 md:py-28" aria-labelledby="goals-heading">
-          <div className="mx-auto w-full max-w-6xl px-5 md:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <Eyebrow>Goals &amp; insight</Eyebrow>
-              <h2 id="goals-heading" className="mt-3 text-[30px] font-extrabold leading-tight tracking-[-0.04em] md:text-[40px]">
-                Intent, measured honestly
-              </h2>
-              <p className="mt-4 text-[14px] leading-7 text-muted">
-                Goals can span several projects and roll up automatically. Analytics show the shape of your week —
-                strong days, quiet days, and whether the hours matched what you meant to do.
-              </p>
-            </div>
-            <div className="mt-10 grid gap-4 lg:grid-cols-2">
-              <Screenshot src={analyticsShot} alt="Kairos analytics with tracked hours, daily average, active days, and a time trend chart" />
-              <Screenshot src={goalsShot} alt="Kairos goals spreadsheet with daily targets, streaks, and progress" />
-            </div>
-          </div>
-        </section>
-
-        <section id="how-it-works" className="scroll-mt-24 border-y border-border/60 bg-surface/30 py-20 md:py-28" aria-labelledby="how-heading">
-          <div className="mx-auto w-full max-w-6xl px-5 md:px-8">
-            <div className="max-w-2xl">
-              <Eyebrow>How it works</Eyebrow>
-              <h2 id="how-heading" className="mt-3 text-[30px] font-extrabold leading-tight tracking-[-0.04em] md:text-[42px]">
-                Three steps, then just live your week
-              </h2>
-            </div>
-            <ol className="mt-10 grid gap-4 md:grid-cols-3">
-              {steps.map((step, index) => {
-                const Icon = step.icon;
-                return (
-                  <li key={step.title} className="relative rounded-2xl border border-border bg-surface p-6">
-                    <span className="absolute right-5 top-5 font-mono text-[28px] font-extrabold leading-none text-surface-3">
-                      0{index + 1}
-                    </span>
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-soft text-primary">
-                      <Icon className="h-4 w-4" aria-hidden />
-                    </span>
-                    <h3 className="mt-4 text-[14px] font-bold tracking-tight">{step.title}</h3>
-                    <p className="mt-1.5 text-[12.5px] leading-6 text-muted">{step.body}</p>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        </section>
-
-        <section id="mac" className="scroll-mt-24 border-y border-border/60 bg-surface/30 py-20 md:py-28" aria-labelledby="mac-heading">
-          <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 md:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
-            <div>
-              <Eyebrow>Kairos for desktop</Eyebrow>
-              <h2 id="mac-heading" className="mt-3 text-[30px] font-extrabold leading-tight tracking-[-0.04em] md:text-[42px]">
-                Your timer, one keystroke away.
-              </h2>
-              <p className="mt-4 text-[14px] leading-7 text-muted">
-                A small, native companion for the days when opening another tab is one step too many. Start and stop
-                from the menu bar, keep a Pomodoro going, and fix the day on a calendar that grows with the window.
-              </p>
-              <ul className="mt-6 grid gap-2.5 text-[13px] text-muted sm:grid-cols-2">
-                {[
-                  "Menu bar timer and shortcuts",
-                  "Pomodoro with projects and details",
-                  "Editable 3 / 5 / 7-day calendar",
-                  "Current time and live blocks",
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden /> {item}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Link
-                  href="/download"
-                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-7 text-[14px] font-bold text-primary-contrast shadow-[0_18px_50px_-18px_var(--primary)] transition-transform hover:-translate-y-0.5 sm:w-auto"
-                >
-                  <Download className="h-4 w-4" /> Download for desktop
+            {isSignedIn ? (
+              <Link href="/dashboard" className="text-[12.5px] font-semibold text-[#2f7df6] hover:underline">
+                open kairos
+              </Link>
+            ) : (
+              <>
+                <Link href="/login" className="hidden text-[12px] font-medium text-black/55 hover:text-black sm:inline">
+                  log in
                 </Link>
-                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-muted-2">
-                  <Laptop className="h-3.5 w-3.5" /> {MAC_DOWNLOAD.size} · macOS 14+ · Universal
-                </span>
-              </div>
-              <p className="mt-3 text-[10.5px] text-muted-2">
-                Free download · Connect with the same Kairos account · <Link href="/download" className="font-semibold text-primary hover:underline">What&apos;s included</Link> · <Link href="/download#windows" className="font-semibold text-primary hover:underline">Windows preview</Link>
-              </p>
-            </div>
-            <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_30px_80px_-40px_rgba(10,10,30,0.55)]">
-              <div className="flex h-9 items-center gap-1.5 border-b border-border px-4">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-                <span className="ml-2 text-[9.5px] font-semibold text-muted-2">Kairos</span>
-              </div>
-              <Image
-                src="/brand/mac-timer.png"
-                alt="Kairos for Mac showing the timer, today summary, and Pomodoro"
-                width={1000}
-                height={700}
-                priority
-                className="h-auto w-full"
-              />
-            </div>
-          </div>
-        </section>
-
-        <section id="pricing" className="scroll-mt-24 py-20 md:py-28" aria-labelledby="pricing-heading">
-          <div className="mx-auto w-full max-w-6xl px-5 md:px-8">
-            <div className="mx-auto max-w-2xl text-center">
-              <Eyebrow>Pricing</Eyebrow>
-              <h2 id="pricing-heading" className="mt-3 text-[30px] font-extrabold leading-tight tracking-[-0.04em] md:text-[42px]">
-                Free for the core. Pro when you outgrow it.
-              </h2>
-              <p className="mt-4 text-[14px] leading-7 text-muted">
-                No trial countdown, no credit card to start. Upgrade only when unlimited projects or focus blocks
-                start to matter.
-              </p>
-            </div>
-
-            <div className="mx-auto mt-10 grid max-w-4xl gap-4 md:grid-cols-2">
-              <div className="rounded-3xl border border-border bg-surface p-7">
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-2">Free</p>
-                <p className="mt-3 text-[36px] font-extrabold tracking-[-0.04em]">$0</p>
-                <p className="mt-1 text-[12px] text-muted">Forever. No card, no expiry.</p>
-                <ul className="mt-6 space-y-2.5 border-t border-border pt-6 text-[12.5px] text-muted">
-                  {["Unlimited time tracking", "Full week calendar and history", "Up to 5 active projects", "Up to 3 active goals", "Core analytics"].map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden /> {item}
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  href="/signup"
-                  className="mt-7 inline-flex h-11 w-full items-center justify-center rounded-full border border-border-strong bg-surface-2 text-[13px] font-bold transition-colors hover:bg-surface-3"
-                >
-                  Start free
+                <Link href="/signup" className="text-[12.5px] font-semibold text-[#2f7df6] hover:underline">
+                  start free
                 </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main id="main" className="kairos-dots">
+        {/* Desktop hero */}
+        <section className="relative overflow-hidden" aria-labelledby="hero-heading">
+          <div className="relative mx-auto max-w-[1440px] px-4 pb-16 pt-4 sm:px-6 lg:pb-24">
+            <div className="relative min-h-0 lg:min-h-[590px]">
+              {/* Floating desktop windows (desktop only) */}
+              <div aria-hidden className="pointer-events-none hidden lg:block">
+                <div className="absolute left-[2.5%] top-[18px] w-[215px] -rotate-[2.5deg]">
+                  <MiniCalendarWindow />
+                  <p className="mt-2 text-center font-mono text-[10.5px] text-black/35">calendar.png</p>
+                </div>
+                <div className="absolute left-[8.5%] top-[248px] w-[205px] rotate-[1.5deg]">
+                  <MiniStatsWindow />
+                  <p className="mt-2 text-center font-mono text-[10.5px] text-black/35">analytics.png</p>
+                </div>
+                <div className="absolute left-[27%] top-[2px] w-[184px] -rotate-[1deg]">
+                  <MiniTimerWindow />
+                  <p className="mt-2 text-center font-mono text-[10.5px] text-black/35">timer.png</p>
+                </div>
+                <div className="absolute right-[3%] top-[20px] w-[224px] rotate-[2deg]">
+                  <MiniGoalsWindow />
+                  <p className="mt-2 text-center font-mono text-[10.5px] text-black/35">goals.png</p>
+                </div>
+                <div className="absolute right-[10%] top-[250px] w-[166px] -rotate-[1.5deg]">
+                  <ScreenshotWindow
+                    src="/brand/mac-timer.png"
+                    alt=""
+                    title="Kairos for Mac"
+                    sizes="200px"
+                  />
+                  <p className="-mt-0.5 text-center font-mono text-[10.5px] text-black/35">mac-timer.png</p>
+                </div>
+
+                <StickyNote className="absolute left-[21%] top-[6px] -rotate-[5deg]">kairos</StickyNote>
+                <StickyNote className="absolute right-[20%] top-[120px] rotate-[4deg] bg-[#ef4444]">
+                  time well spent
+                </StickyNote>
+                <div className="absolute left-[24%] top-[296px] -rotate-[6deg]">
+                  <DesktopFolder />
+                </div>
+                <div className="absolute left-[13%] top-[455px] hidden xl:block">
+                  <DesktopTrash />
+                </div>
+                <div className="absolute right-[24%] top-[392px] rotate-[7deg]">
+                  <DesktopFolder />
+                </div>
+                <span className="absolute left-[35%] top-[185px] text-[22px] text-[#f0a500]">✦</span>
+                <span className="absolute right-[31%] top-[210px] text-[18px] font-medium text-black/35">⌘</span>
+                <span className="absolute left-[3%] top-[455px] text-[19px] font-medium text-black/30">(⌘_⌘)</span>
               </div>
 
-              <div className="relative overflow-hidden rounded-3xl border border-primary/40 bg-surface p-7">
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full blur-3xl"
-                  style={{ background: "color-mix(in srgb, var(--primary) 30%, transparent)" }}
-                />
-                <div className="relative">
-                  <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary">Kairos Pro</p>
-                    <span className="rounded-full bg-primary-soft px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-primary">
-                      Most popular
-                    </span>
-                  </div>
-                  <p className="mt-3 text-[36px] font-extrabold tracking-[-0.04em]">{monthlyPrice}</p>
-                  <p className="mt-1 text-[12px] text-muted">or {yearlyPrice} billed yearly — cancel anytime.</p>
-                  <ul className="mt-6 space-y-2.5 border-t border-border pt-6 text-[12.5px] text-muted">
-                    {["Everything in Free", "Unlimited projects and goals", "Pomodoro focus and break cycles", "Advanced analytics and comparisons", "All future Pro features"].map((item) => (
-                      <li key={item} className="flex items-start gap-2.5">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden /> {item}
-                      </li>
-                    ))}
-                  </ul>
+              {/* Hero copy */}
+              <div className="relative z-20 mx-auto flex max-w-3xl flex-col items-center pt-10 text-center sm:pt-14 lg:pt-[204px]">
+                <h1
+                  id="hero-heading"
+                  className="text-[clamp(4.2rem,10.5vw,9.5rem)] font-bold leading-[0.88] tracking-[-0.075em] text-[#0a0a0a]"
+                >
+                  kairos
+                </h1>
+                <p className="mt-5 max-w-xl text-[17px] font-medium leading-snug tracking-[-0.015em] text-black/85 md:text-[19px]">
+                  time tracking that respects your focus
+                </p>
+                <div className="mt-7 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
                   <Link
                     href="/signup"
-                    className="mt-7 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-primary text-[13px] font-bold text-primary-contrast shadow-[0_16px_40px_-18px_var(--primary)] transition-transform hover:-translate-y-px"
+                    className="kairos-glossy-blue inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-full px-7 text-[14px] font-semibold text-black transition-transform sm:w-auto"
                   >
-                    <Zap className="h-3.5 w-3.5" /> Start free, upgrade later
+                    <Play className="h-3.5 w-3.5 fill-current" aria-hidden />
+                    start tracking free
+                  </Link>
+                  <Link
+                    href="/download"
+                    className="kairos-glossy-white inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-full px-7 text-[14px] font-semibold text-black transition-transform sm:w-auto"
+                  >
+                    <Download className="h-4 w-4" aria-hidden />
+                    download for desktop
+                  </Link>
+                </div>
+                <div className="mt-4 flex flex-col items-center justify-center gap-1 text-[10.5px] leading-4 text-black/35 sm:flex-row sm:gap-10">
+                  <span>free to start · no credit card</span>
+                  <span>macOS {MAC_DOWNLOAD.size} · Windows · Android</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile mini windows */}
+            <div aria-hidden className="mx-auto mt-8 grid max-w-xl grid-cols-2 gap-3 sm:gap-4 lg:hidden">
+              <div className="rotate-[-1.5deg]">
+                <MiniCalendarWindow />
+              </div>
+              <div className="rotate-[1.5deg]">
+                <MiniTimerWindow />
+              </div>
+            </div>
+
+            {/* Big central app window */}
+            <div className="relative mx-auto mt-8 max-w-[900px] lg:mt-2">
+              <ScreenshotWindow
+                src={dashboardShot}
+                alt="Kairos home dashboard showing projects, weekly time tracked, and habit streaks"
+                title="Home — Kairos"
+                caption="dashboard.png"
+                priority
+                sizes="(min-width: 1024px) 900px, 100vw"
+                className="relative z-10"
+                overlay={
+                  <div className="absolute inset-0 flex items-center justify-center p-4">
+                    <Link
+                      href="/signup"
+                      className="kairos-glossy-blue inline-flex h-[48px] whitespace-nowrap items-center gap-2 rounded-full px-7 text-[14px] font-semibold text-black shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-transform hover:scale-[1.02]"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" aria-hidden />
+                      start tracking free
+                    </Link>
+                  </div>
+                }
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Feature stories */}
+        <section id="features" className="scroll-mt-16 py-12 md:py-20" aria-label="Kairos features">
+          <div className="mx-auto max-w-5xl space-y-24 px-5 md:space-y-36 md:px-8">
+            {featureRows.map((row, index) => {
+              const reversed = index % 2 === 1;
+              return (
+                <div
+                  key={row.bubble}
+                  className="grid items-center gap-10 md:grid-cols-2 md:gap-14"
+                >
+                  <div className={reversed ? "md:order-2 md:pl-4" : "md:pr-4"}>
+                    <Waveform className={reversed ? "md:ml-auto md:justify-end" : ""} />
+                    <div className={`relative mt-5 inline-flex ${reversed ? "md:float-right" : ""}`}>
+                      <span className="kairos-bubble relative inline-flex rounded-[18px] px-4 py-2 text-[16px] font-medium tracking-[-0.01em] text-black">
+                        {row.bubble}
+                      </span>
+                    </div>
+                    <div className={`clear-both ${reversed ? "md:text-right" : ""}`}>
+                      <h2 className="mt-7 text-[22px] font-semibold leading-tight tracking-[-0.025em] text-black md:text-[24px]">
+                        {row.heading}
+                      </h2>
+                      <p
+                        className={`mt-2.5 max-w-sm text-[13.5px] leading-[1.65] text-black/50 ${
+                          reversed ? "md:ml-auto" : ""
+                        }`}
+                      >
+                        {row.body}
+                      </p>
+                    </div>
+                  </div>
+                  <div className={reversed ? "md:order-1" : ""}>
+                    <ScreenshotWindow
+                      src={row.image}
+                      alt={row.alt}
+                      title={row.title}
+                      caption={row.caption}
+                      sizes="(min-width: 768px) 480px, 100vw"
+                      className={index % 2 === 0 ? "md:rotate-[-0.6deg]" : "md:rotate-[0.6deg]"}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Desktop & mobile apps */}
+            <div className="grid items-center gap-10 md:grid-cols-2 md:gap-14">
+              <div className="md:order-2 md:pl-4">
+                <Waveform className="md:ml-auto md:justify-end" />
+                <div className="relative mt-5 inline-flex md:float-right">
+                  <span className="kairos-bubble relative inline-flex rounded-[18px] px-4 py-2 text-[16px] font-medium tracking-[-0.01em] text-black">
+                    your timer, one keystroke away
+                  </span>
+                </div>
+                <div className="clear-both md:text-right">
+                  <h2 className="mt-7 text-[22px] font-semibold leading-tight tracking-[-0.025em] text-black md:text-[24px]">
+                    on your desktop &amp; phone too
+                  </h2>
+                  <p className="ml-auto mt-2.5 max-w-sm text-[13.5px] leading-[1.65] text-black/50">
+                    A small native companion for the days when opening another tab is one step too many. Start and
+                    stop from the menu bar or tray, run a Pomodoro, and fix the day on an editable calendar. Same
+                    account everywhere.
+                  </p>
+                  <div className="mt-5 flex flex-wrap items-center gap-3 text-[11px] font-medium text-black/45 md:justify-end">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Laptop className="h-3.5 w-3.5" aria-hidden /> macOS {MAC_DOWNLOAD.size}
+                    </span>
+                    <span>Windows {WINDOWS_DOWNLOAD.size}</span>
+                    <span>Android {ANDROID_DOWNLOAD.size}</span>
+                  </div>
+                  <Link
+                    href="/download"
+                    className="mt-5 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#2f7df6] hover:underline md:justify-end"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden />
+                    download kairos
                   </Link>
                 </div>
               </div>
+              <div className="md:order-1">
+                <ScreenshotWindow
+                  src="/brand/mac-timer.png"
+                  alt="Kairos for Mac showing the timer, today summary, and Pomodoro"
+                  title="Kairos for Mac"
+                  caption="mac-timer.png"
+                  sizes="(min-width: 768px) 480px, 100vw"
+                  className="md:rotate-[-0.6deg]"
+                />
+              </div>
             </div>
           </div>
         </section>
 
-        <section id="faq" className="scroll-mt-24 border-t border-border/60 bg-surface/30 py-20 md:py-28" aria-labelledby="faq-heading">
-          <div className="mx-auto w-full max-w-3xl px-5 md:px-8">
-            <div className="text-center">
-              <Eyebrow>FAQ</Eyebrow>
-              <h2 id="faq-heading" className="mt-3 text-[30px] font-extrabold leading-tight tracking-[-0.04em] md:text-[40px]">
-                Questions, answered
-              </h2>
+        {/* The dream / notes window */}
+        <section className="relative overflow-hidden py-16 md:py-24" aria-labelledby="dream-heading">
+          <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[31%] items-center pl-2 xl:flex">
+            <BrickStairs side="left" />
+          </div>
+          <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[31%] items-center justify-end pr-2 xl:flex">
+            <BrickStairs side="right" />
+          </div>
+
+          <div className="relative z-10 mx-auto max-w-5xl px-5">
+            <div className="flex justify-center">
+              <span className="rounded-full border border-black/20 bg-white/55 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-black/55">
+                the dream
+              </span>
             </div>
-            <div className="mt-10 divide-y divide-border rounded-2xl border border-border bg-surface">
+            <h2 id="dream-heading" className="sr-only">
+              The dream behind Kairos
+            </h2>
+            <div className="relative mx-auto mt-6 max-w-[560px]">
+              <div className="pointer-events-none absolute -left-12 top-14 hidden rotate-[-8deg] text-[28px] drop-shadow-sm sm:block">
+                🧘
+              </div>
+              <div className="pointer-events-none absolute -right-12 top-28 hidden rotate-[8deg] text-[26px] drop-shadow-sm sm:block">
+                🗂️
+              </div>
+              <WindowChrome
+                title="notes"
+                tone="bg-[#e7dfc5]"
+                className="rounded-[12px]"
+                bodyClassName="bg-white"
+              >
+                <div className="space-y-4 px-7 py-7 text-[16px] leading-[1.65] tracking-[-0.01em] text-black/65">
+                  <p>
+                    we all have the same 24 hours. yet most of us never see where they actually go.
+                  </p>
+                  <p>we think that’s an interface problem.</p>
+                  <p>
+                    so kairos starts the clock in one click, lets you fix your week by dragging blocks around,
+                    and rolls goals up across everything you’re already working on. time tracking should feel
+                    like{" "}
+                    <mark className="bg-[#fff2a8] px-0.5 text-black/85">
+                      a quiet desk, not a spreadsheet with a stopwatch.
+                    </mark>
+                  </p>
+                  <p>
+                    it’s early! try it for a week and see what your hours actually look like.
+                    <span className="ml-0.5 inline-block h-[18px] w-[2px] translate-y-[3px] animate-pulse bg-black/70" />
+                  </p>
+                </div>
+                <div className="flex items-end justify-between gap-4 px-7 pb-7">
+                  <div className="flex items-center gap-3">
+                    <Image
+                      src="/brand/kairos-mark.png"
+                      alt=""
+                      width={40}
+                      height={40}
+                      className="h-10 w-10 rounded-full object-cover"
+                    />
+                    <div>
+                      <p className="text-[13px] font-semibold text-black/85">kairos</p>
+                      <p className="text-[11px] text-black/40">time well spent</p>
+                    </div>
+                  </div>
+                  <span className="font-serif text-[26px] italic leading-none tracking-[-0.03em] text-black/80">
+                    kairos
+                  </span>
+                </div>
+              </WindowChrome>
+            </div>
+            <div className="mx-auto mt-14 max-w-4xl border-t border-dashed border-black/15" />
+          </div>
+        </section>
+
+        {/* Details / feature windows wall */}
+        <section id="details" className="scroll-mt-16 py-16 md:py-24" aria-labelledby="details-heading">
+          <div className="mx-auto max-w-6xl px-5 md:px-8">
+            <div className="relative overflow-hidden text-center">
+              <span className="relative z-10 inline-flex rounded-full border border-black/20 bg-white/55 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-black/55">
+                the details
+              </span>
+              <div className="relative mt-5 flex items-center justify-center">
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[clamp(2.6rem,7vw,5.4rem)] font-bold tracking-[-0.055em] text-black/[0.08]"
+                >
+                  time well spent · time well spent · time well spent
+                </span>
+                <h2
+                  id="details-heading"
+                  className="relative z-10 max-w-3xl text-[clamp(2rem,4.6vw,3.7rem)] font-bold leading-[1.05] tracking-[-0.05em] text-black"
+                >
+                  everything you need, nothing you don’t
+                </h2>
+              </div>
+            </div>
+
+            <div className="mx-auto mt-12 max-w-5xl columns-1 gap-4 md:columns-2 lg:columns-3">
+              {features.map((feature, index) => {
+                const Icon = feature.icon;
+                return (
+                  <article
+                    key={feature.title}
+                    className={`mb-4 break-inside-avoid transition-transform duration-300 hover:!rotate-0 ${wallRotations[index]}`}
+                  >
+                    <WindowChrome
+                      title="kairos.app"
+                      tone={wallTones[index]}
+                      className="rounded-[12px]"
+                      bodyClassName="bg-white"
+                    >
+                      <div className="p-4">
+                        <div className="flex items-start gap-3">
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#111827] text-white">
+                            <Icon className="h-4 w-4" aria-hidden />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[13.5px] font-semibold tracking-[-0.01em] text-black/90">
+                              {feature.title}
+                            </p>
+                            <p className="text-[11.5px] text-black/40">@kairos</p>
+                          </div>
+                        </div>
+                        <p className="mt-3 text-[13px] leading-[1.6] text-black/75">{feature.body}</p>
+                        <div className="mt-4 flex items-center justify-between text-[10.5px] text-black/35">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Sparkles className="h-3 w-3" aria-hidden /> built in
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <Heart className="h-3 w-3" aria-hidden /> free to start
+                          </span>
+                        </div>
+                      </div>
+                    </WindowChrome>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Banner strip */}
+        <section className="py-8 md:py-12" aria-label="Start tracking">
+          <div className="mx-auto max-w-5xl px-5 md:px-8">
+            <WindowChrome
+              tone="bg-white/80"
+              className="rounded-[8px]"
+              bodyClassName="bg-white/80"
+              showClose={false}
+            >
+              <div className="relative flex items-center justify-center gap-4 px-6 py-6">
+                <div className="absolute left-[8%] top-1/2 hidden w-[56px] -translate-y-1/2 rotate-[-5deg] overflow-hidden rounded-[5px] border border-black/15 bg-black shadow-[0_5px_12px_rgba(0,0,0,0.2)] sm:block lg:left-[18%]">
+                  <Image
+                    src="/brand/mac-timer.png"
+                    alt=""
+                    width={1000}
+                    height={700}
+                    className="h-auto w-full"
+                  />
+                </div>
+                <p className="text-center text-[14.5px] font-medium tracking-[-0.01em] text-black">
+                  start your first timer in the next thirty seconds.{" "}
+                  <Link href="/signup" className="text-[#2f7df6] underline underline-offset-2 hover:text-[#1f62cf]">
+                    start free
+                  </Link>
+                </p>
+              </div>
+            </WindowChrome>
+          </div>
+        </section>
+
+        {/* Pricing over sky */}
+        <section id="pricing" className="kairos-clouds relative scroll-mt-12 overflow-hidden py-20 md:py-24">
+          <CloudSkyBackground />
+          <div className="relative z-10 mx-auto max-w-5xl px-5 md:px-8">
+            <div className="mx-auto max-w-2xl text-center text-white">
+              <span className="inline-flex rounded-full border border-white/70 bg-white/80 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-black/55">
+                pricing
+              </span>
+              <h2 className="mt-5 text-[clamp(2.2rem,5vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.045em] drop-shadow-[0_1px_1px_rgba(0,0,0,0.12)]">
+                kairos, your way
+              </h2>
+              <p className="mt-3 text-[15px] font-medium text-white/90">
+                free for the core. pro when you outgrow it.
+              </p>
+            </div>
+
+            <div className="mx-auto mt-12 grid max-w-4xl gap-5 md:grid-cols-2">
+              <WindowChrome
+                tone="bg-[#d7e5f8]"
+                className="rounded-[11px]"
+                bodyClassName="bg-white/95 backdrop-blur"
+              >
+                <div className="p-7 text-center text-black">
+                  <h3 className="text-[26px] font-semibold tracking-[-0.035em]">free</h3>
+                  <p className="mt-1 text-[14.5px] font-medium">see what the fuss is about.</p>
+                  <p className="mt-0.5 text-[11px] text-black/40">best for trying it out</p>
+                  <div className="my-6 border-t border-dashed border-black/15 pt-5">
+                    <p className="text-[44px] font-semibold leading-none tracking-[-0.05em]">$0</p>
+                    <p className="mt-2 text-[11px] text-black/45">forever · no card needed</p>
+                  </div>
+                  <Link
+                    href="/signup"
+                    className="kairos-glossy-white inline-flex h-10 items-center justify-center rounded-full px-6 text-[13px] font-semibold text-black transition-transform"
+                  >
+                    start free
+                  </Link>
+                  <div className="mt-7 border-t border-dashed border-black/15 pt-5 text-left">
+                    <p className="text-[11px] text-black/40">includes</p>
+                    <ul className="mt-3 space-y-2.5 text-[12.5px] font-medium text-black/85">
+                      {[
+                        "unlimited time tracking",
+                        "full week calendar and history",
+                        "up to 5 active projects",
+                        "up to 3 active goals",
+                        "core analytics",
+                      ].map((item) => (
+                        <li key={item} className="flex items-start gap-2">
+                          <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-black text-white">
+                            <Check className="h-2.5 w-2.5" aria-hidden />
+                          </span>
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </WindowChrome>
+
+              <div className="relative">
+                <span className="absolute left-1/2 top-[-11px] z-10 -translate-x-1/2 rounded-full border border-black/25 bg-[#e9f1ff] px-3.5 py-0.5 text-[10px] font-semibold text-black shadow-[0_2px_5px_rgba(0,0,0,0.15)]">
+                  popular
+                </span>
+                <WindowChrome
+                  tone="bg-[#1f73ff]"
+                  titleClassName="text-white/80"
+                  className="rounded-[11px]"
+                  bodyClassName="bg-white/95 backdrop-blur"
+                >
+                  <div className="p-7 text-center text-black">
+                    <h3 className="text-[26px] font-semibold tracking-[-0.035em]">pro</h3>
+                    <p className="mt-1 text-[14.5px] font-medium">unlimited projects, pomodoro, deeper insight.</p>
+                    <p className="mt-0.5 text-[11px] text-black/40">best for everyday use</p>
+                    <div className="my-6 border-t border-dashed border-black/15 pt-5">
+                      <p className="text-[44px] font-semibold leading-none tracking-[-0.05em]">{monthlyPrice}</p>
+                      <p className="mt-2 text-[11px] text-black/45">
+                        or {yearlyPrice} billed yearly · cancel anytime
+                      </p>
+                    </div>
+                    <Link
+                      href="/signup"
+                      className="kairos-glossy-blue inline-flex h-10 items-center justify-center rounded-full px-6 text-[13px] font-semibold text-black transition-transform"
+                    >
+                      get pro
+                    </Link>
+                    <div className="mt-7 border-t border-dashed border-black/15 pt-5 text-left">
+                      <p className="text-[11px] text-black/40">everything in free, plus</p>
+                      <ul className="mt-3 space-y-2.5 text-[12.5px] font-medium text-black/85">
+                        {[
+                          "unlimited projects and goals",
+                          "pomodoro focus and break cycles",
+                          "advanced analytics and comparisons",
+                          "all future pro features",
+                        ].map((item) => (
+                          <li key={item} className="flex items-start gap-2">
+                            <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-black text-white">
+                              <Check className="h-2.5 w-2.5" aria-hidden />
+                            </span>
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </WindowChrome>
+              </div>
+            </div>
+
+            {/* Dark terminal callout */}
+            <div className="relative mx-auto mt-7 max-w-4xl">
+              <WindowChrome
+                title="kairos — zsh"
+                tone="bg-[#222222]"
+                titleClassName="text-white/35"
+                className="rounded-[11px]"
+                bodyClassName="bg-[#181818]"
+              >
+                <div className="relative flex flex-col gap-5 px-7 py-7 md:flex-row md:items-center">
+                  <div className="font-mono text-[12.5px] leading-6">
+                    <p className="text-white">&lt; free forever plan &gt;</p>
+                    <p className="mt-2 max-w-xl text-white/45">
+                      no credit card. no trial countdown. just start the clock and see what your week actually
+                      looks like.
+                    </p>
+                  </div>
+                  <Link
+                    href="/signup"
+                    className="kairos-glossy-white inline-flex shrink-0 items-center justify-center rounded-full px-6 py-2.5 text-[13px] font-semibold text-black transition-transform md:ml-auto"
+                  >
+                    create workspace
+                  </Link>
+                  <span className="pointer-events-none absolute -top-4 right-8 -rotate-3 font-serif text-[19px] italic text-white [text-shadow:1px_1px_0_#ff5fa2,-1px_-1px_0_#59b7f2]">
+                    time well spent
+                  </span>
+                </div>
+              </WindowChrome>
+              <p className="mt-4 text-center text-[10.5px] text-white/60">
+                *free to start. pro from {monthlyPrice} or {yearlyPrice} billed yearly.*
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section id="faq" className="scroll-mt-16 py-20 md:py-28" aria-labelledby="faq-heading">
+          <div className="mx-auto max-w-3xl px-5 md:px-8">
+            <div className="text-center">
+              <span className="inline-flex rounded-full border border-black/20 bg-white/55 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-black/55">
+                faq
+              </span>
+              <h2
+                id="faq-heading"
+                className="mt-5 text-[clamp(2rem,5vw,3.4rem)] font-bold leading-[1.03] tracking-[-0.05em] text-black"
+              >
+                frequently asked questions
+              </h2>
+              <p className="mt-3 text-[14px] text-black/50">
+                what to know about kairos, privacy, and getting started.
+              </p>
+            </div>
+
+            <div className="relative mt-10 space-y-2.5">
+              <div className="pointer-events-none absolute -right-48 top-4 hidden xl:block">
+                <div className="rotate-[5deg] rounded-[4px] border border-black/10 bg-[#dbeafe] px-3 py-2 text-center shadow-[0_4px_12px_rgba(0,0,0,0.12)]">
+                  <p className="font-serif text-[14px] italic text-black/70">psst — it’s free</p>
+                  <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-black/35">
+                    no card needed
+                  </p>
+                </div>
+              </div>
               {faqs.map((faq) => (
-                <details key={faq.question} className="group px-5 py-4 [&_summary::-webkit-details-marker]:hidden">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[13.5px] font-bold">
-                    <h3 className="text-[13.5px] font-bold">{faq.question}</h3>
-                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-2 transition-transform group-open:rotate-180" aria-hidden />
+                <details
+                  key={faq.question}
+                  className="group rounded-[6px] bg-white px-5 py-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] md:px-6"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-[14.5px] font-medium tracking-[-0.01em] text-black [&::-webkit-details-marker]:hidden">
+                    <h3 className="text-[14.5px] font-medium">{faq.question}</h3>
+                    <Plus
+                      className="h-4 w-4 shrink-0 text-black/60 transition-transform duration-200 group-open:rotate-45"
+                      aria-hidden
+                    />
                   </summary>
-                  <p className="mt-3 pr-8 text-[12.5px] leading-6 text-muted">{faq.answer}</p>
+                  <p className="mt-3 max-w-2xl text-[13px] leading-6 text-black/45">{faq.answer}</p>
                 </details>
               ))}
             </div>
           </div>
         </section>
-
-        <section className="relative overflow-hidden py-20 md:py-28" aria-labelledby="cta-heading">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backgroundImage:
-                "radial-gradient(ellipse 55% 70% at 50% 110%, color-mix(in srgb, var(--primary) 26%, transparent), transparent 70%)",
-            }}
-          />
-          <div className="relative mx-auto w-full max-w-3xl px-5 text-center md:px-8">
-            <Pause className="mx-auto h-8 w-8 text-primary" aria-hidden />
-            <h2 id="cta-heading" className="mt-5 text-[32px] font-extrabold leading-tight tracking-[-0.04em] md:text-[46px]">
-              Your week is already happening.
-            </h2>
-            <p className="mx-auto mt-4 max-w-xl text-[14px] leading-7 text-muted">
-              Start a timer in the next thirty seconds and see what the week actually looks like.
-            </p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
-                href="/signup"
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-7 text-[14px] font-bold text-primary-contrast shadow-[0_18px_50px_-18px_var(--primary)] transition-transform hover:-translate-y-0.5 sm:w-auto"
-              >
-                Create your free workspace <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/login"
-                className="inline-flex h-12 w-full items-center justify-center rounded-full border border-border-strong bg-surface/70 px-7 text-[14px] font-bold transition-colors hover:bg-surface-2 sm:w-auto"
-              >
-                Log in
-              </Link>
-            </div>
-            <p className="mt-4 text-[11px] font-medium text-muted-2">
-              <Lock className="mr-1 inline h-3 w-3" aria-hidden /> Private by default · No credit card · Cancel anytime
-            </p>
-          </div>
-        </section>
       </main>
 
-      <footer className="border-t border-border/60 bg-surface/40">
-        <div className="mx-auto w-full max-w-6xl px-5 py-12 md:px-8">
-          <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-            <div>
-              <Link href="/" className="flex items-center gap-2.5" aria-label="Kairos home">
-                <Image src="/brand/kairos-mark.png" alt="" width={30} height={30} className="h-[30px] w-[30px] rounded-lg" />
-                <span className="text-[16px] font-extrabold tracking-[-0.03em]">kairos</span>
-              </Link>
-              <p className="mt-3 max-w-xs text-[12px] leading-6 text-muted">
-                A calm time tracker for people who care where their hours go. Built dark-first, made to stay out of
-                the way.
-              </p>
-            </div>
-
+      {/* Footer */}
+      <footer className="bg-[#f5f5f5] pb-8 pt-14 text-black">
+        <div className="mx-auto max-w-5xl px-5 md:px-8">
+          <div className="grid gap-8 text-[12px] sm:grid-cols-2 md:grid-cols-4">
             <nav aria-label="Product">
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-2">Product</p>
-              <ul className="mt-3 space-y-2 text-[12px] font-semibold text-muted">
-                <li><a href="#features" className="hover:text-text">Features</a></li>
-                <li><a href="#pricing" className="hover:text-text">Pricing</a></li>
-                <li><a href="#faq" className="hover:text-text">FAQ</a></li>
-                <li><Link href="/download" className="hover:text-text">Desktop apps</Link></li>
-                <li><Link href="/calendar" className="hover:text-text">Calendar</Link></li>
+              <p className="font-semibold text-black/85">product</p>
+              <ul className="mt-3 space-y-2 text-black/50">
+                <li><Link href="/#features" className="transition-colors hover:text-black">features</Link></li>
+                <li><Link href="/#pricing" className="transition-colors hover:text-black">pricing</Link></li>
+                <li><Link href="/download" className="transition-colors hover:text-black">desktop apps</Link></li>
+                <li><Link href="/download#mac" className="transition-colors hover:text-black">for mac</Link></li>
+                <li><Link href="/download#windows" className="transition-colors hover:text-black">for windows</Link></li>
+                <li><Link href="/download#android" className="transition-colors hover:text-black">for android</Link></li>
               </ul>
             </nav>
-
-            <nav aria-label="Account">
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-2">Account</p>
-              <ul className="mt-3 space-y-2 text-[12px] font-semibold text-muted">
-                <li><Link href="/login" className="hover:text-text">Log in</Link></li>
-                <li><Link href="/signup" className="hover:text-text">Create account</Link></li>
-                <li><Link href="/forgot-password" className="hover:text-text">Reset password</Link></li>
-                <li><Link href="/billing" className="hover:text-text">Billing</Link></li>
-              </ul>
-            </nav>
-
-            <nav aria-label="Elsewhere">
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-2">Elsewhere</p>
-              <ul className="mt-3 space-y-2 text-[12px] font-semibold text-muted">
+            <nav aria-label="Resources">
+              <p className="font-semibold text-black/85">resources</p>
+              <ul className="mt-3 space-y-2 text-black/50">
+                <li><Link href="/privacy" className="transition-colors hover:text-black">privacy</Link></li>
+                <li><Link href="/terms" className="transition-colors hover:text-black">terms</Link></li>
+                <li><Link href="/refund" className="transition-colors hover:text-black">refund policy</Link></li>
+                <li><Link href="/#faq" className="transition-colors hover:text-black">faq</Link></li>
                 <li>
-                  <a href="https://github.com/coder-wolf/kairos" className="hover:text-text" rel="noreferrer" target="_blank">
-                    GitHub
+                  <a href="mailto:support@kairos-app.live" className="transition-colors hover:text-black">
+                    support
                   </a>
                 </li>
-                <li><a href="https://www.producthunt.com/posts/kairos-21" className="hover:text-text" rel="noreferrer" target="_blank">Product Hunt</a></li>
-                <li><a href={`${appUrl}/sitemap.xml`} className="hover:text-text">Sitemap</a></li>
               </ul>
             </nav>
-          </div>
-
-          <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-border/60 pt-6 text-[11px] text-muted-2 sm:flex-row sm:items-center">
-            <p>© {new Date().getFullYear()} Kairos. Time well spent.</p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-semibold">
-              <Link href="/terms" className="hover:text-text">Terms</Link>
-              <Link href="/privacy" className="hover:text-text">Privacy</Link>
-              <Link href="/refund" className="hover:text-text">Refund Policy</Link>
-              <p className="inline-flex items-center gap-1.5 font-normal">
-                <Check className="h-3 w-3 text-success" aria-hidden /> Free forever plan · Pro from {monthlyPrice}
+            <nav aria-label="Connect">
+              <p className="font-semibold text-black/85">connect</p>
+              <ul className="mt-3 space-y-2 text-black/50">
+                <li>
+                  <a href="https://github.com/coder-wolf/kairos" target="_blank" rel="noreferrer" className="transition-colors hover:text-black">
+                    github
+                  </a>
+                </li>
+                <li>
+                  <a href="https://www.producthunt.com/posts/kairos-21" target="_blank" rel="noreferrer" className="transition-colors hover:text-black">
+                    product hunt
+                  </a>
+                </li>
+                <li>
+                  <Link href={isSignedIn ? "/dashboard" : "/login"} className="transition-colors hover:text-black">
+                    {isSignedIn ? "dashboard" : "log in"}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/signup" className="transition-colors hover:text-black">
+                    create account
+                  </Link>
+                </li>
+              </ul>
+            </nav>
+            <div>
+              <p className="font-semibold text-black/85">disclaimer</p>
+              <p className="mt-3 max-w-[220px] text-[11.5px] leading-[1.65] text-black/45">
+                *kairos only records the timers and time blocks you start — no ads, no screen recording, no
+                keystroke tracking. your data stays yours.*
               </p>
             </div>
+          </div>
+
+          <div className="relative mt-12 flex justify-center">
+            <div className="pointer-events-none absolute -left-24 top-1/2 hidden -translate-y-1/2 xl:block">
+              <DesktopTrash />
+            </div>
+            <Link href="/" aria-label="Kairos home" className="block transition-transform hover:-translate-y-0.5">
+              <BrickWordmark />
+            </Link>
+            <div className="pointer-events-none absolute -right-24 top-1/2 hidden -translate-y-1/2 rotate-[8deg] xl:block">
+              <DesktopFolder className="scale-150" />
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-col items-center gap-2 text-[10.5px] text-black/35 sm:flex-row sm:justify-between">
+            <p>© {new Date().getFullYear()} Kairos. time well spent.</p>
+            <p className="inline-flex items-center gap-1.5">
+              <Lock className="h-3 w-3" aria-hidden /> private by default · free forever plan · pro from {monthlyPrice}
+            </p>
           </div>
         </div>
       </footer>
