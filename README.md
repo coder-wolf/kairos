@@ -150,16 +150,22 @@ rather than checkboxes.
   current and longest streak, and a linked project.
 - **Stats** — week/month reports, 8-week trend, weekday and time-of-day patterns,
   focus sources, session lengths, project heatmaps and consistency.
-- **Works offline** — local read cache plus a local timer fallback; the
-  foreground notification keeps the session alive.
+- **Works offline** — start, pause, resume, switch project, edit notes and stop
+  locally; sessions queue on the device and reconcile deterministically when
+  you reconnect. Calendar edits stay online.
+- **Timer themes** — Classic colored with a curated accent palette is free.
+  Every styled theme is Pro and restyles the timer, fullscreen, and app chrome;
+  free accounts can preview any styled theme for 10 minutes before it reverts
+  to Classic colored.
 - **Browser sign-in** — device handoff, so the password never enters the app.
-  Billing stays on the web; there are no in-app purchases.
+  Pro subscriptions are available through Google Play in Settings, and Pro
+  bought on the web is honoured here too.
 
 <table>
   <tr>
     <td width="33%" align="center"><img src="android/docs/screenshots/07-timer-running.png" alt="Running timer" width="100%"><br/><sub><b>Running timer</b></sub></td>
     <td width="33%" align="center"><img src="android/docs/screenshots/03-calendar.png" alt="Calendar" width="100%"><br/><sub><b>Calendar</b></sub></td>
-    <td width="33%" align="center"><img src="android/docs/screenshots/04-habits.png" alt="Habits" width="100%"><br/><sub><b>Habits &amp; heatmaps</b></sub></td>
+    <td width="33%" align="center"><img src="android/docs/screenshots/habits-streaks-expanded.png" alt="Habits and streaks" width="100%"><br/><sub><b>Habits, heatmaps &amp; streaks</b></sub></td>
   </tr>
   <tr>
     <td width="33%" align="center"><img src="android/docs/screenshots/05-projects.png" alt="Projects" width="100%"><br/><sub><b>Project hierarchy</b></sub></td>
@@ -167,6 +173,26 @@ rather than checkboxes.
     <td width="33%" align="center"><img src="android/docs/screenshots/01-launch.png" alt="Sign in" width="100%"><br/><sub><b>Browser sign-in</b></sub></td>
   </tr>
 </table>
+
+<h4>Theme gallery</h4>
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="android/docs/screenshots/retro-10-styles.png" alt="Ten retro Android timer themes" width="100%"><br/><sub><b>Retro — ten hardware eras</b></sub></td>
+    <td width="33%" align="center"><img src="android/docs/screenshots/glass-liquid.png" alt="Glass and liquid Android timer themes" width="100%"><br/><sub><b>Glass, frost &amp; aurora</b></sub></td>
+    <td width="33%" align="center"><img src="android/docs/screenshots/nature-replaced.png" alt="Nature Android timer themes" width="100%"><br/><sub><b>Nature &amp; botanical</b></sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="android/docs/screenshots/styled-sheet-1.png" alt="Minimal, nature, glass and neon Android timer themes" width="100%"><br/><sub><b>Minimal · Nature · Glass · Neon</b></sub></td>
+    <td width="33%" align="center"><img src="android/docs/screenshots/styled-sheet-2.png" alt="Sci-fi, tactile, print and terminal Android timer themes" width="100%"><br/><sub><b>Sci-fi · Tactile · Print · Terminal</b></sub></td>
+    <td width="33%" align="center"><img src="android/docs/screenshots/styled-sheet-3.png" alt="High contrast and seasonal Android timer themes" width="100%"><br/><sub><b>High contrast · Seasonal</b></sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <a href="https://github.com/coder-wolf/kairos/tree/main/android/docs/screenshots/styled">All styled theme screenshots</a> ·
+  <a href="https://github.com/coder-wolf/kairos/tree/main/android/docs/screenshots/retro">All retro theme screenshots</a>
+</p>
 
 <sub><b>Requires</b> Android 8 Oreo or later (minSdk 26) · <a href="android/README.md">Build from source</a></sub>
 

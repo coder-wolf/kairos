@@ -11,7 +11,7 @@ import com.android.billingclient.api.Purchase
 import live.kairos.android.KairosApplication
 import live.kairos.android.data.*
 import live.kairos.android.service.FocusService
-import kotlinx.coroutines.Deferred
+import live.kairos.android.ui.theme.TimerThemeCatalog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -27,6 +27,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+
+private const val THEME_TRIAL_DURATION_MS = 10 * 60 * 1000L
 
 enum class AppTab { TIMER, CALENDAR, GOALS, STATS, PROJECTS, YOU }
 
@@ -65,11 +67,17 @@ data class UiState(
     val timerMode: FocusMode = FocusMode.STOPWATCH,
     val timerThemeId: String = "classic",
     val timerAccentHex: String = "#5B8CFF",
+    /** Free preview of a Pro theme; reverts to Classic colored when it expires. */
+    val themeTrialThemeId: String? = null,
+    val themeTrialEndsAt: Long? = null,
     /** Head start dialled in before the timer is started. */
     val pendingElapsedSeconds: Long = 0,
 ) {
     val zone: ZoneId get() = zoneOf(me?.user)
     val isPro: Boolean get() = me?.plan?.isPro == true
+    val themeTrialRemainingMs: Long get() = ((themeTrialEndsAt ?: 0L) - now).coerceAtLeast(0L)
+    val isThemeTrialActive: Boolean
+        get() = themeTrialThemeId != null && themeTrialEndsAt != null && themeTrialEndsAt > now
     val initials: String get() = live.kairos.android.data.initials(me?.user?.name ?: "Kairos")
     val planLabel: String get() = if (isPro) "Pro" else "Free"
     val workspaceName: String get() = me?.workspace?.name ?: "Workspace"
@@ -79,7 +87,11 @@ data class UiState(
     /** What the dial shows: live elapsed, or the head start set before pressing start. */
     val dialElapsed: Long get() = timer?.elapsedSeconds(now) ?: pendingElapsedSeconds
     val timerStatus: String get() = when {
-        offline -> "Offline"
+        offline -> when {
+            timer == null -> "Offline"
+            timer.running -> "Offline · Live"
+            else -> "Offline · Paused"
+        }
         pomodoro.engaged && pomodoro.running -> if (pomodoro.phase == PomodoroPhase.FOCUS) "Focus" else "Break"
         pomodoro.engaged -> "Paused"
         timer == null -> "Ready"
@@ -108,10 +120,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val secure = container.secureStore
     private val context: Context = application.applicationContext
 
+    private val bootThemeTrial: Pair<String, Long>? = store.themeTrial()?.let { (themeId, endsAt) ->
+        when {
+            !TimerThemeCatalog.isStyled(themeId) -> {
+                store.clearThemeTrial()
+                null
+            }
+            endsAt > System.currentTimeMillis() -> themeId to endsAt
+            else -> {
+                store.clearThemeTrial()
+                store.saveTimerTheme(TimerThemeCatalog.CLASSIC_ID)
+                null
+            }
+        }
+    }
+
     private val _state = MutableStateFlow(
         UiState(
-            timerThemeId = store.timerTheme(),
+            timerThemeId = bootThemeTrial?.first ?: store.timerTheme(),
             timerAccentHex = store.timerAccentColor(),
+            themeTrialThemeId = bootThemeTrial?.first,
+            themeTrialEndsAt = bootThemeTrial?.second,
             pomodoro = PomodoroState(
                 focusMinutes = store.focusMinutes(),
                 shortBreakMinutes = store.shortBreakMinutes(),
@@ -131,11 +160,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var messageJob: Job? = null
     private var statsJob: Job? = null
     private var timerMutation = 0
-    private var timerCallInFlight = 0
-    private var pendingStop: Deferred<Boolean>? = null
+    private var timerCallInFlight: Int = 0
     private var noteSaveJob: Job? = null
     private var elapsedSaveJob: Job? = null
     private var lastDay: LocalDate = LocalDate.now()
+    private var baselineTimerId: String? = null
+    private var baselineKnown = false
+    private var timerPending = false
+    private var bootstrapRunning = false
+    private var syncFailures = 0
 
     init {
         billing.onPurchases = { purchases ->
@@ -174,50 +207,72 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (
             snapshot.loading ||
             timerCallInFlight > 0 ||
-            pendingStop != null ||
             noteSaveJob?.isActive == true ||
             elapsedSaveJob?.isActive == true
         ) {
+            return
+        }
+        if (snapshot.offline || timerPending || store.readPendingSessions().isNotEmpty()) {
+            try {
+                bootstrap()
+            } catch (error: ApiException) {
+                if (error.status == 401) {
+                    clearSession("This phone was disconnected. Connect it again.")
+                } else {
+                    markSyncOffline()
+                }
+            } catch (_: Exception) {
+                markSyncOffline()
+            }
             return
         }
         val version = timerMutation
         val serverTimer = try {
             client.timer().timer
         } catch (error: ApiException) {
-            if (error.status == 401) clearSession("This phone was disconnected. Connect it again.")
+            if (error.status == 401) {
+                clearSession("This phone was disconnected. Connect it again.")
+            } else if (isRejected(error)) {
+                setMessage(error.message ?: "Could not refresh the timer.")
+            } else {
+                markSyncOffline()
+            }
             return
         } catch (_: Exception) {
+            markSyncOffline()
             return
         }
         if (version != timerMutation) return
         val current = _state.value
-        if (!current.signedIn) return
-        if (serverTimer == null && current.timer?.isLocal == true) return
-        if (current.offline) {
-            // Network is back: refresh everything, not just the timer.
-            runCatching { bootstrap() }
+        if (!current.signedIn || current.offline || timerPending || store.readPendingSessions().isNotEmpty()) {
             return
         }
+        syncFailures = 0
+        markSynced(serverTimer)
         val mapped = serverTimer?.let { toActiveTimer(it) }
         if (sameActiveTimer(current.timer, mapped)) return
         val previous = current.timer
         _state.update { state ->
-            if (serverTimer == null && state.timer?.isLocal == true) {
-                state
-            } else {
-                state.copy(
-                    timer = mapped,
-                    selectedProjectId = if (mapped != null) mapped.itemId else state.selectedProjectId,
-                    note = if (mapped != null) mapped.note else state.note,
-                    lastSynced = System.currentTimeMillis(),
-                )
-            }
+            state.copy(
+                timer = mapped,
+                selectedProjectId = if (mapped != null) mapped.itemId else state.selectedProjectId,
+                note = if (mapped != null) mapped.note else state.note,
+                lastSynced = System.currentTimeMillis(),
+            )
         }
         persistFocus()
+        persistCache()
         updateService()
         if (previous != null && mapped == null) {
             loadToday()
             loadCalendar()
+        }
+    }
+
+    private fun markSyncOffline() {
+        syncFailures += 1
+        if (syncFailures >= 2) {
+            _state.update { it.copy(offline = true) }
         }
     }
 
@@ -236,6 +291,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun tick() {
         val now = System.currentTimeMillis()
+        expireThemeTrialIfNeeded(now)
         val current = _state.value
         val pomodoro = current.pomodoro
         if (pomodoro.engaged && pomodoro.running && pomodoro.remainingNow(now) <= 0) {
@@ -298,74 +354,95 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun bootstrap() {
         val client = api ?: return
-        val me = syncDeviceTimezone(client, client.me())
-        val zone = zoneOf(me.user)
-        val today = todayIn(zone)
-        val todayStart = instantAt(today, LocalTime.MIDNIGHT, zone)
-        val todayEnd = instantAt(today.plusDays(1), LocalTime.MIDNIGHT, zone)
-        val weekStartDate = weekStart(today, me.user.weekStartsOn)
-        val weekStartInstant = instantAt(weekStartDate, LocalTime.MIDNIGHT, zone)
-        val weekEndInstant = instantAt(weekStartDate.plusDays(7), LocalTime.MIDNIGHT, zone)
-        val month = today.toString().take(7)
+        if (bootstrapRunning) return
+        bootstrapRunning = true
+        try {
+            val me = syncDeviceTimezone(client, client.me())
+            val zone = zoneOf(me.user)
+            val today = todayIn(zone)
+            val todayStart = instantAt(today, LocalTime.MIDNIGHT, zone)
+            val todayEnd = instantAt(today.plusDays(1), LocalTime.MIDNIGHT, zone)
+            val weekStartDate = weekStart(today, me.user.weekStartsOn)
+            val weekStartInstant = instantAt(weekStartDate, LocalTime.MIDNIGHT, zone)
+            val weekEndInstant = instantAt(weekStartDate.plusDays(7), LocalTime.MIDNIGHT, zone)
+            val month = today.toString().take(7)
 
-        var items: List<ItemDto> = emptyList()
-        var timer: TimerDto? = null
-        var weekSessions: List<SessionDto> = emptyList()
-        var goals: List<GoalDto> = _state.value.goals
-        coroutineScope {
-            val itemsDeferred = async { client.items().items }
-            val timerDeferred = async { client.timer().timer }
-            val weekDeferred = async { client.sessions(weekStartInstant, weekEndInstant).sessions }
-            val goalsDeferred = async {
-                runCatching { client.goals(month).goals }.getOrElse { error ->
-                    Log.e("Kairos", "goals decode failed", error)
-                    _state.value.goals
+            var items: List<ItemDto> = emptyList()
+            var timer: TimerDto? = null
+            var weekSessions: List<SessionDto> = emptyList()
+            var goals: List<GoalDto> = _state.value.goals
+            coroutineScope {
+                val itemsDeferred = async { client.items().items }
+                val timerDeferred = async { client.timer().timer }
+                val weekDeferred = async { client.sessions(weekStartInstant, weekEndInstant).sessions }
+                val goalsDeferred = async {
+                    runCatching { client.goals(month).goals }.getOrElse { error ->
+                        Log.e("Kairos", "goals decode failed", error)
+                        _state.value.goals
+                    }
+                }
+                items = itemsDeferred.await()
+                timer = timerDeferred.await()
+                weekSessions = weekDeferred.await()
+                goals = goalsDeferred.await()
+            }
+
+            var syncMessage: String? = null
+            val hadOfflineWork = timerPending || store.readPendingSessions().isNotEmpty()
+            if (hadOfflineWork) {
+                val conflict = reconcileOfflineTimer(client)
+                timer = client.timer().timer
+                weekSessions = client.sessions(weekStartInstant, weekEndInstant).sessions
+                syncMessage = if (conflict) {
+                    "Back online — resolved timer conflicts with your other devices."
+                } else {
+                    "Back online — offline timer synced."
                 }
             }
-            items = itemsDeferred.await()
-            timer = timerDeferred.await()
-            weekSessions = weekDeferred.await()
-            goals = goalsDeferred.await()
-        }
 
-        val todaySessions = weekSessions.filter { session ->
-            val start = instantOf(session.startTime)
-            start >= todayStart && start < todayEnd
-        }
+            val todaySessions = weekSessions.filter { session ->
+                val start = instantOf(session.startTime)
+                start >= todayStart && start < todayEnd
+            }
 
-        val mappedTimer = timer?.let { toActiveTimer(it) }
-        val keepLocal = mappedTimer == null && _state.value.timer?.isLocal == true
-        val selectedDate = if (_state.value.signedIn) _state.value.selectedDate else today
+            val mappedTimer = timer?.let { toActiveTimer(it) }
+            val selectedDate = if (_state.value.signedIn) _state.value.selectedDate else today
 
-        _state.update {
-            it.copy(
-                signedIn = true,
-                offline = false,
-                me = me,
-                items = items,
-                projects = buildProjects(items),
-                timer = if (keepLocal) it.timer else mappedTimer,
-                todaySessions = todaySessions,
-                calendarSessions = weekSessions,
-                goals = goals,
-                goalsMonth = month,
-                selectedDate = selectedDate,
-                selectedProjectId = if (keepLocal) it.selectedProjectId else (mappedTimer?.itemId ?: it.selectedProjectId),
-                note = if (keepLocal) it.note else (mappedTimer?.note ?: it.note),
-                lastSynced = System.currentTimeMillis(),
-                message = null,
-                loading = false,
-                now = System.currentTimeMillis(),
-            )
-        }
-        if (!keepLocal && _state.value.pomodoro.engaged && mappedTimer != null) {
-            setMessage("A timer is running on another device. End the Pomodoro to continue.")
-        }
-        syncPending()
-        persistCache()
-        persistFocus()
-        if (_state.value.timer != null || _state.value.pomodoro.engaged) {
-            updateService()
+            markSynced(timer)
+
+            _state.update {
+                it.copy(
+                    signedIn = true,
+                    offline = false,
+                    me = me,
+                    items = items,
+                    projects = buildProjects(items),
+                    timer = mappedTimer,
+                    todaySessions = todaySessions,
+                    calendarSessions = weekSessions,
+                    goals = goals,
+                    goalsMonth = month,
+                    selectedDate = selectedDate,
+                    selectedProjectId = mappedTimer?.itemId ?: it.selectedProjectId,
+                    note = mappedTimer?.note ?: it.note,
+                    lastSynced = System.currentTimeMillis(),
+                    message = syncMessage,
+                    loading = false,
+                    now = System.currentTimeMillis(),
+                )
+            }
+            syncThemeWithPlan(me.plan?.isPro == true)
+            if (_state.value.pomodoro.engaged && mappedTimer != null) {
+                setMessage("A timer is running on another device. End the Pomodoro to continue.")
+            }
+            syncFailures = 0
+            persistCache()
+            persistFocus()
+            if (_state.value.timer != null || _state.value.pomodoro.engaged) {
+                updateService()
+            }
+        } finally {
+            bootstrapRunning = false
         }
     }
 
@@ -552,12 +629,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         auth.clearToken()
         store.clearAll()
         api = null
+        baselineTimerId = null
+        baselineKnown = false
+        timerPending = false
+        bootstrapRunning = false
+        syncFailures = 0
         FocusService.stop(context)
         _state.update {
             UiState(
                 initialized = true,
                 message = message,
-                timerThemeId = store.timerTheme(),
+                timerThemeId = TimerThemeCatalog.CLASSIC_ID,
                 timerAccentHex = store.timerAccentColor(),
                 pomodoro = PomodoroState(
                     focusMinutes = store.focusMinutes(),
@@ -576,8 +658,136 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setTimerTheme(themeId: String) {
-        store.saveTimerTheme(themeId)
-        _state.update { it.copy(timerThemeId = themeId) }
+        val theme = TimerThemeCatalog.byId(themeId)
+        if (!theme.isStyled || theme.id == TimerThemeCatalog.CLASSIC_ID) {
+            store.clearThemeTrial()
+            store.saveTimerTheme(TimerThemeCatalog.CLASSIC_ID)
+            _state.update {
+                it.copy(
+                    timerThemeId = TimerThemeCatalog.CLASSIC_ID,
+                    themeTrialThemeId = null,
+                    themeTrialEndsAt = null,
+                )
+            }
+            return
+        }
+        val current = _state.value
+        if (current.isPro) {
+            store.clearThemeTrial()
+            store.saveTimerTheme(theme.id)
+            _state.update {
+                it.copy(
+                    timerThemeId = theme.id,
+                    themeTrialThemeId = null,
+                    themeTrialEndsAt = null,
+                )
+            }
+            return
+        }
+        val now = System.currentTimeMillis()
+        val endsAt = now + THEME_TRIAL_DURATION_MS
+        // Free accounts can preview any paid theme for 10 minutes, then fall
+        // back to Classic colored. The paid selection is never persisted.
+        store.saveTimerTheme(TimerThemeCatalog.CLASSIC_ID)
+        store.saveThemeTrial(theme.id, endsAt)
+        _state.update {
+            it.copy(
+                timerThemeId = theme.id,
+                themeTrialThemeId = theme.id,
+                themeTrialEndsAt = endsAt,
+                now = now,
+            )
+        }
+        setMessage("${theme.name} preview started — free for 10 minutes. Upgrade to Pro to keep it.")
+    }
+
+    private fun expireThemeTrialIfNeeded(now: Long) {
+        val endsAt = _state.value.themeTrialEndsAt ?: return
+        if (now < endsAt) return
+        store.clearThemeTrial()
+        store.saveTimerTheme(TimerThemeCatalog.CLASSIC_ID)
+        _state.update {
+            if (it.themeTrialEndsAt != endsAt) {
+                it
+            } else {
+                it.copy(
+                    timerThemeId = TimerThemeCatalog.CLASSIC_ID,
+                    themeTrialThemeId = null,
+                    themeTrialEndsAt = null,
+                )
+            }
+        }
+        setMessage("Theme preview ended. Back to Classic colored.")
+    }
+
+    /**
+     * Applies the paywall rules after the plan is known: paid plans keep any
+     * styled theme, free plans only keep a still-active 10-minute preview and
+     * otherwise fall back to Classic colored.
+     */
+    private fun syncThemeWithPlan(isPro: Boolean) {
+        val current = _state.value
+        val now = System.currentTimeMillis()
+        val activeTrialId = current.themeTrialThemeId?.takeIf {
+            current.themeTrialEndsAt != null &&
+                current.themeTrialEndsAt > now &&
+                TimerThemeCatalog.isStyled(it)
+        }
+        if (isPro) {
+            if (activeTrialId != null) {
+                store.clearThemeTrial()
+                store.saveTimerTheme(activeTrialId)
+                _state.update {
+                    it.copy(
+                        timerThemeId = activeTrialId,
+                        themeTrialThemeId = null,
+                        themeTrialEndsAt = null,
+                    )
+                }
+            } else {
+                if (current.themeTrialEndsAt != null || current.themeTrialThemeId != null) {
+                    store.clearThemeTrial()
+                }
+                val saved = store.timerTheme().takeIf { TimerThemeCatalog.isStyled(it) }
+                    ?: TimerThemeCatalog.CLASSIC_ID
+                _state.update {
+                    if (
+                        it.timerThemeId == saved &&
+                        it.themeTrialThemeId == null &&
+                        it.themeTrialEndsAt == null
+                    ) {
+                        it
+                    } else {
+                        it.copy(
+                            timerThemeId = saved,
+                            themeTrialThemeId = null,
+                            themeTrialEndsAt = null,
+                        )
+                    }
+                }
+            }
+            return
+        }
+        if (activeTrialId != null) return
+        store.clearThemeTrial()
+        if (store.timerTheme() != TimerThemeCatalog.CLASSIC_ID) {
+            store.saveTimerTheme(TimerThemeCatalog.CLASSIC_ID)
+        }
+        _state.update {
+            if (
+                it.timerThemeId == TimerThemeCatalog.CLASSIC_ID &&
+                it.themeTrialThemeId == null &&
+                it.themeTrialEndsAt == null
+            ) {
+                it
+            } else {
+                it.copy(
+                    timerThemeId = TimerThemeCatalog.CLASSIC_ID,
+                    themeTrialThemeId = null,
+                    themeTrialEndsAt = null,
+                )
+            }
+        }
     }
 
     fun setTimerAccentColor(hex: String) {
@@ -646,32 +856,63 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectProject(id: String) {
         _state.update { it.copy(selectedProjectId = id) }
-        val current = _state.value.timer ?: return
-        val project = _state.value.projects.firstOrNull { it.item.id == id }
-        if (current.isLocal) {
-            _state.update {
-                it.copy(
-                    timer = current.copy(
-                        itemId = id,
-                        itemName = project?.item?.name ?: "No project",
-                        itemColor = project?.item?.color,
-                    ),
-                )
-            }
-            persistFocus()
+        val snapshot = _state.value
+        val current = snapshot.timer ?: return
+        val project = snapshot.projects.firstOrNull { it.item.id == id }
+        val updated = current.copy(
+            itemId = id,
+            itemName = project?.item?.name ?: "No project",
+            itemColor = project?.item?.color,
+        )
+        if (current.isLocal || snapshot.offline || timerPending || api == null) {
+            ensureBaseline(current)
+            if (!current.isLocal) timerPending = true
+            _state.update { it.copy(timer = updated, offline = snapshot.offline || api == null) }
             updateService()
+            persistFocus()
+            if (snapshot.offline || api == null) {
+                offlineTimerMessage("project saved on this phone")
+            }
             return
         }
+        val previous = current
+        ensureBaseline(current)
+        timerPending = true
+        val version = ++timerMutation
+        _state.update { it.copy(timer = updated) }
+        updateService()
+        persistFocus()
         timerCallInFlight += 1
         viewModelScope.launch {
             try {
-                val response = api?.updateTimer(itemId = id)?.timer ?: return@launch
-                _state.update { it.copy(timer = toActiveTimer(response), note = response.description ?: "") }
+                val response = api?.updateTimer(itemId = id)?.timer
+                    ?: throw ApiException("Kairos returned no timer.")
+                if (version != timerMutation) return@launch
+                markSynced(response)
+                _state.update {
+                    it.copy(
+                        timer = toActiveTimer(response),
+                        offline = false,
+                        note = response.description ?: "",
+                    )
+                }
                 persistFocus()
+                persistCache()
                 updateService()
-            } catch (error: ApiException) {
-                if (error.status == 401) clearSession("This phone was disconnected.")
-                else setMessage(error.message ?: "Could not change the project.")
+            } catch (error: Throwable) {
+                if (version != timerMutation) return@launch
+                if (error is ApiException && error.status == 401) {
+                    clearSession("This phone was disconnected.")
+                } else if (error is ApiException && isRejected(error)) {
+                    timerPending = false
+                    _state.update { it.copy(timer = previous, selectedProjectId = previous.itemId) }
+                    persistFocus()
+                    updateService()
+                    setMessage(error.message ?: "Could not change the project.")
+                } else {
+                    offlineTimerMessage("project saved on this phone")
+                    persistFocus()
+                }
             } finally {
                 timerCallInFlight -= 1
             }
@@ -779,14 +1020,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun syncTimer(loadHistory: Boolean = false) {
         viewModelScope.launch {
+            if (timerPending || _state.value.offline || store.readPendingSessions().isNotEmpty()) {
+                runCatching { bootstrap() }
+                return@launch
+            }
             try {
                 val serverTimer = api?.timer()?.timer
+                markSynced(serverTimer)
                 _state.update { state ->
-                    if (serverTimer == null && state.timer?.isLocal == true) {
-                        state
-                    } else {
-                        state.copy(timer = serverTimer?.let { toActiveTimer(it) })
-                    }
+                    state.copy(
+                        timer = serverTimer?.let { toActiveTimer(it) },
+                        offline = false,
+                    )
                 }
                 persistFocus()
                 updateService()
@@ -818,6 +1063,40 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return result
     }
 
+    private fun isConnectivityError(error: Throwable): Boolean =
+        error !is ApiException || error.status == null || error.status >= 500
+
+    private fun isRejected(error: ApiException): Boolean =
+        error.status != null && error.status != 401 && error.status < 500
+
+    private fun ensureBaseline(current: ActiveTimer?) {
+        if (!baselineKnown) {
+            baselineTimerId = current?.serverId
+            baselineKnown = true
+        }
+    }
+
+    private fun markSynced(timer: TimerDto?) {
+        timerPending = false
+        baselineKnown = true
+        baselineTimerId = timer?.id
+        syncFailures = 0
+    }
+
+    private fun offlineTimerMessage(what: String) {
+        _state.update { it.copy(offline = true) }
+        setMessage("Offline — $what. It will sync when you reconnect.", autoClear = false)
+    }
+
+    private fun appendLocalSession(session: SessionDto) {
+        _state.update {
+            it.copy(
+                todaySessions = sortSessions(it.todaySessions + session),
+                calendarSessions = sortSessions(it.calendarSessions + session),
+            )
+        }
+    }
+
     fun setNote(value: String) {
         _state.update { it.copy(note = value, timer = it.timer?.copy(note = value)) }
         val current = _state.value.timer ?: return
@@ -825,45 +1104,106 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             persistFocus()
             return
         }
+        val snapshot = _state.value
+        if (snapshot.offline || api == null || (timerPending && noteSaveJob?.isActive != true)) {
+            ensureBaseline(current)
+            timerPending = true
+            _state.update { it.copy(offline = true) }
+            persistFocus()
+            return
+        }
+        ensureBaseline(current)
+        timerPending = true
+        persistFocus()
         noteSaveJob?.cancel()
         noteSaveJob = viewModelScope.launch {
             delay(700)
             try {
                 val response = api?.updateTimer(description = value)?.timer ?: return@launch
-                _state.update { it.copy(timer = toActiveTimer(response)) }
+                markSynced(response)
+                _state.update {
+                    it.copy(
+                        timer = toActiveTimer(response),
+                        offline = false,
+                        selectedProjectId = if (response.isUnassigned) "" else response.itemId,
+                    )
+                }
                 persistFocus()
-            } catch (_: Exception) {
+                persistCache()
+            } catch (error: Exception) {
+                if (error is ApiException && error.status == 401) {
+                    clearSession("This phone was disconnected.")
+                    return@launch
+                }
+                if (error is ApiException && isRejected(error)) {
+                    timerPending = false
+                    setMessage(error.message ?: "Could not save the note.")
+                } else {
+                    offlineTimerMessage("note saved on this phone")
+                }
+                persistFocus()
             }
         }
     }
 
+    private fun startTimerOffline(current: UiState) {
+        val now = System.currentTimeMillis()
+        ensureBaseline(current.timer)
+        val project = current.selectedProject
+        val start = current.pendingElapsedSeconds
+        val timer = ActiveTimer(
+            serverId = null,
+            itemId = project?.item?.id ?: "",
+            itemName = project?.item?.name ?: "No project",
+            itemColor = project?.item?.color,
+            startedAt = now - start * 1000,
+            baseElapsedSeconds = start,
+            running = true,
+            fetchedAt = now,
+            note = current.note,
+            isLocal = true,
+        )
+        timerPending = true
+        _state.update {
+            it.copy(
+                timer = timer,
+                offline = true,
+                timerMode = FocusMode.STOPWATCH,
+                pendingElapsedSeconds = 0,
+            )
+        }
+        setMessage(
+            "Offline — timer started on this phone. It will sync when you reconnect.",
+            autoClear = false,
+        )
+        updateService()
+        persistFocus()
+    }
+
     fun startTimer() {
-        if (_state.value.pomodoro.engaged) {
+        val current = _state.value
+        if (current.pomodoro.engaged) {
             setMessage("End the Pomodoro before starting a regular timer.")
             return
         }
-        val current = _state.value
         if (current.timer != null) return
+        val client = api
+        if (current.offline || timerPending || client == null) {
+            startTimerOffline(current)
+            return
+        }
         viewModelScope.launch {
-            val stop = pendingStop
-            if (stop != null) {
-                val stopped = stop.await()
-                pendingStop = null
-                if (!stopped) {
-                    _state.update { it.copy(loading = false) }
-                    return@launch
-                }
-            }
             val version = ++timerMutation
             timerCallInFlight += 1
             _state.update { it.copy(loading = true) }
             try {
-                val response = api?.startTimer(
+                val response = client.startTimer(
                     itemId = current.selectedProjectId.ifEmpty { null },
                     description = current.note,
                     elapsedSeconds = current.pendingElapsedSeconds,
-                )?.timer ?: throw ApiException("Kairos returned no timer.")
+                ).timer ?: throw ApiException("Kairos returned no timer.")
                 if (version != timerMutation) return@launch
+                markSynced(response)
                 _state.update {
                     it.copy(
                         timer = toActiveTimer(response),
@@ -871,47 +1211,25 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         note = response.description ?: it.note,
                         timerMode = FocusMode.STOPWATCH,
                         pendingElapsedSeconds = 0,
+                        offline = false,
                         message = null,
                     )
                 }
                 updateService()
                 persistFocus()
-            } catch (error: ApiException) {
+                persistCache()
+            } catch (error: Throwable) {
                 if (version != timerMutation) return@launch
-                if (error.status == null) {
-                    val now = System.currentTimeMillis()
-                    val project = current.selectedProject
-                    val start = current.pendingElapsedSeconds
-                    _state.update {
-                        it.copy(
-                            timer = ActiveTimer(
-                                serverId = null,
-                                itemId = project?.item?.id ?: "",
-                                itemName = project?.item?.name ?: "No project",
-                                itemColor = project?.item?.color,
-                                startedAt = now - start * 1000,
-                                baseElapsedSeconds = start,
-                                running = true,
-                                fetchedAt = now,
-                                note = it.note,
-                                isLocal = true,
-                            ),
-                            offline = true,
-                            timerMode = FocusMode.STOPWATCH,
-                            pendingElapsedSeconds = 0,
-                        )
-                    }
-                    setMessage("Offline timer started. It will sync when you reconnect.", autoClear = false)
-                    updateService()
-                    persistFocus()
-                } else if (error.status == 401) {
+                if (error is ApiException && error.status == 401) {
                     clearSession("This phone was disconnected.")
-                } else {
+                } else if (error is ApiException && isRejected(error)) {
                     setMessage(error.message ?: "Could not start the timer.")
+                } else {
+                    val latest = _state.value
+                    if (latest.timer == null) {
+                        startTimerOffline(latest)
+                    }
                 }
-            } catch (_: Exception) {
-                if (version != timerMutation) return@launch
-                setMessage("Could not start the timer.")
             } finally {
                 timerCallInFlight -= 1
                 _state.update { it.copy(loading = false) }
@@ -920,7 +1238,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun pauseTimer() {
-        val current = _state.value.timer ?: return
+        val snapshot = _state.value
+        val current = snapshot.timer ?: return
         if (current.isLocal) {
             val now = System.currentTimeMillis()
             val elapsed = current.elapsedSeconds(now)
@@ -932,34 +1251,56 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         val now = System.currentTimeMillis()
         val previous = current
-        val version = ++timerMutation
         val paused = current.copy(
             baseElapsedSeconds = current.elapsedSeconds(now),
             running = false,
             fetchedAt = now,
         )
+        if (snapshot.offline || timerPending || api == null) {
+            ensureBaseline(current)
+            timerPending = true
+            _state.update { it.copy(timer = paused) }
+            updateService()
+            offlineTimerMessage("timer paused and saved on this phone")
+            persistFocus()
+            return
+        }
+        ensureBaseline(current)
+        timerPending = true
+        val version = ++timerMutation
         _state.update { it.copy(timer = paused) }
         updateService()
         persistFocus()
         timerCallInFlight += 1
         viewModelScope.launch {
             try {
-                val response = api?.pauseTimer()?.timer ?: return@launch
+                val response = api?.pauseTimer()?.timer ?: throw ApiException("Kairos returned no timer.")
                 if (version != timerMutation) return@launch
-                _state.update { it.copy(timer = toActiveTimer(response)) }
+                markSynced(response)
+                _state.update {
+                    it.copy(
+                        timer = toActiveTimer(response),
+                        offline = false,
+                        selectedProjectId = if (response.isUnassigned) "" else response.itemId,
+                    )
+                }
                 updateService()
                 persistFocus()
-            } catch (error: ApiException) {
+                persistCache()
+            } catch (error: Throwable) {
                 if (version != timerMutation) return@launch
-                _state.update { it.copy(timer = previous) }
-                updateService()
-                if (error.status == 401) clearSession("This phone was disconnected.")
-                else setMessage(error.message ?: "Could not pause.")
-            } catch (_: Exception) {
-                if (version != timerMutation) return@launch
-                _state.update { it.copy(timer = previous) }
-                updateService()
-                setMessage("Could not pause.")
+                if (error is ApiException && error.status == 401) {
+                    clearSession("This phone was disconnected.")
+                } else if (error is ApiException && isRejected(error)) {
+                    timerPending = false
+                    _state.update { it.copy(timer = previous) }
+                    updateService()
+                    persistFocus()
+                    setMessage(error.message ?: "Could not pause.")
+                } else {
+                    offlineTimerMessage("timer paused and saved on this phone")
+                    persistFocus()
+                }
             } finally {
                 timerCallInFlight -= 1
             }
@@ -967,7 +1308,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun resumeTimer() {
-        val current = _state.value.timer ?: return
+        val snapshot = _state.value
+        val current = snapshot.timer ?: return
         if (current.isLocal) {
             val now = System.currentTimeMillis()
             _state.update { it.copy(timer = current.copy(running = true, fetchedAt = now)) }
@@ -977,29 +1319,52 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         val now = System.currentTimeMillis()
         val previous = current
+        val resumed = current.copy(running = true, fetchedAt = now)
+        if (snapshot.offline || timerPending || api == null) {
+            ensureBaseline(current)
+            timerPending = true
+            _state.update { it.copy(timer = resumed) }
+            updateService()
+            offlineTimerMessage("timer resumed and saved on this phone")
+            persistFocus()
+            return
+        }
+        ensureBaseline(current)
+        timerPending = true
         val version = ++timerMutation
-        _state.update { it.copy(timer = current.copy(running = true, fetchedAt = now)) }
+        _state.update { it.copy(timer = resumed) }
         updateService()
         persistFocus()
         timerCallInFlight += 1
         viewModelScope.launch {
             try {
-                val response = api?.resumeTimer()?.timer ?: return@launch
+                val response = api?.resumeTimer()?.timer ?: throw ApiException("Kairos returned no timer.")
                 if (version != timerMutation) return@launch
-                _state.update { it.copy(timer = toActiveTimer(response)) }
+                markSynced(response)
+                _state.update {
+                    it.copy(
+                        timer = toActiveTimer(response),
+                        offline = false,
+                        selectedProjectId = if (response.isUnassigned) "" else response.itemId,
+                    )
+                }
                 updateService()
                 persistFocus()
-            } catch (error: ApiException) {
+                persistCache()
+            } catch (error: Throwable) {
                 if (version != timerMutation) return@launch
-                _state.update { it.copy(timer = previous) }
-                updateService()
-                if (error.status == 401) clearSession("This phone was disconnected.")
-                else setMessage(error.message ?: "Could not resume.")
-            } catch (_: Exception) {
-                if (version != timerMutation) return@launch
-                _state.update { it.copy(timer = previous) }
-                updateService()
-                setMessage("Could not resume.")
+                if (error is ApiException && error.status == 401) {
+                    clearSession("This phone was disconnected.")
+                } else if (error is ApiException && isRejected(error)) {
+                    timerPending = false
+                    _state.update { it.copy(timer = previous) }
+                    updateService()
+                    persistFocus()
+                    setMessage(error.message ?: "Could not resume.")
+                } else {
+                    offlineTimerMessage("timer resumed and saved on this phone")
+                    persistFocus()
+                }
             } finally {
                 timerCallInFlight -= 1
             }
@@ -1007,89 +1372,72 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun stopTimer() {
-        val current = _state.value.timer ?: return
-        timerMutation++
-        val now = System.currentTimeMillis()
-        val elapsed = current.elapsedSeconds(now)
-        if (elapsed < 30) {
-            // Keep very short sessions only if the user confirms in the UI; stop still saves.
-        }
-        if (current.isLocal) {
-            val start = Instant.ofEpochMilli(now - elapsed * 1000)
-            val end = Instant.ofEpochMilli(now)
-            val session = SessionDto(
-                id = "local-${System.currentTimeMillis()}",
-                itemId = current.itemId,
-                itemName = current.itemName,
-                itemColor = current.itemColor,
-                startTime = start.toString(),
-                endTime = end.toString(),
-                durationSeconds = elapsed,
-                description = current.note.ifBlank { null },
-                source = "TIMER",
-            )
-            _state.update {
-                it.copy(
-                    timer = null,
-                    todaySessions = sortSessions(it.todaySessions + session),
-                    calendarSessions = sortSessions(it.calendarSessions + session),
-                    note = it.note,
-                )
-            }
-            FocusService.stop(context)
-            persistFocus()
-            persistCache()
-            viewModelScope.launch {
-                try {
-                    api?.createSession(
-                        itemId = current.itemId.ifBlank { null },
-                        start = start,
-                        end = end,
-                        description = current.note,
-                    )
-                    loadToday()
-                    loadCalendar()
-                } catch (error: ApiException) {
-                    if (error.status == 401) clearSession("This phone was disconnected.")
-                    else queueSession(PendingSession(current.itemId.ifBlank { null }, start.toString(), end.toString(), current.note))
-                } catch (_: Exception) {
-                    queueSession(PendingSession(current.itemId.ifBlank { null }, start.toString(), end.toString(), current.note))
-                }
-            }
+        val snapshot = _state.value
+        val current = snapshot.timer ?: return
+        if (snapshot.pomodoro.engaged) {
+            endPomodoro()
             return
         }
-        val previous = current
-        val version = timerMutation
-        _state.update { it.copy(timer = null) }
+        val client = api
+        val wasOffline = snapshot.offline || timerPending || client == null
+        timerMutation++
+        val now = System.currentTimeMillis()
+        val elapsed = current.elapsedSeconds(now).coerceIn(0, 86_400)
+        val duration = elapsed.coerceIn(1, 86_400)
+        val start = Instant.ofEpochMilli(now - duration * 1000)
+        val end = Instant.ofEpochMilli(now)
+        val isLocal = current.isLocal
+        ensureBaseline(current)
+        timerPending = true
+        val session = SessionDto(
+            id = "local-${System.currentTimeMillis()}",
+            itemId = current.itemId,
+            itemName = current.itemName,
+            itemColor = current.itemColor,
+            startTime = start.toString(),
+            endTime = end.toString(),
+            durationSeconds = duration,
+            description = current.note.ifBlank { null },
+            source = "TIMER",
+        )
+        appendLocalSession(session)
+        _state.update { it.copy(timer = null, note = it.note) }
         FocusService.stop(context)
+        queueSession(
+            PendingSession(
+                itemId = current.itemId.ifBlank { null },
+                startTime = start.toString(),
+                endTime = end.toString(),
+                description = current.note,
+                baselineTimerId = if (isLocal) null else current.serverId,
+                durationSeconds = duration,
+            ),
+            markOffline = wasOffline,
+        )
         persistFocus()
-        pendingStop = viewModelScope.async {
-            try {
-                api?.stopTimer()
-                loadToday()
-                loadCalendar()
-                true
-            } catch (error: ApiException) {
-                if (error.status == 401) {
-                    clearSession("This phone was disconnected.")
-                    false
-                } else {
-                    restoreAfterFailedStop(previous, version, error.message ?: "Could not stop the timer.")
-                    false
-                }
-            } catch (_: Exception) {
-                restoreAfterFailedStop(previous, version, "Could not stop the timer. Check your connection.")
-                false
-            }
-        }
-    }
-
-    private fun restoreAfterFailedStop(previous: ActiveTimer, version: Int, message: String) {
-        if (version != timerMutation) return
-        _state.update { state -> if (state.timer == null) state.copy(timer = previous) else state }
+        persistCache()
         updateService()
-        persistFocus()
-        setMessage(message)
+        if (!wasOffline && client != null) {
+            viewModelScope.launch {
+                try {
+                    bootstrap()
+                    if (!_state.value.offline) {
+                        setMessage("Timer stopped and saved.")
+                    }
+                } catch (error: Exception) {
+                    if (error is ApiException && error.status == 401) {
+                        clearSession("This phone was disconnected.")
+                    } else {
+                        offlineTimerMessage("timer stopped and saved on this phone")
+                    }
+                }
+            }
+        } else {
+            setMessage(
+                "Offline — timer stopped and saved on this phone. It will sync when you reconnect.",
+                autoClear = false,
+            )
+        }
     }
 
     fun startPomodoro() {
@@ -1458,6 +1806,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             onResult(false)
             return
         }
+        if (_state.value.offline) {
+            setMessage("Offline — calendar edits need a connection. Your timer keeps working.")
+            onResult(false)
+            return
+        }
         val client = api
         if (client == null) {
             onResult(false)
@@ -1491,7 +1844,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun adjustTimerElapsed(seconds: Long, onResult: (Boolean) -> Unit = {}) {
         val target = seconds.coerceIn(0L, 24 * 3600)
-        val timer = _state.value.timer
+        val snapshot = _state.value
+        val timer = snapshot.timer
         if (timer == null) {
             // No timer yet: this is the head start applied when it starts.
             _state.update { it.copy(pendingElapsedSeconds = target) }
@@ -1500,6 +1854,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         val now = System.currentTimeMillis()
         val delta = target - timer.elapsedSeconds(now)
+        val client = api
+        val offline = snapshot.offline || client == null || timer.isLocal
+        val elapsedJobActive = elapsedSaveJob?.isActive == true
+        val hadPending = timerPending && !elapsedJobActive
+        ensureBaseline(timer)
+        timerPending = true
         _state.update { state ->
             state.copy(
                 timer = state.timer?.copy(
@@ -1512,8 +1872,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         persistFocus()
         updateService()
 
-        val client = api
-        if (timer.isLocal || client == null) {
+        if (offline) {
+            if (snapshot.offline || client == null) {
+                _state.update { it.copy(offline = true) }
+            }
+            onResult(true)
+            return
+        }
+        if (hadPending) {
+            viewModelScope.launch {
+                runCatching { bootstrap() }
+            }
             onResult(true)
             return
         }
@@ -1525,18 +1894,26 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 delay(600)
                 val settled = _state.value.timer?.elapsedSeconds(System.currentTimeMillis()) ?: return@launch
                 try {
-                    val response = client.updateElapsed(settled).timer
+                    val response = client!!.updateElapsed(settled).timer
                     if (response != null) {
-                        _state.update { it.copy(timer = toActiveTimer(response)) }
+                        markSynced(response)
+                        _state.update { it.copy(timer = toActiveTimer(response), offline = false) }
+                        persistFocus()
+                        persistCache()
                     }
                     onResult(true)
-                } catch (error: ApiException) {
-                    if (error.status == 401) clearSession("This phone was disconnected.")
-                    else setMessage(error.message ?: "Could not update the timer.")
-                    onResult(false)
-                } catch (_: Exception) {
-                    setMessage("Could not update the timer.")
-                    onResult(false)
+                } catch (error: Throwable) {
+                    if (error is ApiException && error.status == 401) {
+                        clearSession("This phone was disconnected.")
+                    } else if (error is ApiException && isRejected(error)) {
+                        timerPending = false
+                        setMessage(error.message ?: "Could not update the timer.")
+                        onResult(false)
+                    } else {
+                        offlineTimerMessage("timer time saved on this phone")
+                        onResult(true)
+                    }
+                    persistFocus()
                 }
             } finally {
                 timerCallInFlight = (timerCallInFlight - 1).coerceAtLeast(0)
@@ -1553,6 +1930,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteSession(id: String, onResult: (Boolean) -> Unit = {}) {
+        if (_state.value.offline) {
+            setMessage("Offline — calendar edits need a connection. Your timer keeps working.")
+            onResult(false)
+            return
+        }
         val client = api ?: return
         viewModelScope.launch {
             try {
@@ -1708,20 +2090,29 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun queueSession(pending: PendingSession) {
+    private fun queueSession(pending: PendingSession, markOffline: Boolean = true) {
         val list = store.readPendingSessions() + pending
         store.savePendingSessions(list)
-        _state.update { it.copy(pendingCount = list.size, offline = true) }
+        _state.update { it.copy(pendingCount = list.size, offline = it.offline || markOffline) }
     }
 
-    private fun syncPending() {
-        viewModelScope.launch {
-            val client = api ?: return@launch
-            val pending = store.readPendingSessions()
-            if (pending.isEmpty()) return@launch
-            val remaining = mutableListOf<PendingSession>()
-            for (item in pending) {
-                try {
+    private suspend fun reconcileOfflineTimer(client: ApiClient): Boolean {
+        var conflict = false
+        val pending = store.readPendingSessions().toMutableList()
+        while (pending.isNotEmpty()) {
+            val item = pending.first()
+            try {
+                if (item.baselineTimerId != null) {
+                    val current = client.timer().timer
+                    if (current != null && current.id == item.baselineTimerId) {
+                        client.updateTimer(itemId = item.itemId ?: "", description = item.description)
+                        item.durationSeconds?.let { client.updateElapsed(it.coerceIn(1, 86_400)) }
+                        client.stopTimer()
+                    } else {
+                        // Another device already finalized the baseline timer.
+                        conflict = true
+                    }
+                } else {
                     val start = Instant.parse(item.startTime)
                     val end = Instant.parse(item.endTime)
                     if (item.pomodoro) {
@@ -1729,15 +2120,124 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     } else {
                         client.createSession(item.itemId, start, end, item.description)
                     }
-                } catch (_: ApiException) {
-                    remaining.add(item)
-                } catch (_: Exception) {
-                    remaining.add(item)
+                }
+                pending.removeAt(0)
+                store.savePendingSessions(pending.toList())
+                _state.update { it.copy(pendingCount = pending.size) }
+            } catch (error: ApiException) {
+                if (error.status == 401) throw error
+                if (isConnectivityError(error)) throw error
+                // Invalid or stale offline draft: drop it rather than blocking sync forever.
+                conflict = true
+                pending.removeAt(0)
+                store.savePendingSessions(pending.toList())
+                _state.update { it.copy(pendingCount = pending.size) }
+            } catch (error: Exception) {
+                throw error
+            }
+        }
+
+        if (timerPending || _state.value.timer?.isLocal == true) {
+            val latest = client.timer().timer
+            val local = _state.value.timer
+            var finalTimer: TimerDto? = latest
+            if (local == null) {
+                finalTimer = latest
+            } else if (local.isLocal) {
+                if (latest != null) conflict = true
+                val elapsed = local.elapsedSeconds(System.currentTimeMillis()).coerceIn(0, 86_400)
+                var response = try {
+                    client.startTimer(local.itemId.ifBlank { null }, local.note, elapsed)
+                } catch (error: ApiException) {
+                    if (error.status == 401) throw error
+                    if (isConnectivityError(error)) throw error
+                    conflict = true
+                    client.startTimer(null, local.note, elapsed)
+                }
+                var result = response.timer
+                if (!local.running) {
+                    result = client.pauseTimer().timer
+                }
+                if (result != null) {
+                    val mapped = toActiveTimer(result)
+                    _state.update {
+                        it.copy(
+                            timer = mapped,
+                            selectedProjectId = if (result.isUnassigned) "" else result.itemId,
+                            note = result.description ?: it.note,
+                        )
+                    }
+                } else {
+                    _state.update { it.copy(timer = null) }
+                }
+                finalTimer = result
+            } else if (latest != null && latest.id == local.serverId) {
+                val elapsed = local.elapsedSeconds(System.currentTimeMillis()).coerceIn(0, 86_400)
+                try {
+                    var updated = client.updateTimer(itemId = local.itemId, description = local.note).timer
+                    updated = client.updateElapsed(elapsed).timer ?: updated
+                    if (updated != null && updated.isRunning != local.running) {
+                        updated = if (local.running) {
+                            client.resumeTimer().timer
+                        } else {
+                            client.pauseTimer().timer
+                        }
+                    }
+                    if (updated != null) {
+                        val mapped = toActiveTimer(updated)
+                        _state.update {
+                            it.copy(
+                                timer = mapped,
+                                selectedProjectId = if (updated.isUnassigned) "" else updated.itemId,
+                                note = updated.description ?: it.note,
+                            )
+                        }
+                        finalTimer = updated
+                    } else {
+                        finalTimer = null
+                    }
+                } catch (error: ApiException) {
+                    if (error.status == 401) throw error
+                    if (isConnectivityError(error)) throw error
+                    conflict = true
+                    finalTimer = client.timer().timer
+                    val mapped = finalTimer?.let { toActiveTimer(it) }
+                    _state.update {
+                        it.copy(
+                            timer = mapped,
+                            selectedProjectId = if (mapped == null) it.selectedProjectId else mapped.itemId,
+                            note = mapped?.note ?: it.note,
+                        )
+                    }
+                }
+            } else {
+                // The baseline timer was stopped or replaced on another device.
+                conflict = true
+                finalTimer = latest
+                val mapped = latest?.let { toActiveTimer(it) }
+                _state.update {
+                    it.copy(
+                        timer = mapped,
+                        selectedProjectId = if (mapped == null) it.selectedProjectId else mapped.itemId,
+                        note = mapped?.note ?: it.note,
+                    )
                 }
             }
-            store.savePendingSessions(remaining)
-            _state.update { it.copy(pendingCount = remaining.size) }
+            markSynced(finalTimer)
+            _state.update {
+                it.copy(
+                    offline = false,
+                    todaySessions = it.todaySessions.filterNot { session ->
+                        session.id.startsWith("local-") || session.id.startsWith("pending-")
+                    },
+                    calendarSessions = it.calendarSessions.filterNot { session ->
+                        session.id.startsWith("local-") || session.id.startsWith("pending-")
+                    },
+                )
+            }
+            persistFocus()
         }
+        return conflict
     }
 
     fun updateTimerReminder(enabled: Boolean, minutes: Int, repeatMinutes: Int) {
@@ -1836,6 +2336,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun restoreLocalFocus() {
         val local = store.readLocalFocus() ?: return
+        baselineKnown = true
+        baselineTimerId = if (local.baselineKnown) {
+            local.baselineTimerId
+        } else {
+            local.timer?.serverId?.takeIf { !local.timer.isLocal }
+        }
+        timerPending = local.timerPending || local.timer?.isLocal == true
         _state.update {
             it.copy(
                 timer = local.timer,
@@ -1850,7 +2357,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun persistFocus() {
         val current = _state.value
-        store.saveLocalFocus(LocalFocus(timer = current.timer, pomodoro = current.pomodoro))
+        store.saveLocalFocus(
+            LocalFocus(
+                timer = current.timer,
+                pomodoro = current.pomodoro,
+                baselineTimerId = baselineTimerId,
+                baselineKnown = baselineKnown,
+                timerPending = timerPending,
+            ),
+        )
     }
 
     private fun persistCache() {
@@ -1890,7 +2405,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 goals = cached.goals,
                 goalsMonth = cached.goalsMonth,
                 selectedDate = today,
-                timer = local?.timer ?: it.timer,
+                timer = local?.timer ?: cached.timer?.let { toActiveTimer(it) } ?: it.timer,
+                note = local?.timer?.note ?: it.note,
+                selectedProjectId = local?.timer?.itemId ?: it.selectedProjectId,
                 pomodoro = local?.pomodoro ?: it.pomodoro,
                 timerMode = if (local?.pomodoro?.engaged == true) FocusMode.POMODORO else it.timerMode,
                 pendingCount = store.readPendingSessions().size,
@@ -1898,12 +2415,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 now = System.currentTimeMillis(),
             )
         }
+        syncThemeWithPlan(me.plan?.isPro == true)
         if (_state.value.timer != null || _state.value.pomodoro.engaged) updateService()
     }
 
     private fun applyCache(message: String) {
         val cached = store.readCache()
         val local = store.readLocalFocus()
+        if (local != null) {
+            baselineKnown = true
+            baselineTimerId = if (local.baselineKnown) {
+                local.baselineTimerId
+            } else {
+                local.timer?.serverId?.takeIf { !local.timer.isLocal }
+            }
+            timerPending = local.timerPending || local.timer?.isLocal == true
+        }
         if (cached?.me != null) {
             val zone = zoneOf(cached.me.user)
             val today = todayIn(zone)
@@ -1918,7 +2445,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     goals = cached.goals,
                     goalsMonth = cached.goalsMonth,
                     selectedDate = if (cached.day.isEmpty()) today else it.selectedDate,
-                    timer = local?.timer ?: it.timer,
+                    timer = local?.timer ?: cached.timer?.let { toActiveTimer(it) } ?: it.timer,
+                    note = local?.timer?.note ?: it.note,
                     pomodoro = local?.pomodoro ?: it.pomodoro,
                     signedIn = true,
                     initialized = true,
@@ -1927,6 +2455,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     pendingCount = store.readPendingSessions().size,
                 )
             }
+            syncThemeWithPlan(cached.me.plan?.isPro == true)
             if (_state.value.timer != null || _state.value.pomodoro.engaged) updateService()
         } else {
             _state.update { it.copy(initialized = true, offline = true, message = message) }

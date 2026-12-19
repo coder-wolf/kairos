@@ -47,12 +47,13 @@ adb install dist/Kairos-Android-1.0.0.apk
 ### Current implementation status
 
 - Focus surface: no-scroll stopwatch + Pomodoro dials, mutually exclusive, with an immersive full-screen mode
-- Server-backed stopwatch, local fallback when offline
+- Server-backed stopwatch with full offline timer operations, persisted local sessions, and reconnect reconciliation
+- Timer theme picker: Classic colored with a curated accent palette is free; styled themes are Pro with a 10-minute free preview that reverts to Classic colored
 - Three-day calendar on phones, seven-day on tablets/landscape
 - Timeline session editing, manual entry, drag-to-move, and drag-to-resize
 - Goals/habits share one `Goal` entity; the UI presents a single Habits view
 - Monthly green heatmaps, streaks, detail pages, and goal editing
-- Web-only billing links, no Play Billing
+- Google Play Pro subscriptions (monthly/yearly) with restore; Pro bought on the web is honoured too
 - Foreground notification and completion notification for a running focus session
 - Stats tab: week/month reports, 8-week trend, weekday and time-of-day patterns, focus sources, session lengths, project heatmaps, habit streaks, consistency, and time entries
 
@@ -85,6 +86,6 @@ A calm, fast Android time tracker with one beautiful focus surface for both stop
 - One focus session is enforced inside the app. Cross-device server enforcement is the next backend milestone.
 - Timer works offline; calendar and goal edits require a network connection.
 - Phone calendar shows 3 days on phones; tablets show 7 days.
-- Billing is web-only. There are no in-app purchases for now.
+- Billing uses Google Play subscriptions in-app, with web purchases honoured on Android.
 
 Not in v1: reports, in-app purchases, wearables, widgets.

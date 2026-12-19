@@ -3,6 +3,11 @@ package live.kairos.android.ui.theme
 import androidx.compose.ui.graphics.Color
 import live.kairos.android.ui.screens.styledThemeMetas
 
+data class TimerAccentColor(
+    val name: String,
+    val hex: String,
+)
+
 data class TimerThemeCategory(
     val id: String,
     val name: String,
@@ -26,6 +31,38 @@ object TimerThemeCatalog {
     const val CLASSIC_ID = "classic"
     const val DEFAULT_ID = CLASSIC_ID
     const val DEFAULT_ACCENT_HEX = "#5B8CFF"
+
+    val accentColors = listOf(
+        TimerAccentColor("Cobalt", "#5B8CFF"),
+        TimerAccentColor("Indigo", "#7C8CFF"),
+        TimerAccentColor("Lavender", "#A78BFA"),
+        TimerAccentColor("Orchid", "#C084FC"),
+        TimerAccentColor("Rose", "#F472B6"),
+        TimerAccentColor("Blush", "#FDA4AF"),
+        TimerAccentColor("Glacier", "#6FD6FF"),
+        TimerAccentColor("Sky", "#38BDF8"),
+        TimerAccentColor("Ocean", "#0EA5E9"),
+        TimerAccentColor("Teal", "#2DD4BF"),
+        TimerAccentColor("Emerald", "#34D399"),
+        TimerAccentColor("Mint", "#86EFAC"),
+        TimerAccentColor("Lime", "#A3E635"),
+        TimerAccentColor("Gold", "#EAB308"),
+        TimerAccentColor("Amber", "#F2C15C"),
+        TimerAccentColor("Tangerine", "#F48562"),
+        TimerAccentColor("Coral", "#FB7185"),
+        TimerAccentColor("Crimson", "#E11D48"),
+        TimerAccentColor("Tomato", "#E8623C"),
+        TimerAccentColor("Forest", "#22C55E"),
+        TimerAccentColor("Slate", "#94A3B8"),
+        TimerAccentColor("Sand", "#D6C7A1"),
+        TimerAccentColor("Pearl", "#E2E8F0"),
+        TimerAccentColor("Violet", "#8B5CF6"),
+    )
+
+    fun accentName(hex: String): String =
+        accentColors.firstOrNull { it.hex.equals(hex, ignoreCase = true) }?.name ?: "Custom"
+
+    fun isPaid(themeId: String): Boolean = isStyled(themeId)
 
     val categories = listOf(
         TimerThemeCategory(

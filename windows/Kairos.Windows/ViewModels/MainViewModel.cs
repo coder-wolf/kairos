@@ -42,7 +42,10 @@ public partial class MainViewModel : ObservableObject
     private int _reminderLastSlotSeconds;
     private int _timerMutationVersion;
     private bool _syncInFlight;
+    private bool _bootstrapInFlight;
+    private bool _reconcilingOffline;
     private int _timerSyncFailures;
+    private OfflineTimerState _offlineState = new();
 
     [ObservableProperty] private MeResponse? _me;
     [ObservableProperty] private TimerDto? _timer;
@@ -260,29 +263,55 @@ public partial class MainViewModel : ObservableObject
 
     public async Task BootstrapAsync()
     {
-        if (_api is null)
+        if (_api is null || _bootstrapInFlight)
         {
             return;
         }
 
+        _bootstrapInFlight = true;
         Loading = true;
         try
         {
-            var me = await _api.GetAsync<MeResponse>("me");
-            var items = await _api.GetAsync<ItemsResponse>("items");
-            var timer = await _api.GetAsync<TimerResponse>("timer");
-            Me = await SyncDeviceTimezoneAsync(me);
+            var meTask = _api.GetAsync<MeResponse>("me");
+            var itemsTask = _api.GetAsync<ItemsResponse>("items");
+            var timerTask = _api.GetAsync<TimerResponse>("timer");
+            await Task.WhenAll(meTask, itemsTask, timerTask);
+            var me = await SyncDeviceTimezoneAsync(meTask.Result);
+            var items = itemsTask.Result;
+            var timer = timerTask.Result.Timer;
+            string? syncMessage = null;
+            if (_offlineState.Pending)
+            {
+                _reconcilingOffline = true;
+                bool hadConflict;
+                try
+                {
+                    hadConflict = await ReconcileOfflineTimerAsync(_api);
+                }
+                finally
+                {
+                    _reconcilingOffline = false;
+                }
+                timer = (await _api.GetAsync<TimerResponse>("timer")).Timer;
+                syncMessage = hadConflict
+                    ? "Back online — resolved timer conflicts with your other devices."
+                    : "Back online — offline timer synced.";
+            }
+            Me = me;
             SetItems(items.Items);
-            SetTimer(timer.Timer);
+            SetTimer(timer);
+            _timerFetchedAt = DateTimeOffset.Now;
+            SyncBaselineAfterSuccess(timer);
             Offline = false;
             SignedIn = true;
-            Message = null;
+            Message = syncMessage;
             LastSynced = DateTimeOffset.Now;
             _retrySeconds = 5;
             _retryAt = null;
             _lastDayKey = DayKey(DateTimeOffset.Now);
             await LoadCalendarAsync();
             NotifyDerived();
+            PersistCache();
         }
         catch (ApiException error) when (error.Status == 401)
         {
@@ -291,7 +320,9 @@ public partial class MainViewModel : ObservableObject
         catch (Exception)
         {
             Offline = true;
-            Message = "Offline · showing the last synced state.";
+            Message = _offlineState.Pending
+                ? "Offline — the timer is saved on this PC and will sync when you reconnect."
+                : "Offline · showing the last synced state.";
             if (CacheStore.Load() is { } cached)
             {
                 ApplyCache(cached);
@@ -300,6 +331,7 @@ public partial class MainViewModel : ObservableObject
         }
         finally
         {
+            _bootstrapInFlight = false;
             Loading = false;
         }
     }
@@ -372,7 +404,10 @@ public partial class MainViewModel : ObservableObject
                 Sessions.Add(session);
             }
 
-            Offline = false;
+            if (!_offlineState.Pending)
+            {
+                Offline = false;
+            }
             LastSynced = DateTimeOffset.Now;
             _retrySeconds = 5;
             _retryAt = null;
@@ -407,113 +442,561 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    public async Task StartTimerAsync()
-    {
-        if (_api is null || Pomodoro.IsActive)
-        {
-            if (Pomodoro.IsActive)
-            {
-                Message = "End the Pomodoro before starting the regular timer.";
-            }
-            return;
-        }
+    private static bool IsLocalTimerId(string? id) =>
+        id is not null && id.StartsWith("local-", StringComparison.Ordinal);
 
-        await MutateAsync(async () =>
+    private static bool IsConnectivityError(Exception error) =>
+        error is not ApiException api || api.Status is null || api.Status >= 500;
+
+    private static TimerDto? CloneTimer(TimerDto? timer) => timer is null
+        ? null
+        : new TimerDto
         {
-            var payload = new Dictionary<string, object?>
-            {
-                ["itemId"] = SelectedProject?.Item.Id,
-                ["description"] = Description,
-            };
-            var response = await _api.PostAsync<TimerResponse>("timer/start", payload);
-            SetTimer(response.Timer);
-        });
+            Id = timer.Id,
+            ItemId = timer.ItemId,
+            ItemName = timer.ItemName,
+            ItemColor = timer.ItemColor,
+            IsUnassigned = timer.IsUnassigned,
+            Status = timer.Status,
+            StartedAt = timer.StartedAt,
+            AccumulatedSeconds = timer.AccumulatedSeconds,
+            ElapsedSeconds = timer.ElapsedSeconds,
+            Description = timer.Description,
+            Source = timer.Source,
+        };
+
+    private void EnsureBaseline()
+    {
+        if (!_offlineState.BaselineKnown)
+        {
+            _offlineState.BaselineTimer = CloneTimer(Timer);
+            _offlineState.BaselineKnown = true;
+        }
     }
 
-    public async Task PauseTimerAsync()
+    private void SyncBaselineAfterSuccess(TimerDto? timer)
     {
+        _offlineState.BaselineTimer = CloneTimer(timer);
+        _offlineState.BaselineKnown = true;
+        if (!_offlineState.Pending)
+        {
+            _offlineState.Completed.Clear();
+        }
+    }
+
+    private void ApplyTimerSuccess(TimerDto? timer)
+    {
+        _offlineState.Pending = false;
+        SetTimer(timer);
+        _timerFetchedAt = DateTimeOffset.Now;
+        SyncBaselineAfterSuccess(timer);
+        Offline = false;
+        LastSynced = DateTimeOffset.Now;
+        _retrySeconds = 5;
+        _retryAt = null;
+        Message = null;
+        PersistCache();
+    }
+
+    private void MarkOfflineTimerChange(string? message = null)
+    {
+        _timerMutationVersion++;
+        _offlineState.Pending = true;
+        Offline = true;
+        Message = message ?? "Offline — the timer is saved on this PC and will sync when you reconnect.";
+        ScheduleRetry();
+        PersistCache();
+        NotifyDerived();
+    }
+
+    private void StartTimerOffline()
+    {
+        var now = DateTimeOffset.Now;
+        EnsureBaseline();
+        var project = SelectedProject?.Item;
+        var itemId = project?.Id ?? "";
+        var unassigned = string.IsNullOrWhiteSpace(itemId);
+        var local = new TimerDto
+        {
+            Id = $"local-{Guid.NewGuid()}",
+            ItemId = itemId,
+            ItemName = unassigned ? "No project" : project?.Name ?? "No project",
+            ItemColor = project?.Color,
+            IsUnassigned = unassigned,
+            Status = "RUNNING",
+            StartedAt = now,
+            AccumulatedSeconds = 0,
+            ElapsedSeconds = 0,
+            Description = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim(),
+            Source = "TIMER",
+        };
+        SetTimer(local);
+        _timerFetchedAt = now;
+        MarkOfflineTimerChange("Offline — timer started on this PC. It will sync when you reconnect.");
+    }
+
+    private void InsertLocalSession(SessionDto session)
+    {
+        var index = 0;
+        while (index < Sessions.Count && Sessions[index].StartTime <= session.StartTime)
+        {
+            index++;
+        }
+        Sessions.Insert(index, session);
+        index = 0;
+        while (index < CalendarSessions.Count && CalendarSessions[index].StartTime <= session.StartTime)
+        {
+            index++;
+        }
+        CalendarSessions.Insert(index, session);
+    }
+
+    public async Task StartTimerAsync()
+    {
+        if (_reconcilingOffline)
+        {
+            return;
+        }
+        if (Pomodoro.IsActive)
+        {
+            Message = "End the Pomodoro before starting the regular timer.";
+            return;
+        }
         if (_api is null)
         {
             return;
         }
-        await MutateAsync(async () =>
+        if (Offline || _offlineState.Pending)
+        {
+            StartTimerOffline();
+            return;
+        }
+
+        _timerMutationVersion++;
+        var version = _timerMutationVersion;
+        Loading = true;
+        try
+        {
+            var payload = new Dictionary<string, object?>
+            {
+                ["itemId"] = string.IsNullOrWhiteSpace(SelectedProject?.Item.Id) ? null : SelectedProject?.Item.Id,
+                ["description"] = Description,
+            };
+            var response = await _api.PostAsync<TimerResponse>("timer/start", payload);
+            if (version != _timerMutationVersion)
+            {
+                return;
+            }
+            ApplyTimerSuccess(response.Timer);
+        }
+        catch (ApiException error) when (error.Status == 401)
+        {
+            SignOut();
+        }
+        catch (Exception error)
+        {
+            if (version != _timerMutationVersion)
+            {
+                return;
+            }
+            if (error is ApiException api && api.Status is >= 400 and < 500)
+            {
+                Message = api.Message ?? "Could not start the timer.";
+            }
+            else if (Timer is null)
+            {
+                StartTimerOffline();
+            }
+        }
+        finally
+        {
+            Loading = false;
+        }
+    }
+
+    public async Task PauseTimerAsync()
+    {
+        if (_reconcilingOffline)
+        {
+            return;
+        }
+        if (_api is null || Timer is null)
+        {
+            return;
+        }
+
+        var current = Timer;
+        if (!current.IsRunning)
+        {
+            return;
+        }
+        var now = DateTimeOffset.Now;
+        var elapsed = ElapsedSeconds();
+        var previousPending = _offlineState.Pending;
+        var paused = CloneTimer(current)!;
+        paused.Status = "PAUSED";
+        paused.AccumulatedSeconds = elapsed;
+        paused.ElapsedSeconds = elapsed;
+        paused.StartedAt = now;
+        EnsureBaseline();
+        _offlineState.Pending = true;
+        _timerMutationVersion++;
+        var version = _timerMutationVersion;
+        SetTimer(paused);
+        _timerFetchedAt = now;
+        PersistCache();
+        if (Offline || previousPending)
+        {
+            Offline = true;
+            Message = "Offline — timer paused and saved on this PC. It will sync when you reconnect.";
+            ScheduleRetry();
+            NotifyDerived();
+            PersistCache();
+            return;
+        }
+        try
         {
             var response = await _api.PostAsync<TimerResponse>("timer/pause");
-            SetTimer(response.Timer);
-        });
+            if (version != _timerMutationVersion)
+            {
+                return;
+            }
+            ApplyTimerSuccess(response.Timer);
+        }
+        catch (ApiException error) when (error.Status == 401)
+        {
+            SignOut();
+        }
+        catch (Exception error)
+        {
+            if (version != _timerMutationVersion)
+            {
+                return;
+            }
+            if (!IsConnectivityError(error))
+            {
+                _offlineState.Pending = previousPending;
+                _timerMutationVersion++;
+                SetTimer(current);
+                _timerFetchedAt = now;
+                PersistCache();
+                Message = (error as ApiException)?.Message ?? "Could not pause the timer.";
+            }
+            else
+            {
+                Offline = true;
+                Message = "Offline — timer paused and saved on this PC. It will sync when you reconnect.";
+                ScheduleRetry();
+                NotifyDerived();
+                PersistCache();
+            }
+        }
     }
 
     public async Task ResumeTimerAsync()
     {
-        if (_api is null || Pomodoro.IsActive)
+        if (_reconcilingOffline)
         {
-            if (Pomodoro.IsActive)
-            {
-                Message = "End the Pomodoro before resuming the regular timer.";
-            }
             return;
         }
-        await MutateAsync(async () =>
+        if (Pomodoro.IsActive)
+        {
+            Message = "End the Pomodoro before resuming the regular timer.";
+            return;
+        }
+        if (_api is null || Timer is null)
+        {
+            return;
+        }
+
+        var current = Timer;
+        if (current.IsRunning)
+        {
+            return;
+        }
+        var now = DateTimeOffset.Now;
+        var previousPending = _offlineState.Pending;
+        var resumed = CloneTimer(current)!;
+        resumed.Status = "RUNNING";
+        resumed.StartedAt = now;
+        EnsureBaseline();
+        _offlineState.Pending = true;
+        _timerMutationVersion++;
+        var version = _timerMutationVersion;
+        SetTimer(resumed);
+        _timerFetchedAt = now;
+        PersistCache();
+        if (Offline || previousPending)
+        {
+            Offline = true;
+            Message = "Offline — timer resumed and saved on this PC. It will sync when you reconnect.";
+            ScheduleRetry();
+            NotifyDerived();
+            PersistCache();
+            return;
+        }
+        try
         {
             var response = await _api.PostAsync<TimerResponse>("timer/resume");
-            SetTimer(response.Timer);
-        });
+            if (version != _timerMutationVersion)
+            {
+                return;
+            }
+            ApplyTimerSuccess(response.Timer);
+        }
+        catch (ApiException error) when (error.Status == 401)
+        {
+            SignOut();
+        }
+        catch (Exception error)
+        {
+            if (version != _timerMutationVersion)
+            {
+                return;
+            }
+            if (!IsConnectivityError(error))
+            {
+                _offlineState.Pending = previousPending;
+                _timerMutationVersion++;
+                SetTimer(current);
+                _timerFetchedAt = now;
+                PersistCache();
+                Message = (error as ApiException)?.Message ?? "Could not resume the timer.";
+            }
+            else
+            {
+                Offline = true;
+                Message = "Offline — timer resumed and saved on this PC. It will sync when you reconnect.";
+                ScheduleRetry();
+                NotifyDerived();
+                PersistCache();
+            }
+        }
     }
 
     [RelayCommand]
     private async Task StopTimerAsync()
     {
+        if (_reconcilingOffline)
+        {
+            return;
+        }
         if (Pomodoro.IsActive)
         {
             Pomodoro.End();
             return;
         }
-        if (_api is null)
-        {
-            return;
-        }
-        await MutateAsync(async () =>
-        {
-            var response = await _api.PostAsync<StopResponse>("timer/stop");
-            SetTimer(response.Timer);
-            await LoadCalendarAsync();
-        });
-    }
-
-    public async Task ChangeTimerItemAsync(string? itemId)
-    {
         if (_api is null || Timer is null)
         {
             return;
         }
-        await MutateAsync(async () =>
+
+        var current = Timer;
+        var wasOffline = Offline || _offlineState.Pending;
+        var now = DateTimeOffset.Now;
+        var elapsed = Math.Max(0, ElapsedSeconds());
+        var duration = Math.Clamp(elapsed, 1, 86_400);
+        var local = IsLocalTimerId(current.Id);
+        EnsureBaseline();
+        _offlineState.Pending = true;
+        _timerMutationVersion++;
+        var itemId = current.IsUnassigned || string.IsNullOrWhiteSpace(current.ItemId) ? null : current.ItemId;
+        var description = current.Description ?? "";
+        var session = new SessionDto
         {
-            var response = await _api.PatchAsync<TimerResponse>("timer", new { itemId });
-            SetTimer(response.Timer);
+            Id = $"local-{Guid.NewGuid()}",
+            ItemId = itemId ?? "",
+            ItemName = current.ItemName,
+            ItemColor = current.ItemColor,
+            StartTime = now.AddSeconds(-duration),
+            EndTime = now,
+            DurationSeconds = duration,
+            Description = string.IsNullOrWhiteSpace(description) ? null : description,
+            Source = current.Source,
+        };
+        _offlineState.Completed.Add(new OfflineSessionDraft
+        {
+            ItemId = itemId,
+            ItemName = current.ItemName,
+            ItemColor = current.ItemColor,
+            Description = description,
+            StartTime = session.StartTime,
+            EndTime = session.EndTime,
+            DurationSeconds = duration,
+            FromBaselineTimer = !local,
+            BaselineTimerId = local ? null : current.Id,
         });
+        InsertLocalSession(session);
+        SetTimer(null);
+        _timerFetchedAt = now;
+        PersistCache();
+        RefreshCalendarDays();
+        NotifyDerived();
+        if (wasOffline)
+        {
+            Offline = true;
+            Message = "Offline — timer stopped and saved on this PC. It will sync when you reconnect.";
+            ScheduleRetry();
+            PersistCache();
+            return;
+        }
+        await BootstrapAsync();
+        if (!Offline)
+        {
+            Message = "Timer stopped and saved.";
+        }
+    }
+
+    public async Task ChangeTimerItemAsync(string? itemId)
+    {
+        if (_reconcilingOffline)
+        {
+            return;
+        }
+        if (_api is null || Timer is null)
+        {
+            return;
+        }
+
+        var current = Timer;
+        var resolvedId = itemId ?? "";
+        var option = ProjectOptions.FirstOrDefault(entry => entry.Item.Id == resolvedId);
+        var updated = CloneTimer(current)!;
+        updated.ItemId = resolvedId;
+        updated.ItemName = string.IsNullOrWhiteSpace(resolvedId) ? "No project" : option?.Item.Name ?? "Project";
+        updated.ItemColor = option?.Item.Color;
+        updated.IsUnassigned = string.IsNullOrWhiteSpace(resolvedId);
+
+        var offline = current.Id.StartsWith("local-", StringComparison.Ordinal) || Offline || _offlineState.Pending;
+        EnsureBaseline();
+        _offlineState.Pending = true;
+        _timerMutationVersion++;
+        var version = _timerMutationVersion;
+        SetTimer(updated);
+        PersistCache();
+        if (offline)
+        {
+            Offline = true;
+            Message = "Offline — project saved on this PC. It will sync when you reconnect.";
+            ScheduleRetry();
+            NotifyDerived();
+            PersistCache();
+            return;
+        }
+        try
+        {
+            var payload = new Dictionary<string, object?>
+            {
+                ["itemId"] = string.IsNullOrWhiteSpace(resolvedId) ? null : resolvedId,
+            };
+            var response = await _api.PatchAsync<TimerResponse>("timer", payload);
+            if (version != _timerMutationVersion)
+            {
+                return;
+            }
+            ApplyTimerSuccess(response.Timer);
+        }
+        catch (ApiException error) when (error.Status == 401)
+        {
+            SignOut();
+        }
+        catch (Exception error)
+        {
+            if (version != _timerMutationVersion)
+            {
+                return;
+            }
+            if (!IsConnectivityError(error))
+            {
+                _offlineState.Pending = false;
+                _timerMutationVersion++;
+                SetTimer(current);
+                PersistCache();
+                Message = (error as ApiException)?.Message ?? "Could not change the project.";
+            }
+            else
+            {
+                Offline = true;
+                Message = "Offline — project saved on this PC. It will sync when you reconnect.";
+                ScheduleRetry();
+                NotifyDerived();
+                PersistCache();
+            }
+        }
     }
 
     [RelayCommand]
     private async Task SaveDescriptionAsync()
     {
+        if (_reconcilingOffline)
+        {
+            return;
+        }
         if (_api is null || Timer is null)
         {
             return;
         }
+        var current = Timer;
+        var trimmed = Description.Trim();
+        var description = trimmed.Length > 280 ? trimmed[..280] : trimmed;
+        if (string.Equals((current.Description ?? "").Trim(), description, StringComparison.Ordinal))
+        {
+            return;
+        }
+        var updated = CloneTimer(current)!;
+        updated.Description = string.IsNullOrEmpty(description) ? null : description;
+        var local = IsLocalTimerId(current.Id);
+        var offline = local || Offline || _offlineState.Pending;
+        EnsureBaseline();
+        _offlineState.Pending = true;
         _timerMutationVersion++;
+        var version = _timerMutationVersion;
+        SetTimer(updated);
+        PersistCache();
+        if (offline)
+        {
+            Offline = true;
+            Message = "Offline — note saved on this PC. It will sync when you reconnect.";
+            ScheduleRetry();
+            NotifyDerived();
+            PersistCache();
+            return;
+        }
         try
         {
-            var response = await _api.PatchAsync<TimerResponse>("timer", new { description = Description });
-            SetTimer(response.Timer);
-            PersistCache();
+            var response = await _api.PatchAsync<TimerResponse>("timer", new { description });
+            if (version != _timerMutationVersion)
+            {
+                return;
+            }
+            ApplyTimerSuccess(response.Timer);
         }
-        catch (Exception)
+        catch (ApiException error) when (error.Status == 401)
         {
-            Message = "Could not save the description.";
+            SignOut();
         }
-        finally
+        catch (Exception error)
         {
-            _timerMutationVersion++;
+            if (version != _timerMutationVersion)
+            {
+                return;
+            }
+            if (!IsConnectivityError(error))
+            {
+                _offlineState.Pending = false;
+                _timerMutationVersion++;
+                SetTimer(current);
+                PersistCache();
+                Message = (error as ApiException)?.Message ?? "Could not save the description.";
+            }
+            else
+            {
+                Offline = true;
+                Message = "Offline — note saved on this PC. It will sync when you reconnect.";
+                ScheduleRetry();
+                NotifyDerived();
+                PersistCache();
+            }
         }
     }
 
@@ -546,7 +1029,7 @@ public partial class MainViewModel : ObservableObject
         {
             return false;
         }
-        if (Offline)
+        if (Offline || _offlineState.Pending)
         {
             Message = "Reconnect to edit the day.";
             return false;
@@ -590,7 +1073,7 @@ public partial class MainViewModel : ObservableObject
         {
             return false;
         }
-        if (Offline)
+        if (Offline || _offlineState.Pending)
         {
             Message = "Reconnect to edit the day.";
             return false;
@@ -654,6 +1137,10 @@ public partial class MainViewModel : ObservableObject
         }
         _tokens.Delete();
         CacheStore.Clear();
+        _offlineState = new OfflineTimerState();
+        _reconcilingOffline = false;
+        _timerFetchedAt = DateTimeOffset.Now;
+        _timerSyncFailures = 0;
         _api = null;
         Me = null;
         Items.Clear();
@@ -909,7 +1396,7 @@ public partial class MainViewModel : ObservableObject
         _syncInFlight = true;
         try
         {
-            if (Offline)
+            if (Offline || _offlineState.Pending)
             {
                 if (_retryAt is null || DateTimeOffset.Now >= _retryAt)
                 {
@@ -965,15 +1452,173 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Reconciles timer work done while offline with the server.
+    /// - Standalone offline sessions are uploaded first.
+    /// - A baseline timer stopped offline is slid to its local elapsed time and stopped.
+    /// - A timer started offline becomes the active timer.
+    /// - If another device replaced or stopped the baseline timer, the server state wins and
+    ///   the conflict is reported to the user.
+    /// </summary>
+    private async Task<bool> ReconcileOfflineTimerAsync(ApiClient api)
+    {
+        var conflict = false;
+
+        while (_offlineState.Completed.Count > 0)
+        {
+            var draft = _offlineState.Completed[0];
+            try
+            {
+                if (draft.FromBaselineTimer)
+                {
+                    var current = (await api.GetAsync<TimerResponse>("timer")).Timer;
+                    if (current is not null
+                        && !string.IsNullOrWhiteSpace(draft.BaselineTimerId)
+                        && string.Equals(current.Id, draft.BaselineTimerId, StringComparison.Ordinal))
+                    {
+                        var payload = new Dictionary<string, object?>
+                        {
+                            ["itemId"] = string.IsNullOrWhiteSpace(draft.ItemId) ? null : draft.ItemId,
+                            ["description"] = draft.Description,
+                            ["elapsedSeconds"] = Math.Clamp(draft.DurationSeconds, 0, 86_400),
+                        };
+                        await api.PatchAsync<TimerResponse>("timer", payload);
+                        await api.PostAsync<StopResponse>("timer/stop");
+                    }
+                    else
+                    {
+                        // Another device already finalized the baseline timer.
+                        conflict = true;
+                    }
+                }
+                else
+                {
+                    var payload = new Dictionary<string, object?>
+                    {
+                        ["itemId"] = string.IsNullOrWhiteSpace(draft.ItemId) ? null : draft.ItemId,
+                        ["startTime"] = draft.StartTime.ToUniversalTime().ToString("O"),
+                        ["endTime"] = draft.EndTime.ToUniversalTime().ToString("O"),
+                        ["description"] = draft.Description,
+                    };
+                    await api.PostAsync<SessionWriteResponse>("sessions", payload);
+                }
+            }
+            catch (Exception error) when (IsNonAuthApiError(error))
+            {
+                // Invalid or stale offline draft: drop it rather than blocking sync forever.
+                conflict = true;
+            }
+            catch (ApiException error) when (error.Status == 401)
+            {
+                throw;
+            }
+            _offlineState.Completed.RemoveAt(0);
+            PersistCache();
+        }
+
+        var serverNow = (await api.GetAsync<TimerResponse>("timer")).Timer;
+        var local = Timer;
+        if (local is not null)
+        {
+            if (IsLocalTimerId(local.Id))
+            {
+                if (serverNow is not null)
+                {
+                    conflict = true;
+                }
+                var elapsed = local.IsRunning ? ElapsedSeconds() : local.ElapsedSeconds;
+                var payload = new Dictionary<string, object?>
+                {
+                    ["itemId"] = local.IsUnassigned || string.IsNullOrWhiteSpace(local.ItemId) ? null : local.ItemId,
+                    ["description"] = local.Description ?? "",
+                    ["elapsedSeconds"] = Math.Clamp(elapsed, 0, 86_400),
+                };
+                TimerResponse response;
+                try
+                {
+                    response = await api.PostAsync<TimerResponse>("timer/start", payload);
+                }
+                catch (Exception error) when (IsNonAuthApiError(error))
+                {
+                    // The chosen project may have been archived while offline.
+                    conflict = true;
+                    payload["itemId"] = null;
+                    response = await api.PostAsync<TimerResponse>("timer/start", payload);
+                }
+                if (!local.IsRunning)
+                {
+                    response = await api.PostAsync<TimerResponse>("timer/pause");
+                }
+                SetTimer(response.Timer);
+                _timerFetchedAt = DateTimeOffset.Now;
+            }
+            else if (serverNow is not null && string.Equals(serverNow.Id, local.Id, StringComparison.Ordinal))
+            {
+                var elapsed = local.IsRunning ? ElapsedSeconds() : local.ElapsedSeconds;
+                var payload = new Dictionary<string, object?>
+                {
+                    ["itemId"] = local.IsUnassigned || string.IsNullOrWhiteSpace(local.ItemId) ? null : local.ItemId,
+                    ["description"] = local.Description ?? "",
+                    ["elapsedSeconds"] = Math.Clamp(elapsed, 0, 86_400),
+                };
+                try
+                {
+                    var response = await api.PatchAsync<TimerResponse>("timer", payload);
+                    if (response.Timer is not null && response.Timer.IsRunning != local.IsRunning)
+                    {
+                        response = local.IsRunning
+                            ? await api.PostAsync<TimerResponse>("timer/resume")
+                            : await api.PostAsync<TimerResponse>("timer/pause");
+                    }
+                    SetTimer(response.Timer);
+                    _timerFetchedAt = DateTimeOffset.Now;
+                }
+                catch (Exception error) when (IsNonAuthApiError(error))
+                {
+                    conflict = true;
+                    var restored = await api.GetAsync<TimerResponse>("timer");
+                    SetTimer(restored.Timer);
+                    _timerFetchedAt = DateTimeOffset.Now;
+                }
+            }
+            else
+            {
+                // Baseline timer was stopped or replaced on another device.
+                conflict = true;
+                SetTimer(serverNow);
+                _timerFetchedAt = DateTimeOffset.Now;
+            }
+        }
+        else
+        {
+            SetTimer(serverNow);
+            _timerFetchedAt = DateTimeOffset.Now;
+        }
+
+        _offlineState.Pending = false;
+        _offlineState.Completed.Clear();
+        _offlineState.BaselineTimer = CloneTimer(Timer);
+        _offlineState.BaselineKnown = true;
+        foreach (var localSession in Sessions.Where(session => IsLocalTimerId(session.Id)).ToList())
+        {
+            Sessions.Remove(localSession);
+        }
+        foreach (var localSession in CalendarSessions.Where(session => IsLocalTimerId(session.Id)).ToList())
+        {
+            CalendarSessions.Remove(localSession);
+        }
+        PersistCache();
+        return conflict;
+    }
+
+    private static bool IsNonAuthApiError(Exception error) =>
+        error is ApiException { Status: int status } && status != 401 && status < 500;
+
     private int ElapsedSeconds()
     {
         if (Timer is null)
         {
             return 0;
-        }
-        if (Offline)
-        {
-            return Timer.ElapsedSeconds;
         }
         if (Timer.IsRunning)
         {
@@ -1226,6 +1871,16 @@ public partial class MainViewModel : ObservableObject
         Me = cache.Me;
         SetItems(cache.Items);
         SetTimer(cache.Timer);
+        _timerFetchedAt = cache.TimerFetchedAt ?? cache.SavedAt;
+        _offlineState = cache.OfflineTimer ?? new OfflineTimerState
+        {
+            BaselineTimer = CloneTimer(cache.Timer),
+            BaselineKnown = true,
+        };
+        if (_offlineState.Pending)
+        {
+            _offlineState.BaselineKnown = true;
+        }
         Sessions.Clear();
         foreach (var session in cache.Sessions)
         {
@@ -1241,7 +1896,6 @@ public partial class MainViewModel : ObservableObject
             SelectedDate = StartOfDay(date);
         }
         LastSynced = cache.SavedAt;
-        _timerFetchedAt = cache.SavedAt;
         Offline = true;
         SignedIn = _api is not null || SignedIn;
         RefreshCalendarDays();
@@ -1255,6 +1909,8 @@ public partial class MainViewModel : ObservableObject
             Me = Me,
             Items = Items.ToList(),
             Timer = Timer,
+            TimerFetchedAt = _timerFetchedAt,
+            OfflineTimer = _offlineState,
             DayKey = DayKey(SelectedDate),
             Sessions = Sessions.ToList(),
             CalendarSessions = CalendarSessions.ToList(),

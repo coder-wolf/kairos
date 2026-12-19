@@ -24,12 +24,18 @@ data class PendingSession(
     val endTime: String,
     val description: String,
     val pomodoro: Boolean = false,
+    /** Set when this is a timer that existed on the server and was stopped offline. */
+    val baselineTimerId: String? = null,
+    val durationSeconds: Long? = null,
 )
 
 @Serializable
 data class LocalFocus(
     val timer: ActiveTimer? = null,
     val pomodoro: PomodoroState = PomodoroState(),
+    val baselineTimerId: String? = null,
+    val baselineKnown: Boolean = false,
+    val timerPending: Boolean = false,
 )
 
 class AppStore(context: Context) {
@@ -88,6 +94,27 @@ class AppStore(context: Context) {
         prefs.edit().putString(KEY_TIMER_ACCENT, hex).apply()
     }
 
+    fun themeTrial(): Pair<String, Long>? {
+        val id = prefs.getString(KEY_THEME_TRIAL_ID, null)?.takeIf { it.isNotBlank() } ?: return null
+        val endsAt = prefs.getLong(KEY_THEME_TRIAL_ENDS_AT, 0L)
+        if (endsAt <= 0L) return null
+        return id to endsAt
+    }
+
+    fun saveThemeTrial(themeId: String, endsAt: Long) {
+        prefs.edit()
+            .putString(KEY_THEME_TRIAL_ID, themeId)
+            .putLong(KEY_THEME_TRIAL_ENDS_AT, endsAt)
+            .apply()
+    }
+
+    fun clearThemeTrial() {
+        prefs.edit()
+            .remove(KEY_THEME_TRIAL_ID)
+            .remove(KEY_THEME_TRIAL_ENDS_AT)
+            .apply()
+    }
+
     fun clearAll() {
         val theme = timerTheme()
         val accent = timerAccentColor()
@@ -104,6 +131,8 @@ class AppStore(context: Context) {
         private const val KEY_PENDING = "pending_sessions"
         private const val KEY_TIMER_THEME = "timer_theme"
         private const val KEY_TIMER_ACCENT = "timer_accent"
+        private const val KEY_THEME_TRIAL_ID = "theme_trial_id"
+        private const val KEY_THEME_TRIAL_ENDS_AT = "theme_trial_ends_at"
         private const val DEFAULT_TIMER_THEME = "classic"
         private const val DEFAULT_TIMER_ACCENT = "#5B8CFF"
     }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -45,7 +44,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -239,6 +237,89 @@ fun SettingsScreen(
                     lineHeight = 13.sp,
                     color = KairosColors.TextFaint,
                 )
+                if (!state.isPro) {
+                    Spacer(Modifier.height(9.dp))
+                    if (state.isThemeTrialActive) {
+                        val trialSeconds = (state.themeTrialRemainingMs + 999L) / 1000L
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(KairosColors.Accent.copy(alpha = 0.13f))
+                                .border(1.dp, KairosColors.Accent.copy(alpha = 0.45f), RoundedCornerShape(13.dp))
+                                .padding(horizontal = 11.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Outlined.Lock,
+                                contentDescription = null,
+                                tint = KairosColors.Accent,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "${selectedTheme.name} preview",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = KairosColors.Text,
+                                )
+                                Text(
+                                    "Free preview · reverts to Classic colored in ${formatClock(trialSeconds)}",
+                                    fontSize = 9.5.sp,
+                                    lineHeight = 13.sp,
+                                    color = KairosColors.TextMuted,
+                                )
+                            }
+                            TextButton(
+                                onClick = onShowPaywall,
+                                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp),
+                                modifier = Modifier.height(30.dp),
+                            ) {
+                                Text("Unlock", fontSize = 10.5.sp)
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(KairosColors.SurfaceAlt)
+                                .border(1.dp, KairosColors.Line, RoundedCornerShape(13.dp))
+                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Outlined.Lock,
+                                contentDescription = null,
+                                tint = KairosColors.TextMuted,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "Styled themes are Pro",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = KairosColors.Text,
+                                )
+                                Text(
+                                    "Tap any styled theme to preview it free for 10 minutes. It then returns to Classic colored.",
+                                    fontSize = 9.5.sp,
+                                    lineHeight = 13.sp,
+                                    color = KairosColors.TextFaint,
+                                )
+                            }
+                            TextButton(
+                                onClick = onShowPaywall,
+                                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp),
+                                modifier = Modifier.height(30.dp),
+                            ) {
+                                Text("Pro", fontSize = 10.5.sp)
+                            }
+                        }
+                    }
+                }
                 Spacer(Modifier.height(9.dp))
                 if (selectedCategoryId == TimerThemeCatalog.CLASSIC_ID) {
                     Row(
@@ -300,10 +381,18 @@ fun SettingsScreen(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(9.dp),
                     ) {
+                        val trialId = state.themeTrialThemeId?.takeIf {
+                            state.isThemeTrialActive && it == selectedTheme.id
+                        }
                         categoryOptions.forEach { option ->
                             RetroThemeCard(
                                 option = option,
                                 selected = selectedTheme.id == option.id,
+                                badge = when {
+                                    state.isPro -> null
+                                    option.id == trialId -> "PREVIEW"
+                                    else -> "PRO"
+                                },
                                 onClick = { onSelectTimerTheme(option.id) },
                             )
                         }
@@ -613,6 +702,7 @@ fun SettingsScreen(
 private fun RetroThemeCard(
     option: TimerThemeOption,
     selected: Boolean,
+    badge: String?,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(13.dp)
@@ -663,6 +753,24 @@ private fun RetroThemeCard(
                     )
                 }
             }
+            if (badge != null) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .padding(5.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .padding(horizontal = 5.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        badge,
+                        fontSize = 7.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        letterSpacing = 0.4.sp,
+                    )
+                }
+            }
         }
         Spacer(Modifier.height(6.dp))
         Text(
@@ -690,48 +798,20 @@ private fun TimerAccentColorDialog(
     onDismiss: () -> Unit,
     onApply: (String) -> Unit,
 ) {
-    val initial = remember(initialHex) { parseHexRgb(initialHex) }
-    var red by remember(initialHex) { mutableIntStateOf(initial.first) }
-    var green by remember(initialHex) { mutableIntStateOf(initial.second) }
-    var blue by remember(initialHex) { mutableIntStateOf(initial.third) }
-    val hex = "#%02X%02X%02X".format(red, green, blue)
-    val preview = Color(android.graphics.Color.rgb(red, green, blue))
-    val presets = listOf(
-        "#5B8CFF", "#7C8CFF", "#6FD6FF", "#2DD4BF", "#5BD69B", "#86EFAC",
-        "#C084FC", "#F472B6", "#F2C15C", "#F48562", "#E8623C", "#A3E635",
-    )
+    var picked by remember(initialHex) {
+        mutableStateOf(
+            TimerThemeCatalog.accentColors
+                .firstOrNull { it.hex.equals(initialHex, ignoreCase = true) }
+                ?.hex ?: TimerThemeCatalog.DEFAULT_ACCENT_HEX,
+        )
+    }
+    val preview = parseHexColor(picked)
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = KairosColors.Surface,
         title = { Text("Timer accent color", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    presets.forEach { preset ->
-                        val selected = preset.equals(hex, ignoreCase = true)
-                        Box(
-                            Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(parseHexColor(preset))
-                                .border(
-                                    if (selected) 2.5.dp else 1.dp,
-                                    if (selected) KairosColors.Text else KairosColors.LineStrong,
-                                    CircleShape,
-                                )
-                                .clickable {
-                                    val (r, g, b) = parseHexRgb(preset)
-                                    red = r
-                                    green = g
-                                    blue = b
-                                },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
+            Column {
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -741,29 +821,63 @@ private fun TimerAccentColorDialog(
                             Brush.linearGradient(listOf(preview, lerp(preview, Color.White, 0.25f))),
                         ),
                 )
-                Spacer(Modifier.height(10.dp))
-                RgbSliderRow("R", red) { red = it }
-                RgbSliderRow("G", green) { green = it }
-                RgbSliderRow("B", blue) { blue = it }
-                Spacer(Modifier.height(2.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        hex,
-                        modifier = Modifier.weight(1f),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = KairosColors.TextMuted,
-                    )
-                    TextButton(
-                        onClick = {
-                            val default = parseHexRgb(TimerThemeCatalog.DEFAULT_ACCENT_HEX)
-                            red = default.first
-                            green = default.second
-                            blue = default.third
-                        },
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "${TimerThemeCatalog.accentName(picked)} · $picked",
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = KairosColors.TextMuted,
+                )
+                Spacer(Modifier.height(12.dp))
+                TimerThemeCatalog.accentColors.chunked(4).forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text("Reset to default", fontSize = 10.5.sp)
+                        row.forEach { option ->
+                            val selected = option.hex.equals(picked, ignoreCase = true)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { picked = option.hex }
+                                    .padding(vertical = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(parseHexColor(option.hex))
+                                        .border(
+                                            if (selected) 2.5.dp else 1.dp,
+                                            if (selected) KairosColors.Text else KairosColors.LineStrong,
+                                            CircleShape,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (selected) {
+                                        Icon(
+                                            Icons.Outlined.Check,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(3.dp))
+                                Text(
+                                    option.name,
+                                    fontSize = 8.5.sp,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    color = if (selected) KairosColors.Text else KairosColors.TextFaint,
+                                )
+                            }
+                        }
+                        repeat(4 - row.size) {
+                            Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -771,7 +885,7 @@ private fun TimerAccentColorDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    onApply(hex)
+                    onApply(picked)
                     onDismiss()
                 },
             ) { Text("Apply") }
@@ -780,37 +894,6 @@ private fun TimerAccentColorDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
-}
-
-@Composable
-private fun RgbSliderRow(label: String, value: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            label,
-            modifier = Modifier.width(18.dp),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            color = KairosColors.TextMuted,
-        )
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { onChange(it.roundToInt()) },
-            valueRange = 0f..255f,
-            modifier = Modifier.weight(1f),
-            colors = SliderDefaults.colors(
-                thumbColor = KairosColors.Accent,
-                activeTrackColor = KairosColors.Accent,
-                inactiveTrackColor = KairosColors.SurfaceAlt,
-            ),
-        )
-        Text(
-            value.toString(),
-            modifier = Modifier.width(32.dp),
-            fontSize = 10.5.sp,
-            color = KairosColors.TextMuted,
-            textAlign = androidx.compose.ui.text.style.TextAlign.End,
-        )
-    }
 }
 
 private fun parseHexRgb(hex: String): Triple<Int, Int, Int> {
