@@ -9,9 +9,8 @@ import mobileGlassObsidian from "../../../docs/screenshots/mobile/glass-obsidian
 import mobileGreenCrt from "../../../docs/screenshots/mobile/green-crt.webp";
 import mobileVaporwave from "../../../docs/screenshots/mobile/vaporwave.webp";
 import mobileNewsprint from "../../../docs/screenshots/mobile/newsprint.webp";
-import mobileRainforest from "../../../docs/screenshots/mobile/rainforest-rain.webp";
 import mobileSageLcd from "../../../docs/screenshots/mobile/sage-lcd.webp";
-import mobileTokyoNight from "../../../docs/screenshots/mobile/tokyo-night.webp";
+import mobileStudioMetal from "../../../docs/screenshots/mobile/studio-metal.webp";
 import mobileYellow from "../../../docs/screenshots/mobile/yellow-contrast.webp";
 import { ANDROID_DOWNLOAD, MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
 import { PLATFORM_DOWNLOADS, WEB_APP, shortHash } from "../preview/variants/shared";
@@ -169,31 +168,23 @@ const otherThemes: MobileTheme[] = [
     image: mobileGlassObsidian,
     glow: "#4f8df7",
     tilt: -2,
-    lift: 6,
+    lift: 8,
   },
   {
-    name: "Rainforest Rain",
-    category: "Nature",
-    image: mobileRainforest,
-    glow: "#2dd4a8",
-    tilt: -1,
-    lift: 3,
-  },
-  {
-    name: "Tokyo Night",
-    category: "Terminal",
-    image: mobileTokyoNight,
-    glow: "#8b7cf6",
-    tilt: 0,
-    lift: 0,
+    name: "Studio Metal",
+    category: "Tactile",
+    image: mobileStudioMetal,
+    glow: "#b8c2cc",
+    tilt: -0.7,
+    lift: 2,
   },
   {
     name: "Newsprint",
     category: "Paper / Print",
     image: mobileNewsprint,
     glow: "#e8dfcf",
-    tilt: 1,
-    lift: 3,
+    tilt: 0.7,
+    lift: 2,
   },
   {
     name: "Black on Yellow",
@@ -201,7 +192,7 @@ const otherThemes: MobileTheme[] = [
     image: mobileYellow,
     glow: "#ffe234",
     tilt: 2,
-    lift: 6,
+    lift: 8,
   },
 ];
 
@@ -617,9 +608,8 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
                 One timer. <span className="block text-white/35">A mood for every focus.</span>
               </h2>
               <p className="mx-auto mt-4 max-w-2xl text-[14.5px] leading-7 text-white/50">
-                Five retro hardware classics, followed by five more favourites: obsidian glass, rainforest rain,
-                terminal night, newsprint, and high-contrast yellow. Each one restyles the timer, fullscreen,
-                and navigation.
+                Five retro hardware classics, followed by four more favourites: obsidian glass, studio metal,
+                newsprint, and high-contrast yellow. Each one restyles the timer, fullscreen, and navigation.
               </p>
             </div>
 
@@ -670,13 +660,13 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
                       </span>
                       <span aria-hidden className="h-px w-12 bg-gradient-to-l from-transparent to-[#a99cff]/50" />
                     </div>
-                    <div className="grid grid-cols-5 items-start gap-4 px-2">
+                    <div className="mx-auto grid max-w-4xl grid-cols-4 items-start gap-6 px-4">
                       {otherThemes.map((theme, index) => (
                         <MobileThemePhone
                           key={theme.name}
                           theme={theme}
                           index={retroThemes.length + index}
-                          className="mx-auto w-full max-w-[158px]"
+                          className="mx-auto w-full max-w-[170px]"
                         />
                       ))}
                     </div>
