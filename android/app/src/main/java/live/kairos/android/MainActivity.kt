@@ -62,9 +62,15 @@ class MainActivity : ComponentActivity() {
             intent.removeExtra(FocusService.EXTRA_OPEN_TIMER)
             viewModel.selectTab(AppTab.TIMER)
         }
+        if (intent.getBooleanExtra(FocusService.EXTRA_PAUSE_TIMER, false)) {
+            intent.removeExtra(FocusService.EXTRA_PAUSE_TIMER)
+            viewModel.selectTab(AppTab.TIMER)
+            viewModel.pauseActiveFocus()
+        }
         if (intent.getBooleanExtra(FocusService.EXTRA_STOP_TIMER, false)) {
             intent.removeExtra(FocusService.EXTRA_STOP_TIMER)
-            viewModel.stopTimer()
+            viewModel.selectTab(AppTab.TIMER)
+            viewModel.stopActiveFocus()
         }
         val data = intent.data ?: return
         if (data.scheme == "kairos" && data.host == "auth") {

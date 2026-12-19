@@ -1381,6 +1381,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun pauseActiveFocus() {
+        val current = _state.value
+        if (current.pomodoro.engaged && current.pomodoro.running) {
+            pausePomodoro()
+        } else if (current.timer?.running == true) {
+            pauseTimer()
+        }
+    }
+
+    fun stopActiveFocus() {
+        if (_state.value.pomodoro.engaged) endPomodoro() else stopTimer()
+    }
+
     fun stopTimer() {
         val snapshot = _state.value
         val current = snapshot.timer ?: return
