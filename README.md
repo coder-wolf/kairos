@@ -40,7 +40,7 @@
 <br /><br />
 
 <a href="https://kairos-app.live">
-  <img src="web/docs/screenshots/dashboard.png" alt="Kairos dashboard" width="820">
+  <img src="web/public/brand/readme-banner.png" alt="Kairos — Own your hours. A calm time tracker that asks whether your hours matched your intent." width="100%">
 </a>
 
 </div>
@@ -316,6 +316,7 @@ locally — see [`macos/RELEASE.md`](macos/RELEASE.md).
 | [`PRD.md`](PRD.md) | Product requirements and scope |
 | [`UserPersona.md`](UserPersona.md) | Who this is for |
 | [`Marketing.md`](Marketing.md) | Positioning, funnel, launch plan |
+| [`marketing/README.md`](marketing/README.md) | Campaign kit: key art, social graphics, press kit, copy |
 | [`SECRETS.md`](SECRETS.md) | Credential inventory, storage and recovery |
 | [`AGENTS.md`](AGENTS.md) | Conventions and gotchas for AI coding agents |
 
