@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -1535,13 +1537,11 @@ private fun RetroHeader(style: RetroStyle, state: UiState, onOpenSettings: () ->
                 .clickable(onClick = onOpenSettings),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                state.initials.ifEmpty { "AC" },
-                fontFamily = style.labelFont,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.4.sp,
-                color = style.ink,
+            Icon(
+                Icons.Outlined.Settings,
+                contentDescription = "Settings",
+                tint = style.ink,
+                modifier = Modifier.size(17.dp),
             )
         }
     }

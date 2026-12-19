@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -112,6 +113,30 @@ fun AccountAvatar(initials: String, size: Dp = 36.dp, onClick: (() -> Unit)? = n
             fontSize = (size.value * 0.3f).sp,
             fontWeight = FontWeight.Bold,
             color = KairosColors.TextMuted,
+        )
+    }
+}
+
+@Composable
+fun SettingsIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 36.dp,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(KairosColors.SurfaceAlt)
+            .border(1.dp, KairosColors.LineStrong, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Outlined.Settings,
+            contentDescription = "Settings",
+            tint = KairosColors.TextMuted,
+            modifier = Modifier.size((size.value * 0.48f).dp),
         )
     }
 }

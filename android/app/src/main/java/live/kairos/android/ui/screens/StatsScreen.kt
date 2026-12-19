@@ -339,7 +339,7 @@ fun StatsScreen(state: UiState, onLoad: () -> Unit, onOpenYou: () -> Unit) {
                         color = KairosColors.TextFaint,
                     )
                 }
-                AccountAvatar(state.initials, onClick = onOpenYou)
+                SettingsIconButton(onClick = onOpenYou)
             }
         }
 

@@ -30,13 +30,13 @@ export const WINDOWS_DOWNLOAD = {
 
 export const ANDROID_DOWNLOAD = {
   product: "Kairos for Android",
-  version: "1.4.18",
-  build: "44",
-  fileName: "Kairos-1.4.18.apk",
-  url: "/downloads/Kairos-1.4.18.apk",
+  version: "1.4.19",
+  build: "45",
+  fileName: "Kairos-1.4.19.apk",
+  url: "/downloads/Kairos-1.4.19.apk",
   size: "2.7 MB",
   bytes: 2729087,
-  sha256: "2f3d1f195770fe5e0df10a0418564ba415ee43abe88ffa0d9b7f126fbccdd04f",
+  sha256: "79e796be24224f64c0b99cf434fa220fb7cef151171132bfc1bed3c4462b6106",
   minOS: "Android 8.0 Oreo or later",
   architecture: "Universal APK",
   page: "/download#android",

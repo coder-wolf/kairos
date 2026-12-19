@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -421,12 +422,11 @@ private fun MinimalTypoTimerLayout(
                             .clickable(onClick = actions.onOpenSettings),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            state.initials.ifEmpty { "AC" },
-                            fontFamily = style.labelFont,
-                            fontSize = 9.5.sp,
-                            fontWeight = FontWeight.Black,
-                            color = style.ink,
+                        Icon(
+                            Icons.Outlined.Settings,
+                            contentDescription = "Settings",
+                            tint = style.ink,
+                            modifier = Modifier.size(17.dp),
                         )
                     }
                 }
@@ -787,12 +787,11 @@ private fun OrganicTimerLayout(
                             .clickable(onClick = actions.onOpenSettings),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            state.initials.ifEmpty { "AC" },
-                            fontFamily = style.labelFont,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Black,
-                            color = style.ink,
+                        Icon(
+                            Icons.Outlined.Settings,
+                            contentDescription = "Settings",
+                            tint = style.ink,
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 } else {
@@ -1332,12 +1331,11 @@ private fun LiquidGlassTimerLayout(
                             Modifier.fillMaxSize().clickable(onClick = actions.onOpenSettings),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                state.initials.ifEmpty { "AC" },
-                                fontFamily = style.labelFont,
-                                fontSize = 8.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ink,
+                            Icon(
+                                Icons.Outlined.Settings,
+                                contentDescription = "Settings",
+                                tint = ink,
+                                modifier = Modifier.size(19.dp),
                             )
                         }
                     }
@@ -1821,12 +1819,11 @@ private fun TactileHardwareTimerLayout(
                                     .clickable(onClick = actions.onOpenSettings),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(
-                                    state.initials.ifEmpty { "AC" },
-                                    fontFamily = style.labelFont,
-                                    fontSize = 8.5.sp,
-                                    fontWeight = FontWeight.Black,
-                                    color = style.ink,
+                                Icon(
+                                    Icons.Outlined.Settings,
+                                    contentDescription = "Settings",
+                                    tint = style.ink,
+                                    modifier = Modifier.size(16.dp),
                                 )
                             }
                         }
@@ -2253,12 +2250,11 @@ private fun EditorialTimerLayout(
                                 .clickable(onClick = actions.onOpenSettings),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                state.initials.ifEmpty { "AC" },
-                                fontFamily = style.labelFont,
-                                fontSize = 8.5.sp,
-                                fontWeight = FontWeight.Black,
-                                color = style.ink,
+                            Icon(
+                                Icons.Outlined.Settings,
+                                contentDescription = "Settings",
+                                tint = style.ink,
+                                modifier = Modifier.size(15.dp),
                             )
                         }
                     }
@@ -2584,16 +2580,14 @@ private fun TerminalTimerLayout(
                         color = style.inkSoft,
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        "[${state.initials.ifEmpty { "AC" }}]",
+                    Icon(
+                        Icons.Outlined.Settings,
+                        contentDescription = "Settings",
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
                             .clickable(onClick = actions.onOpenSettings)
-                            .padding(horizontal = 4.dp, vertical = 3.dp),
-                        fontFamily = style.labelFont,
-                        fontSize = 8.5.sp,
-                        fontWeight = FontWeight.Black,
-                        color = style.accent,
+                            .padding(4.dp),
+                        tint = style.accent,
                     )
                 }
             }
@@ -2962,12 +2956,11 @@ private fun NeonArcadeTimerLayout(
                             .clickable(onClick = actions.onOpenSettings),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            state.initials.ifEmpty { "AC" },
-                            fontFamily = style.labelFont,
-                            fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Black,
-                            color = style.ink,
+                        Icon(
+                            Icons.Outlined.Settings,
+                            contentDescription = "Settings",
+                            tint = style.ink,
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }

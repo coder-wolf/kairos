@@ -107,7 +107,7 @@ fun TimerScreen(
                 Spacer(Modifier.weight(1f))
                 SyncPill(state.offline)
                 Spacer(Modifier.width(10.dp))
-                AccountAvatar(state.initials, onClick = onOpenSettings)
+                SettingsIconButton(onClick = onOpenSettings)
             }
             Spacer(Modifier.height(12.dp))
 
