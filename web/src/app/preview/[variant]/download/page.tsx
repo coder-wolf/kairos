@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { getPreviewSignedIn } from "@/components/preview/get-signed-in";
 import { PREVIEW_VARIANTS, getPreviewVariant } from "@/components/preview/variants/shared";
-import { LinearDownload } from "@/components/preview/variants/linear";
-import { PastelDownload } from "@/components/preview/variants/pastel";
-import { GlassDownload } from "@/components/preview/variants/glass";
-import { EditorialDownload } from "@/components/preview/variants/editorial";
-import { TechnicalDownload } from "@/components/preview/variants/technical";
+import { ManifestoDownload } from "@/components/preview/variants/manifesto";
+import { AuroraDownload } from "@/components/preview/variants/aurora";
+import { MonolithDownload } from "@/components/preview/variants/monolith";
+import { SwissDownload } from "@/components/preview/variants/swiss";
+import { PlaygroundDownload } from "@/components/preview/variants/playground";
 
 export function generateStaticParams() {
   return PREVIEW_VARIANTS.map((variant) => ({ variant: variant.id }));
@@ -32,15 +32,15 @@ export default async function PreviewDownloadPage({
   const signedIn = await getPreviewSignedIn();
 
   switch (item.id) {
-    case "linear":
-      return <LinearDownload signedIn={signedIn} />;
-    case "pastel":
-      return <PastelDownload signedIn={signedIn} />;
-    case "glass":
-      return <GlassDownload signedIn={signedIn} />;
-    case "editorial":
-      return <EditorialDownload signedIn={signedIn} />;
-    case "technical":
-      return <TechnicalDownload signedIn={signedIn} />;
+    case "manifesto":
+      return <ManifestoDownload signedIn={signedIn} />;
+    case "aurora":
+      return <AuroraDownload signedIn={signedIn} />;
+    case "monolith":
+      return <MonolithDownload signedIn={signedIn} />;
+    case "swiss":
+      return <SwissDownload signedIn={signedIn} />;
+    case "playground":
+      return <PlaygroundDownload signedIn={signedIn} />;
   }
 }

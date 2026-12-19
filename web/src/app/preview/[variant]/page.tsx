@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { getPreviewSignedIn } from "@/components/preview/get-signed-in";
 import { PREVIEW_VARIANTS, getPreviewVariant } from "@/components/preview/variants/shared";
-import { LinearLanding } from "@/components/preview/variants/linear";
-import { PastelLanding } from "@/components/preview/variants/pastel";
-import { GlassLanding } from "@/components/preview/variants/glass";
-import { EditorialLanding } from "@/components/preview/variants/editorial";
-import { TechnicalLanding } from "@/components/preview/variants/technical";
+import { ManifestoLanding } from "@/components/preview/variants/manifesto";
+import { AuroraLanding } from "@/components/preview/variants/aurora";
+import { MonolithLanding } from "@/components/preview/variants/monolith";
+import { SwissLanding } from "@/components/preview/variants/swiss";
+import { PlaygroundLanding } from "@/components/preview/variants/playground";
 
 export function generateStaticParams() {
   return PREVIEW_VARIANTS.map((variant) => ({ variant: variant.id }));
@@ -32,15 +32,15 @@ export default async function PreviewLandingPage({
   const signedIn = await getPreviewSignedIn();
 
   switch (item.id) {
-    case "linear":
-      return <LinearLanding signedIn={signedIn} />;
-    case "pastel":
-      return <PastelLanding signedIn={signedIn} />;
-    case "glass":
-      return <GlassLanding signedIn={signedIn} />;
-    case "editorial":
-      return <EditorialLanding signedIn={signedIn} />;
-    case "technical":
-      return <TechnicalLanding signedIn={signedIn} />;
+    case "manifesto":
+      return <ManifestoLanding signedIn={signedIn} />;
+    case "aurora":
+      return <AuroraLanding signedIn={signedIn} />;
+    case "monolith":
+      return <MonolithLanding signedIn={signedIn} />;
+    case "swiss":
+      return <SwissLanding signedIn={signedIn} />;
+    case "playground":
+      return <PlaygroundLanding signedIn={signedIn} />;
   }
 }

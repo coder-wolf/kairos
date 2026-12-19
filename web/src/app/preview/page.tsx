@@ -4,31 +4,23 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { PREVIEW_VARIANTS } from "@/components/preview/variants/shared";
 
 function PreviewCardVisual({ variant }: { variant: (typeof PREVIEW_VARIANTS)[number] }) {
-  const isDark = variant.id === "linear" || variant.id === "glass";
+  const lightText = variant.id === "monolith" || variant.id === "manifesto" || variant.id === "swiss";
   return (
     <div
       className="relative h-44 overflow-hidden rounded-2xl border"
       style={{
-        background:
-          variant.id === "linear"
-            ? "radial-gradient(ellipse 70% 90% at 50% 0%, rgba(139,124,246,0.35), transparent 65%), #08090b"
-            : variant.id === "pastel"
-              ? "radial-gradient(ellipse 70% 80% at 15% 10%, #e4d5ff, transparent 65%), radial-gradient(ellipse 60% 80% at 88% 20%, #ffd9cc, transparent 65%), radial-gradient(ellipse 60% 80% at 55% 100%, #c9f4e2, transparent 70%), #fbf7ff"
-              : variant.id === "glass"
-                ? "radial-gradient(ellipse 60% 80% at 25% 0%, rgba(111,143,255,0.4), transparent 65%), radial-gradient(ellipse 60% 80% at 80% 15%, rgba(199,124,255,0.3), transparent 65%), #05060b"
-                : variant.id === "editorial"
-                  ? "radial-gradient(ellipse 70% 80% at 80% 0%, #f2c9b8, transparent 70%), #f6f1e7"
-                  : "linear-gradient(135deg, #f4f4f0 0%, #ebeae3 100%)",
-        borderColor: isDark ? "rgba(255,255,255,0.1)" : "rgba(20,18,14,0.12)",
+        background: `radial-gradient(ellipse 80% 90% at 15% 0%, ${variant.accent}44, transparent 65%), linear-gradient(135deg, ${variant.bg}, ${variant.bg})`,
+        borderColor: lightText ? "rgba(20,18,14,0.12)" : "rgba(255,255,255,0.1)",
       }}
     >
       <div
-        className="absolute inset-0 opacity-60"
+        className="absolute inset-0 opacity-40"
         style={{
-          backgroundImage: isDark
-            ? "linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)"
-            : "linear-gradient(to right, rgba(20,18,14,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(20,18,14,0.06) 1px, transparent 1px)",
-          backgroundSize: "32px 32px",
+          backgroundImage:
+            variant.id === "playground"
+              ? "radial-gradient(circle, rgba(0,0,0,0.18) 1px, transparent 1px)"
+              : "linear-gradient(to right, rgba(127,127,127,0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(127,127,127,0.18) 1px, transparent 1px)",
+          backgroundSize: variant.id === "playground" ? "18px 18px" : "32px 32px",
         }}
       />
       <div className="relative flex h-full flex-col justify-between p-5" style={{ color: variant.text }}>
@@ -43,126 +35,45 @@ function PreviewCardVisual({ variant }: { variant: (typeof PREVIEW_VARIANTS)[num
             />
             <span className="text-[12px] font-bold tracking-[-0.03em]">kairos</span>
           </div>
-          <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] opacity-45">
+          <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.16em] opacity-50">
             {variant.number} / {variant.label}
           </span>
         </div>
-
-        {variant.id === "pastel" ? (
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <p className="text-[24px] font-extrabold leading-[0.92] tracking-[-0.06em]">
-                Make time feel
-                <br />
-                <span className="bg-gradient-to-r from-[#7b5cff] via-[#ff7a59] to-[#ff9f43] bg-clip-text text-transparent">
-                  like yours.
-                </span>
-              </p>
-              <div className="mt-3 flex gap-2">
-                <span className="rounded-full bg-[#211735] px-3 py-1.5 text-[8.5px] font-bold text-white">start free</span>
-                <span className="rounded-full border border-[#211735]/15 bg-white/70 px-3 py-1.5 text-[8.5px] font-bold">download</span>
-              </div>
-            </div>
-            <div className="hidden h-20 w-28 rotate-[-4deg] rounded-xl border border-white bg-white/75 p-2 sm:block">
-              <div className="h-2 w-10 rounded-full bg-[#7b5cff]/40" />
-              <p className="mt-1.5 font-mono text-[12px] font-semibold">24:18</p>
-              <div className="mt-2 flex gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#ff7a59]" />
-                <span className="h-2 w-2 rounded-full bg-[#2fbf8f]" />
-                <span className="h-2 w-2 rounded-full bg-[#ffc246]" />
-              </div>
-            </div>
-          </div>
-        ) : variant.id === "editorial" ? (
-          <div className="flex items-end justify-between gap-3">
-            <p className="font-serif text-[38px] leading-[0.82] tracking-[-0.04em] text-[#191611]">
-              Time,
-              <br />
-              <span className="italic text-[#c94a2c]">well spent.</span>
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="max-w-[230px] text-[27px] font-extrabold leading-[0.88] tracking-[-0.055em]">
+              {variant.name.split(" ")[0]}{" "}
+              <span style={{ color: variant.accent }}>{variant.name.split(" ").slice(1).join(" ")}</span>
             </p>
-            <div className="hidden w-24 rotate-[2deg] rounded-[2px] border border-[#191611]/20 bg-[#fbf8f1] p-1.5 shadow-sm sm:block">
-              <div className="h-12 rounded-[1px] bg-[#191611]" />
-              <div className="mt-1.5 h-1 w-8 bg-[#191611]/20" />
-              <div className="mt-1 h-1 w-12 bg-[#191611]/10" />
-            </div>
-          </div>
-        ) : variant.id === "technical" ? (
-          <div className="flex items-end justify-between gap-3">
-            <p className="text-[31px] font-bold leading-[0.8] tracking-[-0.07em] text-[#090909]">
-              TRACK
-              <br />
-              TIME.
-            </p>
-            <div className="hidden h-16 w-20 border-2 border-[#090909] bg-[#090909] p-1 font-mono text-[5px] text-white/60 sm:block">
-              <p><span className="text-[#ff4d00]">$</span> kairos start</p>
-              <p className="text-white/35">→ 00:00:00</p>
-              <p className="mt-1 text-[#ff4d00]">▌</p>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <p
-                className={
-                  variant.id === "linear"
-                    ? "bg-gradient-to-b from-white via-white to-white/55 bg-clip-text text-[29px] font-semibold leading-[0.88] tracking-[-0.055em] text-transparent"
-                    : "text-[29px] font-semibold leading-[0.88] tracking-[-0.055em]"
-                }
+            <div className="mt-3 flex gap-2">
+              <span
+                className="rounded-lg px-3 py-1.5 text-[8.5px] font-semibold"
+                style={{ backgroundColor: variant.accent, color: variant.id === "manifesto" || variant.id === "swiss" ? "#fff" : "#0b0b0c" }}
               >
-                {variant.id === "linear" ? (
-                  <>
-                    Time tracking,
-                    <br />
-                    without the
-                    <br />
-                    busywork.
-                  </>
-                ) : (
-                  <>
-                    Command
-                    <br />
-                    <span className={variant.id === "glass" ? "bg-gradient-to-r from-[#8b9cff] via-[#b486ff] to-[#ff9dd7] bg-clip-text text-transparent" : ""}>
-                      your time.
-                    </span>
-                  </>
-                )}
-              </p>
-              <div className="mt-3 flex gap-2">
-                <span
-                  className={
-                    variant.id === "linear"
-                      ? "rounded-lg bg-white px-3 py-1.5 text-[8.5px] font-semibold text-[#08090b]"
-                      : "rounded-lg bg-gradient-to-r from-[#6f8fff] via-[#8b7cff] to-[#c77cff] px-3 py-1.5 text-[8.5px] font-semibold text-white"
-                  }
-                >
-                  start free
-                </span>
-                <span className="rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[8.5px] font-semibold text-white/70">
-                  download
-                </span>
-              </div>
-            </div>
-            <div
-              className={
-                variant.id === "linear"
-                  ? "hidden w-24 rotate-[2deg] rounded-xl border border-white/10 bg-white/[0.04] p-2 sm:block"
-                  : "hidden w-24 rotate-[2deg] rounded-xl border border-white/15 bg-white/[0.07] p-2 backdrop-blur sm:block"
-              }
-            >
-              <div className="h-1.5 w-10 rounded-full bg-white/20" />
-              <p className="mt-1.5 font-mono text-[11px] font-semibold">17h 12m</p>
-              <div className="mt-2 flex h-6 items-end gap-1">
-                {[40, 75, 55, 90, 60].map((h, i) => (
-                  <span
-                    key={i}
-                    className="flex-1 rounded-t-[2px] bg-[#8b9cf6]"
-                    style={{ height: `${h}%`, opacity: i === 3 ? 1 : 0.5 }}
-                  />
-                ))}
-              </div>
+                start free
+              </span>
+              <span className="rounded-lg border px-3 py-1.5 text-[8.5px] font-semibold opacity-70" style={{ borderColor: `${variant.text}33` }}>
+                download
+              </span>
             </div>
           </div>
-        )}
+          <div
+            className="hidden w-24 rotate-[2deg] rounded-xl border p-2 sm:block"
+            style={{ borderColor: `${variant.text}26`, backgroundColor: `${variant.text}0d` }}
+          >
+            <div className="h-1.5 w-10 rounded-full opacity-25" style={{ backgroundColor: variant.text }} />
+            <p className="mt-1.5 font-mono text-[11px] font-semibold">17h 12m</p>
+            <div className="mt-2 flex h-6 items-end gap-1">
+              {[40, 75, 55, 90, 60].map((h, i) => (
+                <span
+                  key={i}
+                  className="flex-1 rounded-t-[2px]"
+                  style={{ height: `${h}%`, backgroundColor: variant.accent, opacity: i === 3 ? 1 : 0.45 }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -189,10 +100,10 @@ export default function PreviewGalleryPage() {
       <main className="mx-auto max-w-6xl px-5 py-16 md:px-8 md:py-20">
         <div className="max-w-3xl">
           <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#a99cff]">
-            Landing + downloads · 5 directions
+            Landing + downloads · 5 new directions
           </p>
           <h1 className="mt-4 text-[38px] font-semibold leading-[1.02] tracking-[-0.05em] md:text-[54px]">
-            Pick the next Kairos
+            Pick a fresh Kairos
             <br />
             <span className="text-white/40">landing page direction.</span>
           </h1>

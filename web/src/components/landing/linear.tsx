@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import calendarShot from "../../../../docs/screenshots/calendar.png";
-import dashboardShot from "../../../../docs/screenshots/dashboard.png";
-import goalsShot from "../../../../docs/screenshots/goals.png";
+import calendarShot from "../../../docs/screenshots/calendar.png";
+import dashboardShot from "../../../docs/screenshots/dashboard.png";
+import goalsShot from "../../../docs/screenshots/goals.png";
 import { ANDROID_DOWNLOAD, MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
-import { PLATFORM_DOWNLOADS, WEB_APP, shortHash } from "./shared";
+import { PLATFORM_DOWNLOADS, WEB_APP, shortHash } from "../preview/variants/shared";
 import {
   ArrowRight,
   BarChart3,

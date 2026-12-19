@@ -1,6 +1,6 @@
 import { ANDROID_DOWNLOAD, MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
 
-export type PreviewVariantId = "linear" | "pastel" | "glass" | "editorial" | "technical";
+export type PreviewVariantId = "manifesto" | "aurora" | "monolith" | "swiss" | "playground";
 
 export type PreviewVariant = {
   id: PreviewVariantId;
@@ -16,64 +16,64 @@ export type PreviewVariant = {
 
 export const PREVIEW_VARIANTS: PreviewVariant[] = [
   {
-    id: "linear",
+    id: "manifesto",
     number: "01",
-    name: "Linear Dark Bento",
-    label: "Linear-inspired",
+    name: "Editorial Manifesto",
+    label: "Story-first",
     description:
-      "Premium dark SaaS: deep charcoal canvas, violet aurora, precision bento cards, real app screenshots, and crisp white calls to action.",
-    accent: "#8b7cf6",
-    bg: "#08090b",
-    text: "#ffffff",
-    swatches: ["#08090b", "#17152b", "#8b7cf6", "#3ecf8e"],
+      "Warm paper, oversized serif headlines, pull quotes, numbered chapters, and one focused action per section — built to make the product's philosophy memorable.",
+    accent: "#d4462c",
+    bg: "#f5efe3",
+    text: "#1b1813",
+    swatches: ["#f5efe3", "#e6dcc9", "#d4462c", "#1b1813"],
   },
   {
-    id: "pastel",
+    id: "aurora",
     number: "02",
-    name: "Pastel Daydream",
-    label: "Amie-inspired",
+    name: "Soft Aurora",
+    label: "Warm gradient",
     description:
-      "Playful light design: lavender and peach gradients, chunky rounded cards, floating colorful widgets, friendly pill navigation, and cozy typography.",
-    accent: "#ff7a59",
-    bg: "#fbf7ff",
-    text: "#211735",
-    swatches: ["#fbf7ff", "#ffd9cc", "#d9c8ff", "#9fe3cf"],
+      "Airy daylight canvas, drifting pastel aurora glows, frosted cards, rounded pill navigation, and friendly product proof — built for broad consumer appeal.",
+    accent: "#6d5efc",
+    bg: "#f7f5ff",
+    text: "#1a1830",
+    swatches: ["#f7f5ff", "#dcd6ff", "#6d5efc", "#ffb7a3"],
   },
   {
-    id: "glass",
+    id: "monolith",
     number: "03",
-    name: "Cosmic Command Glass",
-    label: "Raycast-inspired",
+    name: "Midnight Monolith",
+    label: "Cinematic launch",
     description:
-      "Futuristic glassmorphism: near-black space canvas, aurora glow, translucent command palette hero, hotkey chips, glossy gradient buttons, and floating panels.",
-    accent: "#8b9cff",
-    bg: "#05060b",
-    text: "#ffffff",
-    swatches: ["#05060b", "#141a3a", "#8b9cff", "#ff7ac8"],
+      "Deep-black stage, monumental display type, glowing product frame, and dramatic scroll pacing — built for a premium launch moment.",
+    accent: "#d6ff3f",
+    bg: "#08090a",
+    text: "#f5f5f0",
+    swatches: ["#08090a", "#16181c", "#d6ff3f", "#f5f5f0"],
   },
   {
-    id: "editorial",
+    id: "swiss",
     number: "04",
-    name: "Warm Editorial",
-    label: "Stripe / magazine-inspired",
+    name: "Swiss Signal",
+    label: "Clarity & evaluation",
     description:
-      "Warm ivory paper, large Instrument Serif display, terracotta accents, thin editorial rules, numbered sections, and generous archival whitespace.",
-    accent: "#c94a2c",
-    bg: "#f6f1e7",
-    text: "#191611",
-    swatches: ["#f6f1e7", "#e8dfcf", "#c94a2c", "#23201a"],
+      "Strict 12-column grid, crisp rules, comparison tables, specs, and fast scanning — built to help evaluators decide in minutes.",
+    accent: "#e8442e",
+    bg: "#f2f0ea",
+    text: "#111111",
+    swatches: ["#f2f0ea", "#d8d4c8", "#e8442e", "#111111"],
   },
   {
-    id: "technical",
+    id: "playground",
     number: "05",
-    name: "Swiss Technical",
-    label: "Vercel-inspired",
+    name: "Color Playground",
+    label: "Playful & bold",
     description:
-      "High-contrast Swiss grid: off-white paper, black rules, monospace metadata, oversized type, terminal snippets, and sharp orange accents.",
-    accent: "#ff4d00",
-    bg: "#f4f4f0",
-    text: "#090909",
-    swatches: ["#f4f4f0", "#090909", "#ff4d00", "#bdbdb4"],
+      "Neo-brutalist color blocks, thick outlines, sticker badges, marquee tickers, and chunky shadows — built to be memorable and shareable.",
+    accent: "#2f5bff",
+    bg: "#fff7d6",
+    text: "#171717",
+    swatches: ["#fff7d6", "#ff8a3d", "#2f5bff", "#33d17a"],
   },
 ];
 
@@ -84,7 +84,7 @@ export function getPreviewVariant(id: string): PreviewVariant | undefined {
 export function getPreviewVariantByPathname(pathname: string): PreviewVariantId {
   const match = pathname.match(/\/preview\/([^/]+)/);
   const requested = match?.[1] as PreviewVariantId | undefined;
-  return requested && PREVIEW_VARIANTS.some((variant) => variant.id === requested) ? requested : "linear";
+  return requested && PREVIEW_VARIANTS.some((variant) => variant.id === requested) ? requested : "manifesto";
 }
 
 export type PlatformDownload = {

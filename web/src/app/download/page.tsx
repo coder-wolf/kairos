@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LinearDownload } from "@/components/preview/variants/linear";
+import { LinearDownload } from "@/components/landing/linear";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { ANDROID_DOWNLOAD, MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
