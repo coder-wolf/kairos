@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -37,20 +39,24 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
 
-private enum class RetroPattern {
+internal enum class RetroPattern {
     LCD_GRID, GAMEBOY_DOTS, CRT_SCAN, WIN95_DESKTOP, VAPOR_GRID,
-    BLUEPRINT, WOODGRAIN, PAPER, LED_METAL
+    BLUEPRINT, WOODGRAIN, PAPER, LED_METAL,
+    NONE, ORGANIC, AURORA, NEON_CIRCUIT, HUD, LEATHER, HALFTONE,
+    CODE_LINES, SNOW, LEAVES, BLOSSOM
 }
 
-private enum class RetroDigitStyle { SEGMENTED, GLOW, TEXT, FLIP }
+internal enum class RetroDigitStyle { SEGMENTED, GLOW, TEXT, FLIP }
 
-private enum class RetroDialStyle { SEGMENTED, GLOW, OSC, LED, VAPOR, BLUEPRINT }
+internal enum class RetroDialStyle { SEGMENTED, GLOW, OSC, LED, VAPOR, BLUEPRINT }
 
-private data class RetroStyle(
+internal data class RetroStyle(
     val id: String,
     val name: String,
+    val categoryId: String = "retro",
     val brandTitle: String = "KAIROS",
     val brandSubtitle: String,
+    val catalogSubtitle: String = brandSubtitle,
     val bgTop: Color,
     val bgBottom: Color,
     val panelTop: Color,
@@ -94,6 +100,10 @@ private data class RetroStyle(
     val titleSpacing: Float = 1.4f,
     val brandSpacing: Float = 2.4f,
     val labelSpacing: Float = 1.2f,
+    val timerFont: FontFamily = FontFamily.SansSerif,
+    val timerWeight: FontWeight = FontWeight.Black,
+    val timerItalic: Boolean = false,
+    val timerSpacing: Float = -1.5f,
 )
 
 private val SageLcd = RetroStyle(
@@ -429,18 +439,546 @@ private val PaperLedger = RetroStyle(
     labelSpacing = 1.1f,
 )
 
-private val allRetroStyles = listOf(
-    SageLcd, GameBoyDmg, AmberCrt, GreenCrt, RedLed,
-    Win95Pc, Vaporwave, Blueprint, Woodgrain, PaperLedger,
+
+private data class TimerDigitTypography(
+    val font: FontFamily,
+    val weight: FontWeight,
+    val italic: Boolean = false,
+    val spacing: Float = 0f,
 )
 
-private fun retroStyle(styleId: String): RetroStyle =
-    allRetroStyles.firstOrNull { it.id == styleId } ?: SageLcd
+private fun timerTypography(id: String): TimerDigitTypography = when (id) {
+    "glass-aurora", "glass-rose", "glass-arctic" ->
+        TimerDigitTypography(FontFamily.SansSerif, FontWeight.Normal, spacing = 1.2f)
+    "minimal-mono" -> TimerDigitTypography(FontFamily.Monospace, FontWeight.Light, spacing = 0f)
+    "minimal-white" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 1.2f)
+    "minimal-stone" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Normal, spacing = 0f)
+    "contrast-dark" -> TimerDigitTypography(FontFamily.Monospace, FontWeight.Black, spacing = -2f)
+    "contrast-light" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Black, spacing = -3f)
+    "contrast-yellow" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Black, spacing = -2f)
+    "nature-forest" -> TimerDigitTypography(FontFamily.Serif, FontWeight.SemiBold, spacing = 0f)
+    "nature-ocean" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 2f)
+    "nature-dune" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Bold, spacing = -0.5f)
+    "season-winter" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 2.4f)
+    "season-autumn" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Bold, spacing = 0f)
+    "season-spring" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Normal, italic = true, spacing = 0.5f)
+    "print-news" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Black, spacing = -1f)
+    "print-editorial" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Bold, italic = true, spacing = -0.5f)
+    "print-riso" -> TimerDigitTypography(FontFamily.Monospace, FontWeight.Black, spacing = 0.5f)
+    "terminal-nord" -> TimerDigitTypography(FontFamily.Monospace, FontWeight.Medium, spacing = 1f)
+    "terminal-tokyo" -> TimerDigitTypography(FontFamily.Monospace, FontWeight.Black, spacing = 1f)
+    "terminal-mono" -> TimerDigitTypography(FontFamily.Monospace, FontWeight.Bold, spacing = 0f)
+    "neon-pink" -> TimerDigitTypography(FontFamily.Monospace, FontWeight.Black, spacing = 2f)
+    "neon-lime" -> TimerDigitTypography(FontFamily.Monospace, FontWeight.Black, spacing = 1f)
+    "neon-ultraviolet" -> TimerDigitTypography(FontFamily.Monospace, FontWeight.Black, spacing = 2f)
+    "tactile-metal" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.ExtraBold, spacing = 0f)
+    "tactile-leather" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Bold, spacing = 0f)
+    "tactile-cream" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Black, spacing = 0f)
+    else -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Black, spacing = -1.5f)
+}
+
+private fun styledTheme(
+    id: String,
+    name: String,
+    categoryId: String,
+    subtitle: String,
+    bgTop: Color,
+    bgBottom: Color,
+    panelTop: Color,
+    panelBottom: Color,
+    inset: Color,
+    ink: Color,
+    inkSoft: Color,
+    accent: Color,
+    accentAlt: Color,
+    accentInk: Color,
+    border: Color,
+    pattern: RetroPattern,
+    borderWidth: Dp = 2.dp,
+    cornerRadius: Dp = 14.dp,
+    shadowOffset: Dp = 0.dp,
+    hardShadow: Color = Color.Transparent,
+    titleFont: FontFamily = FontFamily.SansSerif,
+    labelFont: FontFamily = FontFamily.SansSerif,
+    digitStyle: RetroDigitStyle = RetroDigitStyle.TEXT,
+    dialStyle: RetroDialStyle = RetroDialStyle.SEGMENTED,
+    glowColor: Color? = null,
+    headerBand: Color? = null,
+    headerBandInk: Color? = null,
+    brandSubtitle: String = "STYLED TIMER",
+    headerLeft: String = "STOPWATCH",
+    headerMid: String = "QUARTZ",
+    headerRight: String = "60 MIN",
+    modeTimer: String = "TIMER",
+    modePomo: String = "POMO",
+    editLabel: String = "EDIT TIME",
+    workingLabel: String = "WORKING ON",
+    projectLabel: String = "PROJECT",
+    startLabel: String = "START TIMER",
+    resumeLabel: String = "RESUME",
+    pauseLabel: String = "PAUSE",
+    bgInk: Color = ink,
+    bgInkSoft: Color = inkSoft,
+    uppercaseProject: Boolean = true,
+    titleSpacing: Float = 1.4f,
+    brandSpacing: Float = 2.4f,
+    labelSpacing: Float = 1.2f,
+    statusReady: String = "READY TO START",
+    statusRunning: String = "TRACKING NOW",
+    statusPaused: String = "PAUSED",
+): RetroStyle = RetroStyle(
+    id = id,
+    name = name,
+    categoryId = categoryId,
+    brandSubtitle = brandSubtitle,
+    catalogSubtitle = subtitle,
+    bgTop = bgTop,
+    bgBottom = bgBottom,
+    panelTop = panelTop,
+    panelBottom = panelBottom,
+    inset = inset,
+    ink = ink,
+    inkSoft = inkSoft,
+    bgInk = bgInk,
+    bgInkSoft = bgInkSoft,
+    accent = accent,
+    accentAlt = accentAlt,
+    accentInk = accentInk,
+    border = border,
+    borderWidth = borderWidth,
+    cornerRadius = cornerRadius,
+    shadowOffset = shadowOffset,
+    hardShadow = hardShadow,
+    pattern = pattern,
+    titleFont = titleFont,
+    labelFont = labelFont,
+    digitStyle = digitStyle,
+    dialStyle = dialStyle,
+    glowColor = glowColor,
+    headerBand = headerBand,
+    headerBandInk = headerBandInk,
+    headerLeft = headerLeft,
+    headerMid = headerMid,
+    headerRight = headerRight,
+    modeTimer = modeTimer,
+    modePomo = modePomo,
+    editLabel = editLabel,
+    workingLabel = workingLabel,
+    projectLabel = projectLabel,
+    startLabel = startLabel,
+    resumeLabel = resumeLabel,
+    pauseLabel = pauseLabel,
+    statusReady = statusReady,
+    statusRunning = statusRunning,
+    statusPaused = statusPaused,
+    uppercaseProject = uppercaseProject,
+    titleSpacing = titleSpacing,
+    brandSpacing = brandSpacing,
+    labelSpacing = labelSpacing,
+    timerFont = timerTypography(id).font,
+    timerWeight = timerTypography(id).weight,
+    timerItalic = timerTypography(id).italic,
+    timerSpacing = timerTypography(id).spacing,
+)
+
+private val extraStyledThemes = listOf(
+    // Minimal / monochrome
+    styledTheme(
+        id = "minimal-mono", name = "Mono Ink", categoryId = "minimal",
+        subtitle = "Pure black & white", brandSubtitle = "MINIMAL",
+        bgTop = Color(0xFF0A0A0A), bgBottom = Color(0xFF121212),
+        panelTop = Color(0xFF161616), panelBottom = Color(0xFF101010), inset = Color(0xFF1D1D1D),
+        ink = Color(0xFFF5F5F5), inkSoft = Color(0xFFA3A3A3),
+        accent = Color(0xFFF5F5F5), accentAlt = Color(0xFFD4D4D4), accentInk = Color(0xFF0A0A0A),
+        border = Color(0xFFE5E5E5), borderWidth = 1.6.dp, cornerRadius = 14.dp, pattern = RetroPattern.NONE,
+        digitStyle = RetroDigitStyle.TEXT,
+    ),
+    styledTheme(
+        id = "minimal-white", name = "Paper White", categoryId = "minimal",
+        subtitle = "Quiet light monochrome", brandSubtitle = "MINIMAL",
+        bgTop = Color(0xFFF7F7F5), bgBottom = Color(0xFFECECE8),
+        panelTop = Color(0xFFFFFFFF), panelBottom = Color(0xFFF4F4F0), inset = Color(0xFFFFFFFF),
+        ink = Color(0xFF111111), inkSoft = Color(0xFF666666),
+        accent = Color(0xFF111111), accentAlt = Color(0xFF555555), accentInk = Color(0xFFFFFFFF),
+        border = Color(0xFFD0D0CC), borderWidth = 1.2.dp, cornerRadius = 18.dp, pattern = RetroPattern.NONE,
+        digitStyle = RetroDigitStyle.TEXT,
+    ),
+    styledTheme(
+        id = "minimal-stone", name = "Warm Stone", categoryId = "minimal",
+        subtitle = "Taupe & greige monochrome", brandSubtitle = "MINIMAL",
+        bgTop = Color(0xFFEAE5DC), bgBottom = Color(0xFFDAD3C7),
+        panelTop = Color(0xFFF4F0E8), panelBottom = Color(0xFFE8E1D5), inset = Color(0xFFFBF8F2),
+        ink = Color(0xFF2C2925), inkSoft = Color(0xFF766F65),
+        accent = Color(0xFF2C2925), accentAlt = Color(0xFF8A8072), accentInk = Color(0xFFF4F0E8),
+        border = Color(0xFFC8C0B2), borderWidth = 1.2.dp, cornerRadius = 18.dp, pattern = RetroPattern.NONE,
+        titleFont = FontFamily.Serif, digitStyle = RetroDigitStyle.TEXT,
+    ),
+    // Nature / organic
+    styledTheme(
+        id = "nature-forest", name = "Forest Canopy", categoryId = "nature",
+        subtitle = "Deep greens & contours", brandSubtitle = "NATURE · FOREST",
+        bgTop = Color(0xFF0F2418), bgBottom = Color(0xFF0A1A11),
+        panelTop = Color(0xFF173525), panelBottom = Color(0xFF10261A), inset = Color(0xFF1E3F2D),
+        ink = Color(0xFFE8F3E4), inkSoft = Color(0xFF9FC4A8),
+        accent = Color(0xFF7ED9A0), accentAlt = Color(0xFFC7F0B8), accentInk = Color(0xFF0A1A11),
+        border = Color(0xFF4E8F66), cornerRadius = 16.dp, shadowOffset = 3.dp, hardShadow = Color(0x66030D07),
+        pattern = RetroPattern.ORGANIC, titleFont = FontFamily.Serif, digitStyle = RetroDigitStyle.SEGMENTED,
+    ),
+    styledTheme(
+        id = "nature-ocean", name = "Ocean Tide", categoryId = "nature",
+        subtitle = "Deep teal & flowing waves", brandSubtitle = "NATURE · OCEAN",
+        bgTop = Color(0xFF0B2430), bgBottom = Color(0xFF071820),
+        panelTop = Color(0xFF123845), panelBottom = Color(0xFF0D2A35), inset = Color(0xFF184552),
+        ink = Color(0xFFE7F6FA), inkSoft = Color(0xFF93C5D4),
+        accent = Color(0xFF5DD6E8), accentAlt = Color(0xFFA8F0D1), accentInk = Color(0xFF071820),
+        border = Color(0xFF3B7C8D), cornerRadius = 16.dp, shadowOffset = 3.dp, hardShadow = Color(0x66040D12),
+        pattern = RetroPattern.ORGANIC, digitStyle = RetroDigitStyle.GLOW, glowColor = Color(0xFF5DD6E8),
+    ),
+    styledTheme(
+        id = "nature-dune", name = "Desert Dune", categoryId = "nature",
+        subtitle = "Sand, clay & cactus green", brandSubtitle = "NATURE · DUNE",
+        bgTop = Color(0xFFD9BE94), bgBottom = Color(0xFFC7A678),
+        panelTop = Color(0xFFEAD7B8), panelBottom = Color(0xFFDEC29B), inset = Color(0xFFF5E9D2),
+        ink = Color(0xFF3A2A1B), inkSoft = Color(0xFF7C6247),
+        accent = Color(0xFF8C5A2B), accentAlt = Color(0xFF3F6A54), accentInk = Color(0xFFF5E9D2),
+        border = Color(0xFF6A4A2D), cornerRadius = 18.dp, shadowOffset = 4.dp, hardShadow = Color(0x553A2412),
+        pattern = RetroPattern.ORGANIC, titleFont = FontFamily.Serif, labelFont = FontFamily.Monospace,
+    ),
+    // Glass / aurora
+    styledTheme(
+        id = "glass-aurora", name = "Aurora Borealis", categoryId = "glass",
+        subtitle = "Green-violet northern glass", brandSubtitle = "GLASS · AURORA",
+        bgTop = Color(0xFF07151F), bgBottom = Color(0xFF0B1D2E),
+        panelTop = Color(0xFF102A3A), panelBottom = Color(0xFF0B2233), inset = Color(0xFF0A1D2B),
+        ink = Color(0xFFEAFBFF), inkSoft = Color(0xFF9AC8DD),
+        accent = Color(0xFF54F0C8), accentAlt = Color(0xFF9C7CFF), accentInk = Color(0xFF05131B),
+        border = Color(0xFF4A9E9A), borderWidth = 1.5.dp, cornerRadius = 20.dp,
+        pattern = RetroPattern.AURORA, digitStyle = RetroDigitStyle.GLOW, dialStyle = RetroDialStyle.GLOW,
+        glowColor = Color(0xFF54F0C8),
+    ),
+    styledTheme(
+        id = "glass-rose", name = "Rose Quartz Glass", categoryId = "glass",
+        subtitle = "Blush glass & peach light", brandSubtitle = "GLASS · ROSE",
+        bgTop = Color(0xFF1D1226), bgBottom = Color(0xFF2A1630),
+        panelTop = Color(0xFF34203D), panelBottom = Color(0xFF251631), inset = Color(0xFF1A1022),
+        ink = Color(0xFFFFF0FA), inkSoft = Color(0xFFD1A8D9),
+        accent = Color(0xFFFF8DC7), accentAlt = Color(0xFFFFC6A8), accentInk = Color(0xFF240F20),
+        border = Color(0xFFA9679C), borderWidth = 1.5.dp, cornerRadius = 20.dp,
+        pattern = RetroPattern.AURORA, digitStyle = RetroDigitStyle.GLOW, dialStyle = RetroDialStyle.VAPOR,
+        glowColor = Color(0xFFFF8DC7),
+    ),
+    styledTheme(
+        id = "glass-arctic", name = "Arctic Glass", categoryId = "glass",
+        subtitle = "Icy pale blue glass", brandSubtitle = "GLASS · ARCTIC",
+        bgTop = Color(0xFFDCE8EE), bgBottom = Color(0xFFC4D6E0),
+        panelTop = Color(0xFFEEF5F8), panelBottom = Color(0xFFD9E6ED), inset = Color(0xFFF9FCFD),
+        ink = Color(0xFF142B37), inkSoft = Color(0xFF5D7B88),
+        accent = Color(0xFF2B9BD6), accentAlt = Color(0xFF8E7CF0), accentInk = Color(0xFF081A24),
+        border = Color(0xFF93B6C6), borderWidth = 1.5.dp, cornerRadius = 20.dp,
+        pattern = RetroPattern.AURORA,
+    ),
+    // Neon / cyberpunk
+    styledTheme(
+        id = "neon-pink", name = "Cyber Pink", categoryId = "neon",
+        subtitle = "Hot pink + cyan circuitry", brandSubtitle = "CYBER · PINK",
+        bgTop = Color(0xFF080311), bgBottom = Color(0xFF10051E),
+        panelTop = Color(0xFF150A28), panelBottom = Color(0xFF0B0417), inset = Color(0xFF1B0B32),
+        ink = Color(0xFFFCE7FF), inkSoft = Color(0xFFC084FC),
+        accent = Color(0xFFFF2BD6), accentAlt = Color(0xFF00F0FF), accentInk = Color(0xFF12041F),
+        border = Color(0xFFFF2BD6), borderWidth = 1.8.dp, cornerRadius = 8.dp, shadowOffset = 4.dp,
+        hardShadow = Color(0x5500F0FF), pattern = RetroPattern.NEON_CIRCUIT,
+        titleFont = FontFamily.Monospace, labelFont = FontFamily.Monospace,
+        digitStyle = RetroDigitStyle.GLOW, dialStyle = RetroDialStyle.VAPOR, glowColor = Color(0xFFFF2BD6),
+        headerLeft = "CYBER TIMER", headerMid = "NIGHT CITY",
+    ),
+    styledTheme(
+        id = "neon-lime", name = "Acid Lime", categoryId = "neon",
+        subtitle = "Acid lime + mint neon", brandSubtitle = "CYBER · LIME",
+        bgTop = Color(0xFF0A0F0A), bgBottom = Color(0xFF0F1A0D),
+        panelTop = Color(0xFF10200F), panelBottom = Color(0xFF0A1409), inset = Color(0xFF142611),
+        ink = Color(0xFFF2FFE9), inkSoft = Color(0xFFA7E86B),
+        accent = Color(0xFFB6FF3B), accentAlt = Color(0xFF00FFC8), accentInk = Color(0xFF071006),
+        border = Color(0xFFB6FF3B), borderWidth = 1.8.dp, cornerRadius = 8.dp, shadowOffset = 4.dp,
+        hardShadow = Color(0x5500FFC8), pattern = RetroPattern.NEON_CIRCUIT,
+        titleFont = FontFamily.Monospace, labelFont = FontFamily.Monospace,
+        digitStyle = RetroDigitStyle.GLOW, dialStyle = RetroDialStyle.VAPOR, glowColor = Color(0xFFB6FF3B),
+        headerLeft = "CYBER TIMER", headerMid = "ACID GRID",
+    ),
+    styledTheme(
+        id = "neon-ultraviolet", name = "Ultraviolet Circuit", categoryId = "neon",
+        subtitle = "Purple + electric cyan", brandSubtitle = "CYBER · UV",
+        bgTop = Color(0xFF0A0618), bgBottom = Color(0xFF160A2E),
+        panelTop = Color(0xFF1B1038), panelBottom = Color(0xFF0E0822), inset = Color(0xFF221447),
+        ink = Color(0xFFE8E2FF), inkSoft = Color(0xFFA78BFA),
+        accent = Color(0xFF9D4DFF), accentAlt = Color(0xFF00E5FF), accentInk = Color(0xFF0B0618),
+        border = Color(0xFF9D4DFF), borderWidth = 1.8.dp, cornerRadius = 8.dp, shadowOffset = 4.dp,
+        hardShadow = Color(0x5500E5FF), pattern = RetroPattern.NEON_CIRCUIT,
+        titleFont = FontFamily.Monospace, labelFont = FontFamily.Monospace,
+        digitStyle = RetroDigitStyle.GLOW, dialStyle = RetroDialStyle.VAPOR, glowColor = Color(0xFF9D4DFF),
+        headerLeft = "CYBER TIMER", headerMid = "NEON CORE",
+    ),
+    // Sci-fi HUD
+    styledTheme(
+        id = "scifi-orbital", name = "Orbital HUD", categoryId = "scifi",
+        subtitle = "Cyan orbital telemetry", brandSubtitle = "ORBITAL · HUD",
+        bgTop = Color(0xFF06121C), bgBottom = Color(0xFF0A1C2B),
+        panelTop = Color(0xFF0B2233), panelBottom = Color(0xFF071926), inset = Color(0xFF061824),
+        ink = Color(0xFFDDF7FF), inkSoft = Color(0xFF78B8D0),
+        accent = Color(0xFF39D7FF), accentAlt = Color(0xFFB8FF5C), accentInk = Color(0xFF04101A),
+        border = Color(0xFF2F9CC0), borderWidth = 1.5.dp, cornerRadius = 2.dp,
+        pattern = RetroPattern.HUD, titleFont = FontFamily.Monospace, labelFont = FontFamily.Monospace,
+        digitStyle = RetroDigitStyle.GLOW, dialStyle = RetroDialStyle.OSC, glowColor = Color(0xFF39D7FF),
+        headerLeft = "SYS.01 TIMER", headerMid = "TELEMETRY",
+    ),
+    styledTheme(
+        id = "scifi-mars", name = "Mars Telemetry", categoryId = "scifi",
+        subtitle = "Rover orange telemetry", brandSubtitle = "MARS · TELEMETRY",
+        bgTop = Color(0xFF160B08), bgBottom = Color(0xFF1F0F0A),
+        panelTop = Color(0xFF2A1610), panelBottom = Color(0xFF1A0C08), inset = Color(0xFF22100B),
+        ink = Color(0xFFFFE9D6), inkSoft = Color(0xFFD18C6A),
+        accent = Color(0xFFFF8A3D), accentAlt = Color(0xFFFFD166), accentInk = Color(0xFF1B0905),
+        border = Color(0xFFA54B1F), borderWidth = 1.5.dp, cornerRadius = 2.dp,
+        pattern = RetroPattern.HUD, titleFont = FontFamily.Monospace, labelFont = FontFamily.Monospace,
+        digitStyle = RetroDigitStyle.GLOW, dialStyle = RetroDialStyle.GLOW, glowColor = Color(0xFFFF8A3D),
+        headerLeft = "ROVER TIMER", headerMid = "MARS-04",
+    ),
+    styledTheme(
+        id = "scifi-holo", name = "Holo Mint HUD", categoryId = "scifi",
+        subtitle = "Mint holographic readouts", brandSubtitle = "HOLO · MINT",
+        bgTop = Color(0xFF04140F), bgBottom = Color(0xFF071F18),
+        panelTop = Color(0xFF0A2A20), panelBottom = Color(0xFF051A14), inset = Color(0xFF061E17),
+        ink = Color(0xFFE3FFF4), inkSoft = Color(0xFF7FCFB3),
+        accent = Color(0xFF32FFB5), accentAlt = Color(0xFF7DD3FC), accentInk = Color(0xFF03120D),
+        border = Color(0xFF1F8C6D), borderWidth = 1.5.dp, cornerRadius = 2.dp,
+        pattern = RetroPattern.HUD, titleFont = FontFamily.Monospace, labelFont = FontFamily.Monospace,
+        digitStyle = RetroDigitStyle.GLOW, dialStyle = RetroDialStyle.BLUEPRINT, glowColor = Color(0xFF32FFB5),
+        headerLeft = "SYS.07 TIMER", headerMid = "HOLO FEED",
+    ),
+    // Tactile / skeuomorphic
+    styledTheme(
+        id = "tactile-metal", name = "Studio Metal", categoryId = "tactile",
+        subtitle = "Brushed graphite metal", brandSubtitle = "STUDIO · METAL",
+        bgTop = Color(0xFF1A1C1F), bgBottom = Color(0xFF111214),
+        panelTop = Color(0xFF2A2D32), panelBottom = Color(0xFF1B1D21), inset = Color(0xFF34383F),
+        ink = Color(0xFFF2F3F5), inkSoft = Color(0xFFA7ADB7),
+        accent = Color(0xFFFF8A4C), accentAlt = Color(0xFFFFD0B0), accentInk = Color(0xFF171A1E),
+        border = Color(0xFF0C0D0F), borderWidth = 3.dp, cornerRadius = 14.dp, shadowOffset = 5.dp,
+        hardShadow = Color(0x99000000), pattern = RetroPattern.LED_METAL,
+    ),
+    styledTheme(
+        id = "tactile-leather", name = "Walnut Leather", categoryId = "tactile",
+        subtitle = "Leather grain & brass accents", brandSubtitle = "WALNUT · LEATHER",
+        bgTop = Color(0xFF2A1A12), bgBottom = Color(0xFF1C110C),
+        panelTop = Color(0xFF3B261A), panelBottom = Color(0xFF2B1A12), inset = Color(0xFF4A3122),
+        ink = Color(0xFFF7EAD8), inkSoft = Color(0xFFD2B08A),
+        accent = Color(0xFFE0A458), accentAlt = Color(0xFFF1D6A8), accentInk = Color(0xFF22130C),
+        border = Color(0xFF120B07), borderWidth = 3.dp, cornerRadius = 16.dp, shadowOffset = 5.dp,
+        hardShadow = Color(0x99000000), pattern = RetroPattern.LEATHER, titleFont = FontFamily.Serif,
+    ),
+    styledTheme(
+        id = "tactile-cream", name = "Cream Plastic", categoryId = "tactile",
+        subtitle = "Vintage beige plastic & flip digits", brandSubtitle = "CREAM · PLASTIC",
+        bgTop = Color(0xFFE6D8BD), bgBottom = Color(0xFFD4C2A2),
+        panelTop = Color(0xFFF5E9CF), panelBottom = Color(0xFFE4D4B5), inset = Color(0xFFFBF3E1),
+        ink = Color(0xFF2B2118), inkSoft = Color(0xFF71604C),
+        accent = Color(0xFFD45D3A), accentAlt = Color(0xFF8F3D26), accentInk = Color(0xFFFFF5E8),
+        border = Color(0xFF5C4630), borderWidth = 3.dp, cornerRadius = 16.dp, shadowOffset = 5.dp,
+        hardShadow = Color(0x660F0904), pattern = RetroPattern.GAMEBOY_DOTS, digitStyle = RetroDigitStyle.FLIP,
+    ),
+    // Paper / print
+    styledTheme(
+        id = "print-news", name = "Newsprint", categoryId = "print",
+        subtitle = "Black ink on newsprint", brandSubtitle = "THE DAILY · PRINT",
+        bgTop = Color(0xFFF1EEE6), bgBottom = Color(0xFFE4E0D5),
+        panelTop = Color(0xFFFAF8F2), panelBottom = Color(0xFFF0EDE5), inset = Color(0xFFFFFFFF),
+        ink = Color(0xFF141414), inkSoft = Color(0xFF5C5C5C),
+        accent = Color(0xFF1F4D3A), accentAlt = Color(0xFF8A6A2F), accentInk = Color(0xFFFAF8F2),
+        border = Color(0xFF141414), borderWidth = 2.dp, cornerRadius = 0.dp,
+        pattern = RetroPattern.HALFTONE, titleFont = FontFamily.Serif, labelFont = FontFamily.Monospace,
+        headerLeft = "TIME RECORD", headerMid = "VOL. 01",
+    ),
+    styledTheme(
+        id = "print-editorial", name = "Editorial Blue", categoryId = "print",
+        subtitle = "Cream paper, navy ink, mustard", brandSubtitle = "EDITORIAL · BLUE",
+        bgTop = Color(0xFFF2EBDD), bgBottom = Color(0xFFE2D6C0),
+        panelTop = Color(0xFFFBF6EC), panelBottom = Color(0xFFF1E7D4), inset = Color(0xFFFFFDF8),
+        ink = Color(0xFF17202A), inkSoft = Color(0xFF5C6773),
+        accent = Color(0xFF1D4E89), accentAlt = Color(0xFFC9A227), accentInk = Color(0xFFFBF6EC),
+        border = Color(0xFF17202A), borderWidth = 2.dp, cornerRadius = 0.dp,
+        pattern = RetroPattern.PAPER, titleFont = FontFamily.Serif,
+        headerLeft = "FOCUS DESK", headerMid = "ISSUE 04",
+    ),
+    styledTheme(
+        id = "print-riso", name = "Risograph Mint", categoryId = "print",
+        subtitle = "Mint paper & teal halftone", brandSubtitle = "RISO · MINT",
+        bgTop = Color(0xFFDCEBE1), bgBottom = Color(0xFFC7DDD0),
+        panelTop = Color(0xFFEAF5EE), panelBottom = Color(0xFFD6E9DD), inset = Color(0xFFF7FCF9),
+        ink = Color(0xFF13382B), inkSoft = Color(0xFF4F7466),
+        accent = Color(0xFF0E7C66), accentAlt = Color(0xFFE0A82E), accentInk = Color(0xFFF7FCF9),
+        border = Color(0xFF13382B), borderWidth = 2.2.dp, cornerRadius = 0.dp,
+        pattern = RetroPattern.HALFTONE, labelFont = FontFamily.Monospace,
+        headerLeft = "PRINT TIMER", headerMid = "RISO 02",
+    ),
+    // Terminal / developer
+    styledTheme(
+        id = "terminal-nord", name = "Nord Terminal", categoryId = "terminal",
+        subtitle = "Cool gray-blue terminal", brandSubtitle = "NORD · TTY",
+        bgTop = Color(0xFF242933), bgBottom = Color(0xFF1C212A),
+        panelTop = Color(0xFF2E3440), panelBottom = Color(0xFF272C36), inset = Color(0xFF222831),
+        ink = Color(0xFFECEFF4), inkSoft = Color(0xFF88A0B8),
+        accent = Color(0xFF88C0D0), accentAlt = Color(0xFFA3BE8C), accentInk = Color(0xFF1B2129),
+        border = Color(0xFF4C566A), borderWidth = 1.5.dp, cornerRadius = 4.dp, shadowOffset = 2.dp,
+        hardShadow = Color(0x55000000), pattern = RetroPattern.CODE_LINES,
+        titleFont = FontFamily.Monospace, labelFont = FontFamily.Monospace,
+        digitStyle = RetroDigitStyle.SEGMENTED, headerLeft = "> timer --elapsed", headerMid = "TTY1",
+        workingLabel = "> working_on", projectLabel = "repo", editLabel = "> edit_time",
+    ),
+    styledTheme(
+        id = "terminal-tokyo", name = "Tokyo Night", categoryId = "terminal",
+        subtitle = "Deep blue-violet terminal", brandSubtitle = "TOKYO · NIGHT",
+        bgTop = Color(0xFF13141F), bgBottom = Color(0xFF0E0F19),
+        panelTop = Color(0xFF1A1B26), panelBottom = Color(0xFF151621), inset = Color(0xFF1F2030),
+        ink = Color(0xFFC0CAF5), inkSoft = Color(0xFF7AA2F7),
+        accent = Color(0xFF7AA2F7), accentAlt = Color(0xFFBB9AF7), accentInk = Color(0xFF0E0F19),
+        border = Color(0xFF3B4261), borderWidth = 1.5.dp, cornerRadius = 4.dp, shadowOffset = 2.dp,
+        hardShadow = Color(0x55000000), pattern = RetroPattern.CODE_LINES,
+        titleFont = FontFamily.Monospace, labelFont = FontFamily.Monospace,
+        digitStyle = RetroDigitStyle.GLOW, dialStyle = RetroDialStyle.GLOW, glowColor = Color(0xFF7AA2F7),
+        headerLeft = "> timer --focus", headerMid = "NODE 01",
+        workingLabel = "> working_on", projectLabel = "branch", editLabel = "> edit_time",
+    ),
+    styledTheme(
+        id = "terminal-mono", name = "Mono Terminal", categoryId = "terminal",
+        subtitle = "Black & grey command line", brandSubtitle = "MONO · TERMINAL",
+        bgTop = Color(0xFF0E0E0E), bgBottom = Color(0xFF151515),
+        panelTop = Color(0xFF171717), panelBottom = Color(0xFF101010), inset = Color(0xFF1C1C1C),
+        ink = Color(0xFFD4D4D4), inkSoft = Color(0xFF8A8A8A),
+        accent = Color(0xFFFFFFFF), accentAlt = Color(0xFFA3A3A3), accentInk = Color(0xFF0A0A0A),
+        border = Color(0xFF3F3F3F), borderWidth = 1.5.dp, cornerRadius = 2.dp,
+        pattern = RetroPattern.CODE_LINES, titleFont = FontFamily.Monospace, labelFont = FontFamily.Monospace,
+        headerLeft = "[kairos] timer", headerMid = "tty0",
+        workingLabel = "[working_on]", projectLabel = "dir", editLabel = "[edit_time]",
+    ),
+    // High contrast / accessibility
+    styledTheme(
+        id = "contrast-dark", name = "High Contrast Dark", categoryId = "contrast",
+        subtitle = "Black, white, bold yellow", brandSubtitle = "HIGH CONTRAST · DARK",
+        bgTop = Color(0xFF000000), bgBottom = Color(0xFF000000),
+        panelTop = Color(0xFF000000), panelBottom = Color(0xFF000000), inset = Color(0xFF000000),
+        ink = Color(0xFFFFFFFF), inkSoft = Color(0xFFE0E0E0),
+        accent = Color(0xFFFFE600), accentAlt = Color(0xFF00E5FF), accentInk = Color(0xFF000000),
+        border = Color(0xFFFFFFFF), borderWidth = 4.dp, cornerRadius = 8.dp, pattern = RetroPattern.NONE,
+        digitStyle = RetroDigitStyle.SEGMENTED, headerMid = "BOLD",
+    ),
+    styledTheme(
+        id = "contrast-light", name = "High Contrast Light", categoryId = "contrast",
+        subtitle = "White, black, bold blue", brandSubtitle = "HIGH CONTRAST · LIGHT",
+        bgTop = Color(0xFFFFFFFF), bgBottom = Color(0xFFFFFFFF),
+        panelTop = Color(0xFFFFFFFF), panelBottom = Color(0xFFFFFFFF), inset = Color(0xFFFFFFFF),
+        ink = Color(0xFF000000), inkSoft = Color(0xFF1A1A1A),
+        accent = Color(0xFF0047FF), accentAlt = Color(0xFF000000), accentInk = Color(0xFFFFFFFF),
+        border = Color(0xFF000000), borderWidth = 4.dp, cornerRadius = 8.dp, pattern = RetroPattern.NONE,
+        headerMid = "BOLD",
+    ),
+    styledTheme(
+        id = "contrast-yellow", name = "Black on Yellow", categoryId = "contrast",
+        subtitle = "Full yellow, black ink", brandSubtitle = "HIGH CONTRAST · YELLOW",
+        bgTop = Color(0xFFFFE600), bgBottom = Color(0xFFFFE600),
+        panelTop = Color(0xFFFFF06A), panelBottom = Color(0xFFFFE600), inset = Color(0xFFFFF9C4),
+        ink = Color(0xFF000000), inkSoft = Color(0xFF1A1A1A),
+        accent = Color(0xFF000000), accentAlt = Color(0xFF000000), accentInk = Color(0xFFFFE600),
+        border = Color(0xFF000000), borderWidth = 4.dp, cornerRadius = 8.dp, pattern = RetroPattern.NONE,
+        headerMid = "BOLD",
+    ),
+    // Seasonal / illustrated
+    styledTheme(
+        id = "season-winter", name = "Winter Frost", categoryId = "seasonal",
+        subtitle = "Icy blue & snowflakes", brandSubtitle = "SEASON · WINTER",
+        bgTop = Color(0xFFDCEAF4), bgBottom = Color(0xFFC6DCEB),
+        panelTop = Color(0xFFEDF5FB), panelBottom = Color(0xFFD9E9F5), inset = Color(0xFFF9FCFF),
+        ink = Color(0xFF1B3448), inkSoft = Color(0xFF5B7C95),
+        accent = Color(0xFF2C7FB8), accentAlt = Color(0xFF9AD7F5), accentInk = Color(0xFFFFFFFF),
+        border = Color(0xFF7FAFCB), cornerRadius = 16.dp, shadowOffset = 4.dp, hardShadow = Color(0x337FAFCB),
+        pattern = RetroPattern.SNOW,
+    ),
+    styledTheme(
+        id = "season-autumn", name = "Autumn Ember", categoryId = "seasonal",
+        subtitle = "Warm amber & falling leaves", brandSubtitle = "SEASON · AUTUMN",
+        bgTop = Color(0xFFF2DEC0), bgBottom = Color(0xFFE7C99C),
+        panelTop = Color(0xFFFAE9CF), panelBottom = Color(0xFFF0D6B0), inset = Color(0xFFFFF5E2),
+        ink = Color(0xFF3B2415), inkSoft = Color(0xFF7A5638),
+        accent = Color(0xFFC25B1E), accentAlt = Color(0xFFE0A33E), accentInk = Color(0xFFFFF5E2),
+        border = Color(0xFF6F4324), cornerRadius = 16.dp, shadowOffset = 4.dp, hardShadow = Color(0x446F4324),
+        pattern = RetroPattern.LEAVES, titleFont = FontFamily.Serif,
+    ),
+    styledTheme(
+        id = "season-spring", name = "Spring Blossom", categoryId = "seasonal",
+        subtitle = "Blush pink & blossoms", brandSubtitle = "SEASON · SPRING",
+        bgTop = Color(0xFFF7E3E8), bgBottom = Color(0xFFE7F1DC),
+        panelTop = Color(0xFFFFF2F5), panelBottom = Color(0xFFEAF5E4), inset = Color(0xFFFFFAFB),
+        ink = Color(0xFF3A2630), inkSoft = Color(0xFF805F6E),
+        accent = Color(0xFFD95C8A), accentAlt = Color(0xFF6FAE7A), accentInk = Color(0xFFFFF8FA),
+        border = Color(0xFFB47A8E), cornerRadius = 16.dp, shadowOffset = 4.dp, hardShadow = Color(0x33B47A8E),
+        pattern = RetroPattern.BLOSSOM, titleFont = FontFamily.Serif,
+    ),
+)
+
+private val allStyledThemes = listOf(
+    SageLcd, GameBoyDmg, AmberCrt, GreenCrt, RedLed,
+    Win95Pc, Vaporwave, Blueprint, Woodgrain, PaperLedger,
+) + extraStyledThemes
+
+
+internal fun retroStyle(styleId: String): RetroStyle =
+    allStyledThemes.firstOrNull { it.id == styleId } ?: SageLcd
 
 fun retroUsesLightSystemBars(styleId: String): Boolean =
-    styleId == "sage" || styleId == "gameboy" || styleId == "paper"
+    retroStyle(styleId).bgTop.luminance() > 0.45f
 
-private fun solidBrush(color: Color): Brush = Brush.verticalGradient(listOf(color, color))
+data class StyledThemeMeta(
+    val id: String,
+    val name: String,
+    val categoryId: String,
+    val subtitle: String,
+    val swatches: List<Color>,
+    val backgroundTop: Color,
+    val lightStatusBars: Boolean,
+    val lightBottomNav: Boolean,
+)
+
+fun styledThemeMetas(): List<StyledThemeMeta> = allStyledThemes.map { style ->
+    StyledThemeMeta(
+        id = style.id,
+        name = style.name,
+        categoryId = style.categoryId,
+        subtitle = style.catalogSubtitle,
+        swatches = listOf(style.bgTop, style.accent, style.panelTop),
+        backgroundTop = style.bgTop,
+        lightStatusBars = style.bgTop.luminance() > 0.45f,
+        lightBottomNav = style.panelTop.luminance() > 0.35f,
+    )
+}
+
+data class RetroTimerNavColors(
+    val background: Color,
+    val selected: Color,
+    val selectedContainer: Color,
+    val unselected: Color,
+    val border: Color,
+)
+
+fun retroTimerNavColors(styleId: String): RetroTimerNavColors {
+    val style = retroStyle(styleId)
+    return RetroTimerNavColors(
+        background = style.panelTop,
+        selected = style.accent,
+        selectedContainer = style.accent.copy(alpha = 0.16f),
+        unselected = style.ink.copy(alpha = 0.58f),
+        border = style.border.copy(alpha = 0.48f),
+    )
+}
+
+internal fun solidBrush(color: Color): Brush = Brush.verticalGradient(listOf(color, color))
 
 @Composable
 private fun RetroFramedBox(
@@ -495,6 +1033,8 @@ fun RetroTimerScreen(
     onSetPomodoroDuration: (Int) -> Unit,
     onSetElapsed: (Long) -> Unit,
     onUpgrade: () -> Unit,
+    fullScreen: Boolean = false,
+    onExitFullScreen: () -> Unit = {},
 ) {
     val style = retroStyle(styleId)
     var conflictTarget by remember { mutableStateOf<FocusMode?>(null) }
@@ -549,6 +1089,54 @@ fun RetroTimerScreen(
         style.headerRight
     }
 
+    val usesCategoryLayout = style.categoryId in setOf(
+        "minimal", "contrast", "glass", "nature", "seasonal",
+        "print", "terminal", "neon", "tactile",
+    )
+    if (usesCategoryLayout) {
+        CategoryTimerLayout(
+            style = style,
+            state = state,
+            isPomodoro = isPomodoro,
+            mode = mode,
+            running = running,
+            displaySeconds = displaySeconds,
+            progress = dialProgress,
+            statusLine = statusLine,
+            footerLeft = footerLeft,
+            headerLeft = panelLeft,
+            headerMid = panelMid,
+            headerRight = panelRight,
+            selectedProject = selectedProject,
+            fullScreen = fullScreen,
+            actions = CategoryTimerActions(
+                onOpenSettings = onOpenSettings,
+                onEnterFullScreen = { onEnterFullScreen(mode) },
+                onSelectMode = { next ->
+                    if (state.hasFocus && next != mode) conflictTarget = next else onSelectMode(next)
+                },
+                onPrimary = {
+                    if (isPomodoro) {
+                        if (!state.isPro) onUpgrade()
+                        else if (pomodoro.running) onPausePomodoro()
+                        else if (pomodoro.engaged) onResumePomodoro()
+                        else onStartPomodoro()
+                    } else {
+                        when {
+                            state.timer == null -> onStartTimer()
+                            state.timer.running -> onPauseTimer()
+                            else -> onResumeTimer()
+                        }
+                    }
+                },
+                onStop = if (isPomodoro) onEndPomodoro else onStopTimer,
+                onSkip = onSkipPomodoro,
+                onProject = if (isPomodoro) onPomodoroProject else onTimerProject,
+                onEdit = { if (isPomodoro) editingPomodoroDuration = true else editingElapsed = true },
+                onExitFullScreen = onExitFullScreen,
+            ),
+        )
+    } else {
     Box(
         Modifier
             .fillMaxSize()
@@ -558,9 +1146,19 @@ fun RetroTimerScreen(
         Column(
             Modifier
                 .fillMaxSize()
+                .then(if (fullScreen) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier)
                 .padding(horizontal = 14.dp, vertical = 8.dp),
         ) {
-            RetroHeader(style = style, state = state, onOpenSettings = onOpenSettings)
+            if (fullScreen) {
+                RetroFullScreenHeader(
+                    style = style,
+                    isPomodoro = isPomodoro,
+                    running = running,
+                    onExit = onExitFullScreen,
+                )
+            } else {
+                RetroHeader(style = style, state = state, onOpenSettings = onOpenSettings)
+            }
 
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -594,8 +1192,10 @@ fun RetroTimerScreen(
                         if (state.hasFocus && next != mode) conflictTarget = next else onSelectMode(next)
                     },
                 )
-                Spacer(Modifier.width(6.dp))
-                RetroFullscreenButton(style = style, onClick = { onEnterFullScreen(mode) })
+                if (!fullScreen) {
+                    Spacer(Modifier.width(6.dp))
+                    RetroFullscreenButton(style = style, onClick = { onEnterFullScreen(mode) })
+                }
             }
 
             Spacer(Modifier.height(8.dp))
@@ -603,7 +1203,8 @@ fun RetroTimerScreen(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
-                val panelHeight = minOf(maxHeight - 4.dp, 520.dp)
+                val maxPanelHeight = if (fullScreen) 620.dp else 520.dp
+                val panelHeight = minOf(maxHeight - 4.dp, maxPanelHeight)
                 RetroInstrumentPanel(
                     style = style,
                     displaySeconds = displaySeconds,
@@ -650,6 +1251,7 @@ fun RetroTimerScreen(
             )
         }
         Canvas(Modifier.matchParentSize()) { drawRetroOverlay(style) }
+    }
     }
 
     if (editingElapsed && !isPomodoro) {
@@ -705,6 +1307,95 @@ fun RetroTimerScreen(
                 TextButton(onClick = { conflictTarget = null }) { Text("Keep going") }
             },
         )
+    }
+}
+
+@Composable
+private fun RetroFullScreenHeader(
+    style: RetroStyle,
+    isPomodoro: Boolean,
+    running: Boolean,
+    onExit: () -> Unit,
+) {
+    val corner = RoundedCornerShape(minOf(style.cornerRadius, 8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .clip(corner)
+                .background(style.panelTop)
+                .border(style.borderWidth.coerceAtMost(2.2.dp), style.border, corner)
+                .clickable(onClick = onExit)
+                .padding(horizontal = 9.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Canvas(Modifier.size(14.dp)) {
+                val stroke = 2.dp.toPx()
+                val c = 4.5.dp.toPx()
+                val w = size.width
+                val h = size.height
+                drawLine(style.ink, Offset(0f, 0f), Offset(c, 0f), stroke, StrokeCap.Round)
+                drawLine(style.ink, Offset(0f, 0f), Offset(0f, c), stroke, StrokeCap.Round)
+                drawLine(style.ink, Offset(w - c, 0f), Offset(w, 0f), stroke, StrokeCap.Round)
+                drawLine(style.ink, Offset(w, 0f), Offset(w, c), stroke, StrokeCap.Round)
+                drawLine(style.ink, Offset(w, h - c), Offset(w, h), stroke, StrokeCap.Round)
+                drawLine(style.ink, Offset(w - c, h), Offset(w, h), stroke, StrokeCap.Round)
+                drawLine(style.ink, Offset(0f, h - c), Offset(0f, h), stroke, StrokeCap.Round)
+                drawLine(style.ink, Offset(0f, h), Offset(c, h), stroke, StrokeCap.Round)
+            }
+            Spacer(Modifier.width(5.dp))
+            Text(
+                "EXIT",
+                fontFamily = style.labelFont,
+                fontSize = 8.5.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = style.labelSpacing.sp,
+                color = style.ink,
+            )
+        }
+        Spacer(Modifier.width(9.dp))
+        Column {
+            Text(
+                style.brandTitle,
+                fontFamily = style.titleFont,
+                fontSize = if (style.titleFont == FontFamily.Serif) 18.sp else 15.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = style.brandSpacing.sp,
+                color = style.bgInk,
+            )
+            Text(
+                "FULL SCREEN · ${if (isPomodoro) style.modePomo else style.modeTimer}",
+                fontFamily = style.labelFont,
+                fontSize = 7.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.2.sp,
+                color = style.bgInkSoft,
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(minOf(style.cornerRadius, 5.dp)))
+                .background(style.panelTop)
+                .border(1.8.dp, style.border, RoundedCornerShape(minOf(style.cornerRadius, 5.dp)))
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(5.dp)
+                        .background(if (running) style.ink else style.ink.copy(alpha = 0.35f)),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    if (running) "REC" else "READY",
+                    fontFamily = style.labelFont,
+                    fontSize = 7.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp,
+                    color = style.ink,
+                )
+            }
+        }
     }
 }
 
@@ -1354,7 +2045,7 @@ private fun RetroControls(
     }
 }
 
-private fun DrawScope.drawStyledDial(style: RetroStyle, displaySeconds: Long, progress: Float) {
+internal fun DrawScope.drawStyledDial(style: RetroStyle, displaySeconds: Long, progress: Float) {
     val minDim = size.minDimension
     val c = center
     val litBlocks = floor(progress.coerceIn(0f, 1f) * 60f).toInt()
@@ -1564,7 +2255,7 @@ private fun DrawScope.drawStyledDial(style: RetroStyle, displaySeconds: Long, pr
     drawCircle(color = style.inset, radius = 3.dp.toPx(), center = c)
 }
 
-private fun retroTimeText(elapsed: Long): String {
+internal fun retroTimeText(elapsed: Long): String {
     if (elapsed >= 3600) {
         val h = elapsed / 3600
         val m = (elapsed % 3600) / 60
@@ -1589,7 +2280,7 @@ private val retroDigitSegments: Map<Char, Set<Int>> = mapOf(
     '9' to setOf(0, 1, 2, 3, 5, 6),
 )
 
-private fun DrawScope.drawSevenSegmentTime(
+internal fun DrawScope.drawSevenSegmentTime(
     text: String,
     ink: Color,
     ghost: Color,
@@ -1695,7 +2386,7 @@ private fun DrawScope.drawSevenSegmentDigit(
     }
 }
 
-private fun DrawScope.drawRetroBackground(style: RetroStyle) {
+internal fun DrawScope.drawRetroBackground(style: RetroStyle) {
     when (style.pattern) {
         RetroPattern.LCD_GRID -> {
             val step = 6.dp.toPx()
@@ -1893,6 +2584,208 @@ private fun DrawScope.drawRetroBackground(style: RetroStyle) {
                 ),
             )
         }
+        RetroPattern.NONE -> Unit
+        RetroPattern.ORGANIC -> {
+            val step = 44.dp.toPx()
+            var baseY = -size.height * 0.05f
+            var index = 0
+            while (baseY < size.height * 1.05f) {
+                val path = Path()
+                var x = 0f
+                while (x <= size.width) {
+                    val t = x / size.width
+                    val y = baseY + sin(t * PI * 2.2 + index * 0.7).toFloat() * 18.dp.toPx() +
+                        sin(t * PI * 5.1 + index * 1.3).toFloat() * 7.dp.toPx()
+                    if (x == 0f) path.moveTo(x, y) else path.lineTo(x, y)
+                    x += size.width / 24f
+                }
+                drawPath(
+                    path,
+                    style.accent.copy(alpha = if (index % 2 == 0) 0.10f else 0.055f),
+                    style = Stroke(1.6.dp.toPx()),
+                )
+                baseY += step
+                index++
+            }
+        }
+        RetroPattern.AURORA -> {
+            val blobs = listOf(
+                Triple(Offset(size.width * 0.18f, size.height * 0.24f), size.width * 0.62f, style.accent),
+                Triple(Offset(size.width * 0.86f, size.height * 0.42f), size.width * 0.70f, style.accentAlt),
+                Triple(Offset(size.width * 0.42f, size.height * 0.76f), size.width * 0.76f, style.accentAlt),
+            )
+            blobs.forEach { (centerPoint, radius, color) ->
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(color.copy(alpha = 0.22f), Color.Transparent),
+                        center = centerPoint,
+                        radius = radius,
+                    ),
+                )
+            }
+            val ribbon = Path()
+            var x = 0f
+            while (x <= size.width) {
+                val t = x / size.width
+                val y = size.height * (0.56f + 0.07f * sin(t * PI * 2.4).toFloat())
+                if (x == 0f) ribbon.moveTo(x, y) else ribbon.lineTo(x, y)
+                x += size.width / 24f
+            }
+            drawPath(
+                ribbon,
+                brush = Brush.linearGradient(listOf(style.accent.copy(alpha = 0.12f), style.accentAlt.copy(alpha = 0.10f))),
+                style = Stroke(26.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
+        RetroPattern.NEON_CIRCUIT -> {
+            val step = 30.dp.toPx()
+            var x = 0f
+            while (x < size.width) {
+                drawLine(style.accentAlt.copy(alpha = 0.11f), Offset(x, 0f), Offset(x, size.height), 1f)
+                x += step
+            }
+            var y = 0f
+            while (y < size.height) {
+                drawLine(style.accentAlt.copy(alpha = 0.09f), Offset(0f, y), Offset(size.width, y), 1f)
+                y += step
+            }
+            repeat(16) { index ->
+                val sx = ((index * 97 + 11) % 100) / 100f * size.width
+                val sy = ((index * 53 + 7) % 100) / 100f * size.height
+                val len = ((index % 4) + 2) * 22.dp.toPx()
+                val color = if (index % 2 == 0) style.accent.copy(alpha = 0.22f) else style.accentAlt.copy(alpha = 0.18f)
+                if (index % 2 == 0) {
+                    drawLine(color, Offset(sx, sy), Offset((sx + len).coerceAtMost(size.width), sy), 1.5.dp.toPx())
+                    drawLine(color, Offset((sx + len).coerceAtMost(size.width), sy), Offset((sx + len).coerceAtMost(size.width), (sy + len * 0.55f).coerceAtMost(size.height)), 1.5.dp.toPx())
+                } else {
+                    drawLine(color, Offset(sx, sy), Offset(sx, (sy + len).coerceAtMost(size.height)), 1.5.dp.toPx())
+                    drawLine(color, Offset(sx, (sy + len).coerceAtMost(size.height)), Offset((sx + len * 0.7f).coerceAtMost(size.width), (sy + len).coerceAtMost(size.height)), 1.5.dp.toPx())
+                }
+                drawCircle(style.accentAlt.copy(alpha = 0.40f), 2.2.dp.toPx(), Offset(sx, sy))
+            }
+        }
+        RetroPattern.HUD -> {
+            drawRect(
+                color = style.border.copy(alpha = 0.18f),
+                topLeft = Offset(8.dp.toPx(), 8.dp.toPx()),
+                size = Size(size.width - 16.dp.toPx(), size.height - 16.dp.toPx()),
+                style = Stroke(1.dp.toPx()),
+            )
+            repeat(14) { index ->
+                val frac = (index + 1) / 15f
+                val yTick = frac * size.height
+                drawLine(style.accentAlt.copy(alpha = 0.18f), Offset(0f, yTick), Offset(10.dp.toPx(), yTick), 1.2.dp.toPx())
+                drawLine(style.accentAlt.copy(alpha = 0.18f), Offset(size.width - 10.dp.toPx(), yTick), Offset(size.width, yTick), 1.2.dp.toPx())
+                val xTick = frac * size.width
+                drawLine(style.accentAlt.copy(alpha = 0.18f), Offset(xTick, 0f), Offset(xTick, 10.dp.toPx()), 1.2.dp.toPx())
+                drawLine(style.accentAlt.copy(alpha = 0.18f), Offset(xTick, size.height - 10.dp.toPx()), Offset(xTick, size.height), 1.2.dp.toPx())
+            }
+            drawCircle(style.accent.copy(alpha = 0.06f), size.minDimension * 0.46f, center, style = Stroke(1.dp.toPx()))
+            drawLine(style.accent.copy(alpha = 0.10f), Offset(0f, center.y), Offset(size.width, center.y), 1f)
+            drawLine(style.accent.copy(alpha = 0.10f), Offset(center.x, 0f), Offset(center.x, size.height), 1f)
+        }
+        RetroPattern.LEATHER -> {
+            val step = 9.dp.toPx()
+            var y = 0f
+            var row = 0
+            while (y < size.height + step) {
+                var x = 0f
+                while (x < size.width + step) {
+                    val dx = if (row % 2 == 0) 0f else step / 2f
+                    drawCircle(Color.Black.copy(alpha = 0.10f), 1.7.dp.toPx(), Offset(x + dx, y))
+                    drawCircle(style.ink.copy(alpha = 0.035f), 0.7.dp.toPx(), Offset(x + dx + 2.dp.toPx(), y + 2.dp.toPx()))
+                    x += step
+                }
+                y += step
+                row++
+            }
+        }
+        RetroPattern.HALFTONE -> {
+            val step = 10.dp.toPx()
+            val maxR = 3.1.dp.toPx()
+            var y = step / 2f
+            var row = 0
+            while (y < size.height) {
+                var x = step / 2f
+                while (x < size.width) {
+                    val t = x / size.width
+                    val u = y / size.height
+                    val wave = (sin(t * PI * 2.0).toFloat() * 0.5f + 0.5f) * (cos(u * PI * 3.0).toFloat() * 0.5f + 0.5f)
+                    drawCircle(style.ink.copy(alpha = 0.055f), maxR * (0.22f + 0.78f * wave), Offset(x, y))
+                    x += step
+                }
+                y += step
+                row++
+            }
+        }
+        RetroPattern.CODE_LINES -> {
+            val gutter = 26.dp.toPx()
+            drawLine(style.border.copy(alpha = 0.22f), Offset(gutter, 0f), Offset(gutter, size.height), 1f)
+            val lineHeight = 16.dp.toPx()
+            var y = 24.dp.toPx()
+            var row = 0
+            while (y < size.height) {
+                val indent = ((row * 37) % 5) * 10.dp.toPx()
+                val length = ((((row * 53) % 70) + 18) / 100f) * (size.width * 0.56f)
+                drawRoundRect(
+                    color = if (row % 7 == 0) style.accent.copy(alpha = 0.17f) else style.inkSoft.copy(alpha = 0.10f),
+                    topLeft = Offset(gutter + 12.dp.toPx() + indent, y),
+                    size = Size(length, 3.dp.toPx()),
+                    cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx()),
+                )
+                drawCircle(style.inkSoft.copy(alpha = 0.15f), 1.2.dp.toPx(), Offset(17.dp.toPx(), y + 1.5.dp.toPx()))
+                y += lineHeight
+                row++
+            }
+        }
+        RetroPattern.SNOW -> {
+            repeat(46) { index ->
+                val x = ((index * 73 + 9) % 100) / 100f * size.width
+                val y = ((index * 41 + 13) % 100) / 100f * size.height
+                val radius = (1.1f + (index % 3) * 0.8f).dp.toPx()
+                val color = if (index % 3 == 0) Color.White.copy(alpha = 0.62f) else style.accentAlt.copy(alpha = 0.48f)
+                drawCircle(color, radius, Offset(x, y))
+                if (index % 4 == 0) {
+                    val arm = radius * 2.6f
+                    drawLine(color, Offset(x - arm, y), Offset(x + arm, y), 1f)
+                    drawLine(color, Offset(x, y - arm), Offset(x, y + arm), 1f)
+                }
+            }
+        }
+        RetroPattern.LEAVES -> {
+            val leafColors = listOf(style.accent, style.accentAlt, style.inkSoft)
+            repeat(28) { index ->
+                val x = ((index * 67 + 11) % 100) / 100f * size.width
+                val y = ((index * 39 + 17) % 100) / 100f * size.height
+                val color = leafColors[index % leafColors.size].copy(alpha = 0.15f)
+                rotate((index * 47) % 360f, Offset(x, y)) {
+                    drawOval(
+                        color = color,
+                        topLeft = Offset(x - 6.dp.toPx(), y - 3.dp.toPx()),
+                        size = Size(12.dp.toPx(), 6.dp.toPx()),
+                    )
+                    drawLine(color, Offset(x - 6.dp.toPx(), y), Offset(x + 6.dp.toPx(), y), 1f)
+                }
+            }
+        }
+        RetroPattern.BLOSSOM -> {
+            repeat(24) { index ->
+                val x = ((index * 61 + 7) % 100) / 100f * size.width
+                val y = ((index * 43 + 19) % 100) / 100f * size.height
+                val petalR = (4f + (index % 2) * 1.4f).dp.toPx()
+                val petalColor = style.accent.copy(alpha = 0.15f)
+                val base = (index * 37) % 360
+                repeat(5) { p ->
+                    val angle = Math.toRadians((base + p * 72).toDouble())
+                    drawCircle(
+                        color = petalColor,
+                        radius = petalR,
+                        center = Offset(x + cos(angle).toFloat() * petalR * 1.6f, y + sin(angle).toFloat() * petalR * 1.6f),
+                    )
+                }
+                drawCircle(style.accentAlt.copy(alpha = 0.22f), petalR * 0.75f, Offset(x, y))
+            }
+        }
     }
 }
 
@@ -1974,7 +2867,7 @@ private fun DrawScope.drawRetroPanelTexture(style: RetroStyle) {
     }
 }
 
-private fun DrawScope.drawRetroOverlay(style: RetroStyle) {
+internal fun DrawScope.drawRetroOverlay(style: RetroStyle) {
     when (style.pattern) {
         RetroPattern.CRT_SCAN -> {
             val step = 3.2.dp.toPx()

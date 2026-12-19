@@ -41,14 +41,17 @@ import live.kairos.android.ui.screens.FocusFullScreen
 import live.kairos.android.ui.screens.GoalsScreen
 import live.kairos.android.ui.screens.PaywallSheet
 import live.kairos.android.ui.screens.ProjectsScreen
+import live.kairos.android.ui.screens.RetroTimerNavColors
 import live.kairos.android.ui.screens.RetroTimerScreen
 import live.kairos.android.ui.screens.SettingsScreen
+import live.kairos.android.ui.screens.retroTimerNavColors
 import live.kairos.android.ui.screens.SignInScreen
 import live.kairos.android.ui.screens.StatsScreen
 import live.kairos.android.ui.screens.TimerScreen
 import live.kairos.android.ui.theme.KairosColors
 import live.kairos.android.ui.theme.TimerPalettes
 import live.kairos.android.ui.theme.TimerThemeCatalog
+import live.kairos.android.ui.theme.TimerThemeOption
 
 @Composable
 fun KairosRoot(
@@ -98,20 +101,27 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
         val window = view.context.findActivity()?.window ?: return@SideEffect
         val controller = WindowCompat.getInsetsController(window, view)
         controller.isAppearanceLightStatusBars =
-            state.tab == AppTab.TIMER && timerTheme.isRetro && TimerThemeCatalog.usesLightSystemBars(timerTheme.id)
-        controller.isAppearanceLightNavigationBars = false
+            state.tab == AppTab.TIMER && timerTheme.isStyled && TimerThemeCatalog.usesLightSystemBars(timerTheme.id)
+        controller.isAppearanceLightNavigationBars =
+            timerTheme.isStyled && TimerThemeCatalog.usesLightBottomNav(timerTheme.id)
     }
     BackHandler(enabled = state.tab != AppTab.TIMER) {
         viewModel.selectTab(AppTab.TIMER)
     }
     Box(Modifier.fillMaxSize()) {
         Scaffold(
-            containerColor = if (state.tab == AppTab.TIMER && timerTheme.isRetro) {
+            containerColor = if (state.tab == AppTab.TIMER && timerTheme.isStyled) {
                 timerTheme.backgroundTop
             } else {
                 KairosColors.Bg
             },
-            bottomBar = { KairosNavBar(state.tab, viewModel::selectTab) },
+            bottomBar = {
+                KairosNavBar(
+                    selected = state.tab,
+                    onSelect = viewModel::selectTab,
+                    theme = timerTheme.takeIf { it.isStyled },
+                )
+            },
         ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (state.message != null) {
@@ -119,7 +129,7 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
             }
             Box(Modifier.weight(1f)) {
                 when (state.tab) {
-                    AppTab.TIMER -> if (timerTheme.isRetro) {
+                    AppTab.TIMER -> if (timerTheme.isStyled) {
                         RetroTimerScreen(
                             state = state,
                             styleId = timerTheme.id,
@@ -222,6 +232,9 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
                 mode = mode,
                 state = state,
                 palette = TimerPalettes.fromAccentHex(state.timerAccentHex),
+                retroStyleId = timerTheme.takeIf { it.isStyled }?.id,
+                onSelectMode = viewModel::selectTimerMode,
+                onSetElapsed = viewModel::adjustTimerElapsed,
                 onClose = { fullScreenMode = null },
                 onStartTimer = viewModel::startTimer,
                 onPauseTimer = viewModel::pauseTimer,
@@ -252,52 +265,72 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
 }
 
 @Composable
-private fun navColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = KairosColors.Accent,
-    selectedTextColor = KairosColors.Text,
-    unselectedIconColor = KairosColors.TextFaint,
-    unselectedTextColor = KairosColors.TextFaint,
-    indicatorColor = KairosColors.AccentSoft,
-)
+private fun navColors(theme: RetroTimerNavColors? = null) = if (theme == null) {
+    NavigationBarItemDefaults.colors(
+        selectedIconColor = KairosColors.Accent,
+        selectedTextColor = KairosColors.Text,
+        unselectedIconColor = KairosColors.TextFaint,
+        unselectedTextColor = KairosColors.TextFaint,
+        indicatorColor = KairosColors.AccentSoft,
+    )
+} else {
+    NavigationBarItemDefaults.colors(
+        selectedIconColor = theme.selected,
+        selectedTextColor = theme.selected,
+        unselectedIconColor = theme.unselected,
+        unselectedTextColor = theme.unselected,
+        indicatorColor = theme.selectedContainer,
+    )
+}
 
 @Composable
-fun KairosNavBar(selected: AppTab, onSelect: (AppTab) -> Unit) {
-    NavigationBar(containerColor = KairosColors.Surface, tonalElevation = 0.dp) {
-        NavigationBarItem(
-            selected = selected == AppTab.TIMER,
-            onClick = { onSelect(AppTab.TIMER) },
-            icon = { Icon(if (selected == AppTab.TIMER) Icons.Filled.Timer else Icons.Outlined.Timer, contentDescription = null) },
-            label = { Text("Today", fontSize = 10.sp) },
-            colors = navColors(),
-        )
-        NavigationBarItem(
-            selected = selected == AppTab.CALENDAR,
-            onClick = { onSelect(AppTab.CALENDAR) },
-            icon = { Icon(if (selected == AppTab.CALENDAR) Icons.Filled.CalendarMonth else Icons.Outlined.CalendarMonth, contentDescription = null) },
-            label = { Text("Calendar", fontSize = 10.sp) },
-            colors = navColors(),
-        )
-        NavigationBarItem(
-            selected = selected == AppTab.GOALS,
-            onClick = { onSelect(AppTab.GOALS) },
-            icon = { Icon(if (selected == AppTab.GOALS) Icons.Filled.LocalFireDepartment else Icons.Outlined.LocalFireDepartment, contentDescription = null) },
-            label = { Text("Habits", fontSize = 10.sp) },
-            colors = navColors(),
-        )
-        NavigationBarItem(
-            selected = selected == AppTab.PROJECTS,
-            onClick = { onSelect(AppTab.PROJECTS) },
-            icon = { Icon(if (selected == AppTab.PROJECTS) Icons.Filled.Folder else Icons.Outlined.Folder, contentDescription = null) },
-            label = { Text("Projects", fontSize = 10.sp) },
-            colors = navColors(),
-        )
-        NavigationBarItem(
-            selected = selected == AppTab.STATS || selected == AppTab.YOU,
-            onClick = { onSelect(AppTab.STATS) },
-            icon = { Icon(if (selected == AppTab.STATS || selected == AppTab.YOU) Icons.Filled.BarChart else Icons.Outlined.BarChart, contentDescription = null) },
-            label = { Text("Stats", fontSize = 10.sp) },
-            colors = navColors(),
-        )
+fun KairosNavBar(selected: AppTab, theme: TimerThemeOption? = null, onSelect: (AppTab) -> Unit) {
+    val retroNav = theme?.takeIf { it.isStyled }?.let { retroTimerNavColors(it.id) }
+    val itemColors = navColors(retroNav)
+    Column(Modifier.fillMaxWidth().background(retroNav?.background ?: KairosColors.Surface)) {
+        if (retroNav != null) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(retroNav.border))
+        }
+        NavigationBar(
+            containerColor = retroNav?.background ?: KairosColors.Surface,
+            tonalElevation = 0.dp,
+        ) {
+            NavigationBarItem(
+                selected = selected == AppTab.TIMER,
+                onClick = { onSelect(AppTab.TIMER) },
+                icon = { Icon(if (selected == AppTab.TIMER) Icons.Filled.Timer else Icons.Outlined.Timer, contentDescription = null) },
+                label = { Text("Today", fontSize = 10.sp) },
+                colors = itemColors,
+            )
+            NavigationBarItem(
+                selected = selected == AppTab.CALENDAR,
+                onClick = { onSelect(AppTab.CALENDAR) },
+                icon = { Icon(if (selected == AppTab.CALENDAR) Icons.Filled.CalendarMonth else Icons.Outlined.CalendarMonth, contentDescription = null) },
+                label = { Text("Calendar", fontSize = 10.sp) },
+                colors = itemColors,
+            )
+            NavigationBarItem(
+                selected = selected == AppTab.GOALS,
+                onClick = { onSelect(AppTab.GOALS) },
+                icon = { Icon(if (selected == AppTab.GOALS) Icons.Filled.LocalFireDepartment else Icons.Outlined.LocalFireDepartment, contentDescription = null) },
+                label = { Text("Habits", fontSize = 10.sp) },
+                colors = itemColors,
+            )
+            NavigationBarItem(
+                selected = selected == AppTab.PROJECTS,
+                onClick = { onSelect(AppTab.PROJECTS) },
+                icon = { Icon(if (selected == AppTab.PROJECTS) Icons.Filled.Folder else Icons.Outlined.Folder, contentDescription = null) },
+                label = { Text("Projects", fontSize = 10.sp) },
+                colors = itemColors,
+            )
+            NavigationBarItem(
+                selected = selected == AppTab.STATS || selected == AppTab.YOU,
+                onClick = { onSelect(AppTab.STATS) },
+                icon = { Icon(if (selected == AppTab.STATS || selected == AppTab.YOU) Icons.Filled.BarChart else Icons.Outlined.BarChart, contentDescription = null) },
+                label = { Text("Stats", fontSize = 10.sp) },
+                colors = itemColors,
+            )
+        }
     }
 }
 

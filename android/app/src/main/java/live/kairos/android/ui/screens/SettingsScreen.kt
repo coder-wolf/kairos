@@ -68,6 +68,8 @@ fun SettingsScreen(
     var deleteConfirmation by remember { mutableStateOf("") }
     var showPomodoro by remember { mutableStateOf(false) }
     var showTimerColorPicker by remember { mutableStateOf(false) }
+    val initialThemeCategory = TimerThemeCatalog.byId(state.timerThemeId).categoryId
+    var selectedCategoryId by remember(state.timerThemeId) { mutableStateOf(initialThemeCategory) }
     val lastSynced = state.lastSynced?.let {
         DateTimeFormatter.ofPattern("h:mm a", Locale.US).format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()))
     } ?: "Not yet"
@@ -141,6 +143,172 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text("Subscriptions bought here are billed by Google Play. Pro bought on the web is honoured here too.", fontSize = 9.5.sp, color = KairosColors.TextFaint, lineHeight = 14.sp)
+            }
+        }
+
+        item {
+            SectionCard(modifier = Modifier.fillMaxWidth()) {
+                val selectedTheme = TimerThemeCatalog.byId(state.timerThemeId)
+                val classicSelected = !selectedTheme.isStyled
+                val customPalette = TimerPalettes.fromAccentHex(state.timerAccentHex)
+                val selectedCategory = TimerThemeCatalog.categoryById(selectedCategoryId)
+                val categoryOptions = TimerThemeCatalog.optionsForCategory(selectedCategoryId)
+                val isDefaultTheme = classicSelected &&
+                    state.timerAccentHex.equals(TimerThemeCatalog.DEFAULT_ACCENT_HEX, ignoreCase = true)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    KLabel("Timer theme")
+                    Spacer(Modifier.weight(1f))
+                    if (!isDefaultTheme) {
+                        TextButton(
+                            onClick = {
+                                onSelectTimerTheme(TimerThemeCatalog.CLASSIC_ID)
+                                onSelectTimerAccent(TimerThemeCatalog.DEFAULT_ACCENT_HEX)
+                            },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                            modifier = Modifier.height(26.dp),
+                        ) {
+                            Text("Reset", fontSize = 10.5.sp)
+                        }
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Text(
+                        if (classicSelected) "Classic" else selectedTheme.name,
+                        fontSize = 9.5.sp,
+                        color = KairosColors.TextFaint,
+                    )
+                }
+                Spacer(Modifier.height(7.dp))
+                Text(
+                    "Pick a category, then choose a theme. Styled themes restyle the whole Timer page, fullscreen, and bottom navigation. Classic uses your own accent color.",
+                    fontSize = 10.5.sp,
+                    lineHeight = 15.sp,
+                    color = KairosColors.TextMuted,
+                )
+                Spacer(Modifier.height(11.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    TimerThemeCatalog.categories.forEach { category ->
+                        val active = category.id == selectedCategoryId
+                        val containsSelection = selectedTheme.categoryId == category.id
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(
+                                    if (active) KairosColors.Accent.copy(alpha = 0.18f) else KairosColors.SurfaceAlt,
+                                )
+                                .border(
+                                    1.dp,
+                                    if (active) KairosColors.Accent.copy(alpha = 0.65f) else KairosColors.Line,
+                                    RoundedCornerShape(20.dp),
+                                )
+                                .clickable { selectedCategoryId = category.id }
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                category.name,
+                                fontSize = 10.5.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = if (active) KairosColors.Accent else KairosColors.TextMuted,
+                            )
+                            if (containsSelection) {
+                                Spacer(Modifier.width(5.dp))
+                                Box(
+                                    Modifier
+                                        .size(5.dp)
+                                        .clip(CircleShape)
+                                        .background(if (active) KairosColors.Accent else KairosColors.TextMuted),
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    selectedCategory.name,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = KairosColors.Text,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    selectedCategory.description,
+                    fontSize = 9.5.sp,
+                    lineHeight = 13.sp,
+                    color = KairosColors.TextFaint,
+                )
+                Spacer(Modifier.height(9.dp))
+                if (selectedCategoryId == TimerThemeCatalog.CLASSIC_ID) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(if (classicSelected) KairosColors.SurfaceAlt else KairosColors.Surface)
+                            .border(
+                                1.dp,
+                                if (classicSelected) KairosColors.Accent.copy(alpha = 0.65f) else KairosColors.Line,
+                                RoundedCornerShape(15.dp),
+                            )
+                            .clickable { onSelectTimerTheme(TimerThemeCatalog.CLASSIC_ID) }
+                            .padding(11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(customPalette.accent, customPalette.accentBright),
+                                    ),
+                                ),
+                        )
+                        Spacer(Modifier.width(11.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Classic colored", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Custom accent · ${state.timerAccentHex}",
+                                fontSize = 10.sp,
+                                color = KairosColors.TextMuted,
+                            )
+                        }
+                        if (classicSelected) {
+                            Icon(
+                                Icons.Outlined.Check,
+                                contentDescription = "Selected",
+                                tint = KairosColors.Accent,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                onSelectTimerTheme(TimerThemeCatalog.CLASSIC_ID)
+                                showTimerColorPicker = true
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            modifier = Modifier.height(34.dp),
+                        ) {
+                            Text("Color", fontSize = 10.5.sp)
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    ) {
+                        categoryOptions.forEach { option ->
+                            RetroThemeCard(
+                                option = option,
+                                selected = selectedTheme.id == option.id,
+                                onClick = { onSelectTimerTheme(option.id) },
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -292,100 +460,6 @@ fun SettingsScreen(
                 SettingRow("Focus", "${state.pomodoro.focusMinutes} minutes")
                 SettingRow("Breaks", "${state.pomodoro.shortBreakMinutes} / ${state.pomodoro.longBreakMinutes} minutes")
                 SettingRow("Long break after", "${state.pomodoro.rounds} rounds")
-            }
-        }
-
-        item {
-            SectionCard(modifier = Modifier.fillMaxWidth()) {
-                val selectedTheme = TimerThemeCatalog.byId(state.timerThemeId)
-                val classicSelected = !selectedTheme.isRetro
-                val customPalette = TimerPalettes.fromAccentHex(state.timerAccentHex)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    KLabel("Timer theme")
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        if (classicSelected) "Classic" else selectedTheme.name,
-                        fontSize = 9.5.sp,
-                        color = KairosColors.TextFaint,
-                    )
-                }
-                Spacer(Modifier.height(7.dp))
-                Text(
-                    "Classic keeps the standard Timer layout and uses whatever accent color you pick. Retro themes restyle the whole Timer page.",
-                    fontSize = 10.5.sp,
-                    lineHeight = 15.sp,
-                    color = KairosColors.TextMuted,
-                )
-                Spacer(Modifier.height(11.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(if (classicSelected) KairosColors.SurfaceAlt else KairosColors.Surface)
-                        .border(
-                            1.dp,
-                            if (classicSelected) KairosColors.Accent.copy(alpha = 0.65f) else KairosColors.Line,
-                            RoundedCornerShape(15.dp),
-                        )
-                        .clickable { onSelectTimerTheme(TimerThemeCatalog.CLASSIC_ID) }
-                        .padding(11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(customPalette.accent, customPalette.accentBright),
-                                ),
-                            ),
-                    )
-                    Spacer(Modifier.width(11.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Classic colored", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            "Custom accent · ${state.timerAccentHex}",
-                            fontSize = 10.sp,
-                            color = KairosColors.TextMuted,
-                        )
-                    }
-                    if (classicSelected) {
-                        Icon(
-                            Icons.Outlined.Check,
-                            contentDescription = "Selected",
-                            tint = KairosColors.Accent,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            onSelectTimerTheme(TimerThemeCatalog.CLASSIC_ID)
-                            showTimerColorPicker = true
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                        modifier = Modifier.height(34.dp),
-                    ) {
-                        Text("Color", fontSize = 10.5.sp)
-                    }
-                }
-                Spacer(Modifier.height(13.dp))
-                Text("Retro themes", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = KairosColors.TextMuted)
-                Spacer(Modifier.height(7.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                ) {
-                    TimerThemeCatalog.retroOptions.forEach { option ->
-                        RetroThemeCard(
-                            option = option,
-                            selected = selectedTheme.id == option.id,
-                            onClick = { onSelectTimerTheme(option.id) },
-                        )
-                    }
-                }
             }
         }
 
@@ -678,7 +752,26 @@ private fun TimerAccentColorDialog(
                 RgbSliderRow("G", green) { green = it }
                 RgbSliderRow("B", blue) { blue = it }
                 Spacer(Modifier.height(2.dp))
-                Text(hex, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = KairosColors.TextMuted)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        hex,
+                        modifier = Modifier.weight(1f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = KairosColors.TextMuted,
+                    )
+                    TextButton(
+                        onClick = {
+                            val default = parseHexRgb(TimerThemeCatalog.DEFAULT_ACCENT_HEX)
+                            red = default.first
+                            green = default.second
+                            blue = default.third
+                        },
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                    ) {
+                        Text("Reset to default", fontSize = 10.5.sp)
+                    }
+                }
             }
         },
         confirmButton = {

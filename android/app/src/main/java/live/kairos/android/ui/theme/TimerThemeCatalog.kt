@@ -1,119 +1,136 @@
 package live.kairos.android.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import live.kairos.android.ui.screens.styledThemeMetas
+
+data class TimerThemeCategory(
+    val id: String,
+    val name: String,
+    val description: String,
+)
 
 data class TimerThemeOption(
     val id: String,
     val name: String,
     val subtitle: String,
-    val isRetro: Boolean,
+    val categoryId: String,
+    val isStyled: Boolean,
     val swatches: List<Color>,
     val backgroundTop: Color,
+    val lightStatusBars: Boolean,
+    val lightBottomNav: Boolean,
 )
 
 object TimerThemeCatalog {
     const val CLASSIC_ID = "classic"
     const val DEFAULT_ID = CLASSIC_ID
+    const val DEFAULT_ACCENT_HEX = "#5B8CFF"
+
+    val categories = listOf(
+        TimerThemeCategory(
+            id = "classic",
+            name = "Classic",
+            description = "Standard Timer layout with your own accent color.",
+        ),
+        TimerThemeCategory(
+            id = "retro",
+            name = "Retro",
+            description = "Full-screen vintage hardware, CRT, LCD and print eras.",
+        ),
+        TimerThemeCategory(
+            id = "minimal",
+            name = "Minimal",
+            description = "Quiet, high-contrast monochrome with almost no color.",
+        ),
+        TimerThemeCategory(
+            id = "nature",
+            name = "Nature",
+            description = "Forest, ocean and sand palettes with organic contours.",
+        ),
+        TimerThemeCategory(
+            id = "glass",
+            name = "Glass / Aurora",
+            description = "Soft light fields and translucent aurora glow.",
+        ),
+        TimerThemeCategory(
+            id = "neon",
+            name = "Neon / Cyberpunk",
+            description = "Dark backgrounds with sharp electric accents.",
+        ),
+        TimerThemeCategory(
+            id = "scifi",
+            name = "Sci-Fi HUD",
+            description = "Instrument panels, telemetry and futuristic labels.",
+        ),
+        TimerThemeCategory(
+            id = "tactile",
+            name = "Tactile",
+            description = "Physical-feeling metal, leather and vintage plastic.",
+        ),
+        TimerThemeCategory(
+            id = "print",
+            name = "Paper / Print",
+            description = "Editorial layouts, serif type and ink-on-paper texture.",
+        ),
+        TimerThemeCategory(
+            id = "terminal",
+            name = "Terminal",
+            description = "Developer prompts, monospaced labels and code textures.",
+        ),
+        TimerThemeCategory(
+            id = "contrast",
+            name = "High Contrast",
+            description = "Bold contrast and thick accessible borders.",
+        ),
+        TimerThemeCategory(
+            id = "seasonal",
+            name = "Seasonal",
+            description = "Illustrated packs with snowflakes, leaves and blossoms.",
+        ),
+    )
 
     val classic = TimerThemeOption(
         id = CLASSIC_ID,
         name = "Classic colored",
         subtitle = "Custom accent color",
-        isRetro = false,
+        categoryId = "classic",
+        isStyled = false,
         swatches = listOf(KairosColors.Cobalt, KairosColors.CobaltBright, KairosColors.CobaltDeep),
         backgroundTop = KairosColors.Bg,
+        lightStatusBars = false,
+        lightBottomNav = false,
     )
 
-    val retroOptions = listOf(
+    private val styledOptions: List<TimerThemeOption> = styledThemeMetas().map { meta ->
         TimerThemeOption(
-            id = "sage",
-            name = "Sage LCD '83",
-            subtitle = "Classic calculator LCD",
-            isRetro = true,
-            swatches = listOf(Color(0xFFD0D7C2), Color(0xFF182019), Color(0xFFBCC7AD)),
-            backgroundTop = Color(0xFFD0D7C2),
-        ),
-        TimerThemeOption(
-            id = "gameboy",
-            name = "Game Boy DMG",
-            subtitle = "4-shade dot matrix",
-            isRetro = true,
-            swatches = listOf(Color(0xFFC0CF78), Color(0xFF0F380F), Color(0xFF9BBC0F)),
-            backgroundTop = Color(0xFFC0CF78),
-        ),
-        TimerThemeOption(
-            id = "amber",
-            name = "Amber CRT Terminal",
-            subtitle = "P3 phosphor terminal",
-            isRetro = true,
-            swatches = listOf(Color(0xFF0A0703), Color(0xFFFFB000), Color(0xFF140C04)),
-            backgroundTop = Color(0xFF0A0703),
-        ),
-        TimerThemeOption(
-            id = "green",
-            name = "Green Phosphor CRT",
-            subtitle = "Oscilloscope P31",
-            isRetro = true,
-            swatches = listOf(Color(0xFF010A04), Color(0xFF4DFF78), Color(0xFF04170B)),
-            backgroundTop = Color(0xFF010A04),
-        ),
-        TimerThemeOption(
-            id = "led",
-            name = "Red LED Alarm Clock",
-            subtitle = "Brushed metal + red LEDs",
-            isRetro = true,
-            swatches = listOf(Color(0xFF101012), Color(0xFFFF3B30), Color(0xFF141416)),
-            backgroundTop = Color(0xFF101012),
-        ),
-        TimerThemeOption(
-            id = "win95",
-            name = "Windows 95 PC",
-            subtitle = "Teal desktop, gray panels",
-            isRetro = true,
-            swatches = listOf(Color(0xFF008080), Color(0xFFC0C0C0), Color(0xFF000080)),
-            backgroundTop = Color(0xFF008080),
-        ),
-        TimerThemeOption(
-            id = "vapor",
-            name = "Vaporwave '86",
-            subtitle = "Neon pink + cyan grid",
-            isRetro = true,
-            swatches = listOf(Color(0xFF140A2E), Color(0xFFFF71CE), Color(0xFF01CDFE)),
-            backgroundTop = Color(0xFF140A2E),
-        ),
-        TimerThemeOption(
-            id = "blueprint",
-            name = "Blueprint Drafting",
-            subtitle = "White linework on cobalt",
-            isRetro = true,
-            swatches = listOf(Color(0xFF0D3B66), Color(0xFFEAF4FF), Color(0xFF7DD3FC)),
-            backgroundTop = Color(0xFF0D3B66),
-        ),
-        TimerThemeOption(
-            id = "wood",
-            name = "1970s Woodgrain Hi-Fi",
-            subtitle = "Walnut, cream, burnt orange",
-            isRetro = true,
-            swatches = listOf(Color(0xFF3B2417), Color(0xFFEADBBD), Color(0xFFD96C2B)),
-            backgroundTop = Color(0xFF3B2417),
-        ),
-        TimerThemeOption(
-            id = "paper",
-            name = "Vintage Ledger 1948",
-            subtitle = "Ruled paper, serif, ink stamp",
-            isRetro = true,
-            swatches = listOf(Color(0xFFEFE4C8), Color(0xFF24201A), Color(0xFF2F5D50)),
-            backgroundTop = Color(0xFFEFE4C8),
-        ),
-    )
+            id = meta.id,
+            name = meta.name,
+            subtitle = meta.subtitle,
+            categoryId = meta.categoryId,
+            isStyled = true,
+            swatches = meta.swatches,
+            backgroundTop = meta.backgroundTop,
+            lightStatusBars = meta.lightStatusBars,
+            lightBottomNav = meta.lightBottomNav,
+        )
+    }
 
-    val all: List<TimerThemeOption> = listOf(classic) + retroOptions
+    val all: List<TimerThemeOption> = listOf(classic) + styledOptions
+
+    fun categoryById(id: String): TimerThemeCategory =
+        categories.firstOrNull { it.id == id } ?: categories.first()
+
+    fun optionsForCategory(categoryId: String): List<TimerThemeOption> =
+        if (categoryId == CLASSIC_ID) listOf(classic) else styledOptions.filter { it.categoryId == categoryId }
 
     fun byId(id: String): TimerThemeOption =
-        if (id == CLASSIC_ID) classic else retroOptions.firstOrNull { it.id == id } ?: classic
+        if (id == CLASSIC_ID) classic else styledOptions.firstOrNull { it.id == id } ?: classic
 
-    fun isRetro(id: String): Boolean = retroOptions.any { it.id == id }
+    fun isStyled(id: String): Boolean = id != CLASSIC_ID && styledOptions.any { it.id == id }
 
     fun usesLightSystemBars(id: String): Boolean =
-        id == "sage" || id == "gameboy" || id == "paper"
+        all.firstOrNull { it.id == id }?.lightStatusBars == true
+
+    fun usesLightBottomNav(id: String): Boolean =
+        all.firstOrNull { it.id == id }?.lightBottomNav == true
 }

@@ -43,6 +43,9 @@ fun FocusFullScreen(
     mode: FocusMode,
     state: UiState,
     palette: TimerPalette = TimerPalettes.CobaltCalm,
+    retroStyleId: String? = null,
+    onSelectMode: (FocusMode) -> Unit = {},
+    onSetElapsed: (Long) -> Unit = {},
     onClose: () -> Unit,
     onStartTimer: () -> Unit,
     onPauseTimer: () -> Unit,
@@ -61,6 +64,33 @@ fun FocusFullScreen(
     ImmersiveSystemBars()
     KeepScreenOn()
     BackHandler(onBack = onClose)
+
+    if (retroStyleId != null) {
+        RetroTimerScreen(
+            state = state,
+            styleId = retroStyleId,
+            onOpenSettings = onClose,
+            onEnterFullScreen = {},
+            onSelectMode = onSelectMode,
+            onStartTimer = onStartTimer,
+            onPauseTimer = onPauseTimer,
+            onResumeTimer = onResumeTimer,
+            onStopTimer = onStopTimer,
+            onTimerProject = onTimerProject,
+            onStartPomodoro = onStartPomodoro,
+            onPausePomodoro = onPausePomodoro,
+            onResumePomodoro = onResumePomodoro,
+            onSkipPomodoro = onSkipPomodoro,
+            onEndPomodoro = onEndPomodoro,
+            onPomodoroProject = onPomodoroProject,
+            onSetPomodoroDuration = onSetPomodoroDuration,
+            onSetElapsed = onSetElapsed,
+            onUpgrade = onUpgrade,
+            fullScreen = true,
+            onExitFullScreen = onClose,
+        )
+        return
+    }
 
     val isPomodoro = mode == FocusMode.POMODORO
     val pomodoro = state.pomodoro

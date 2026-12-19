@@ -82,9 +82,11 @@ class PreviewActivity : ComponentActivity() {
                     var previewDate by remember { mutableStateOf(LocalDate.now()) }
                     val state = previewState(pomodoro = mode.contains("pomodoro"), date = previewDate)
                     if (mode.startsWith("full-")) {
+                        val retroStyleId = if (mode.startsWith("full-retro-")) mode.removePrefix("full-retro-") else null
                         FocusFullScreen(
                             mode = if (mode.contains("pomodoro")) FocusMode.POMODORO else FocusMode.STOPWATCH,
                             state = state,
+                            retroStyleId = retroStyleId,
                             onClose = {},
                             onStartTimer = {},
                             onPauseTimer = {},
