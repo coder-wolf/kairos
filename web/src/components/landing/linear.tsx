@@ -3,6 +3,12 @@ import Link from "next/link";
 import calendarShot from "../../../docs/screenshots/calendar.png";
 import dashboardShot from "../../../docs/screenshots/dashboard.png";
 import goalsShot from "../../../docs/screenshots/goals.png";
+import mobileAmberCrt from "../../../docs/screenshots/mobile/amber-crt.webp";
+import mobileGlassObsidian from "../../../docs/screenshots/mobile/glass-obsidian.webp";
+import mobileNewsprint from "../../../docs/screenshots/mobile/newsprint.webp";
+import mobileRainforest from "../../../docs/screenshots/mobile/rainforest-rain.webp";
+import mobileTokyoNight from "../../../docs/screenshots/mobile/tokyo-night.webp";
+import mobileYellow from "../../../docs/screenshots/mobile/yellow-contrast.webp";
 import { ANDROID_DOWNLOAD, MAC_DOWNLOAD, WINDOWS_DOWNLOAD } from "@/lib/download";
 import { PLATFORM_DOWNLOADS, WEB_APP, shortHash } from "../preview/variants/shared";
 import {
@@ -99,6 +105,57 @@ const calendarMini: Array<Array<{ color: string; h: string }>> = [
 ];
 
 const habitDots = new Set([0, 1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 14, 15, 17, 18, 19, 20, 22]);
+
+const mobileThemes = [
+  {
+    name: "Glass Obsidian",
+    category: "Glass / Aurora",
+    image: mobileGlassObsidian,
+    glow: "#4f8df7",
+    tilt: -5,
+    lift: 26,
+  },
+  {
+    name: "Rainforest Rain",
+    category: "Nature",
+    image: mobileRainforest,
+    glow: "#2dd4a8",
+    tilt: -3,
+    lift: 13,
+  },
+  {
+    name: "Amber CRT",
+    category: "Retro",
+    image: mobileAmberCrt,
+    glow: "#ffb32d",
+    tilt: -1,
+    lift: 4,
+  },
+  {
+    name: "Tokyo Night",
+    category: "Terminal",
+    image: mobileTokyoNight,
+    glow: "#8b7cf6",
+    tilt: 1,
+    lift: 4,
+  },
+  {
+    name: "Newsprint",
+    category: "Paper / Print",
+    image: mobileNewsprint,
+    glow: "#e8dfcf",
+    tilt: 3,
+    lift: 13,
+  },
+  {
+    name: "Black on Yellow",
+    category: "High Contrast",
+    image: mobileYellow,
+    glow: "#ffe234",
+    tilt: 5,
+    lift: 26,
+  },
+] as const;
 
 const platforms = [
   {
@@ -801,6 +858,127 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
           </div>
         </section>
 
+        {/* Android timer themes */}
+        <section
+          id="themes"
+          className="relative scroll-mt-20 overflow-hidden border-y border-white/[0.06] bg-[#090a0e] py-24 md:py-32"
+          aria-labelledby="themes-heading"
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(ellipse 42% 48% at 10% 38%, rgba(79,141,247,0.13), transparent 68%), radial-gradient(ellipse 40% 46% at 29% 40%, rgba(45,212,168,0.10), transparent 68%), radial-gradient(ellipse 36% 44% at 47% 36%, rgba(255,179,45,0.09), transparent 68%), radial-gradient(ellipse 38% 46% at 66% 40%, rgba(139,124,246,0.12), transparent 68%), radial-gradient(ellipse 42% 48% at 90% 38%, rgba(255,226,52,0.08), transparent 68%)",
+            }}
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"
+          />
+          <div className="relative mx-auto max-w-6xl px-5 md:px-8">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a99cff]">
+                Android timer themes
+              </p>
+              <h2
+                id="themes-heading"
+                className="mt-3 text-balance text-[32px] font-semibold leading-[1.06] tracking-[-0.045em] md:text-[46px]"
+              >
+                One timer. <span className="block text-white/35">A mood for every focus.</span>
+              </h2>
+              <p className="mx-auto mt-4 max-w-xl text-[14.5px] leading-7 text-white/50">
+                Six timer themes from Kairos for Android — obsidian glass, rainforest rain, vintage amber CRT,
+                terminal night, newsprint, and high-contrast yellow. Each one restyles the timer, fullscreen,
+                and navigation.
+              </p>
+            </div>
+
+            <div className="relative mt-14 lg:mt-20">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute left-1/2 top-[46%] hidden h-px w-full -translate-x-1/2 bg-gradient-to-r from-transparent via-white/[0.09] to-transparent lg:block"
+              />
+              <div
+                aria-hidden
+                className="pointer-events-none absolute left-1/2 top-[54%] h-[360px] w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-[100%] bg-[#6f5ef2]/[0.09] blur-[120px]"
+              />
+              <div className="theme-hide-scrollbar relative -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 pt-3 lg:mx-0 lg:grid lg:grid-cols-6 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-7 lg:pt-4">
+                {mobileThemes.map((theme, index) => (
+                  <figure
+                    key={theme.name}
+                    className="group relative w-[156px] shrink-0 snap-center hover:z-20 sm:w-[178px] lg:w-auto"
+                  >
+                    <div
+                      className="theme-fan-item relative"
+                      style={
+                        {
+                          "--theme-tilt": `${theme.tilt}deg`,
+                          "--theme-lift": `${theme.lift}px`,
+                        } as React.CSSProperties
+                      }
+                    >
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute -inset-x-7 -inset-y-8 rounded-[3.5rem] opacity-55 blur-3xl transition-opacity duration-700 group-hover:opacity-90"
+                        style={{
+                          background: `radial-gradient(ellipse at 50% 50%, ${theme.glow}80, transparent 68%)`,
+                        }}
+                      />
+                      <div className="theme-phone-frame relative rounded-[2.1rem] p-px">
+                        <div className="rounded-[calc(2.1rem-1px)] bg-[#06070a] p-[4px]">
+                          <div className="theme-phone-screen relative overflow-hidden rounded-[1.78rem] bg-black">
+                            <Image
+                              src={theme.image}
+                              alt={`${theme.name} Android timer theme`}
+                              placeholder="blur"
+                              sizes="(min-width: 1024px) 176px, 178px"
+                              className="h-auto w-full"
+                            />
+                            <div
+                              aria-hidden
+                              className="pointer-events-none absolute inset-0 bg-[linear-gradient(118deg,rgba(255,255,255,0.14),transparent_24%,transparent_70%,rgba(255,255,255,0.06))] opacity-70 mix-blend-screen"
+                            />
+                            <div
+                              aria-hidden
+                              className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-white/[0.09] to-transparent"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      <figcaption className="relative mt-4 text-center">
+                        <p
+                          className="font-mono text-[8.5px] font-medium uppercase tracking-[0.18em]"
+                          style={{ color: theme.glow }}
+                        >
+                          {String(index + 1).padStart(2, "0")} / {theme.category}
+                        </p>
+                        <p className="mt-1 text-[12px] font-semibold tracking-[-0.01em] text-white/85">
+                          {theme.name}
+                        </p>
+                      </figcaption>
+                    </div>
+                  </figure>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:mt-12 sm:flex-row sm:gap-8">
+              <Link
+                href="/download#android"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-5 text-[12px] font-semibold text-white/80 backdrop-blur transition-colors hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
+              >
+                <Smartphone className="h-3.5 w-3.5 text-[#b3a7ff]" aria-hidden />
+                See Kairos for Android
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+              <p className="text-center text-[11px] text-white/35 sm:text-left">
+                Styled themes are included with Pro · preview any theme free for 10 minutes
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* Desktop & mobile */}
         <section id="download" className="relative scroll-mt-20 overflow-hidden py-24 md:py-32" aria-labelledby="desktop-heading">
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 md:px-8 lg:grid-cols-2 lg:gap-16">
@@ -1071,6 +1249,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
               <ul className="mt-3 space-y-2 text-[12px] font-medium text-white/50">
                 <li><Link href="#features" className="transition-colors hover:text-white">Features</Link></li>
                 <li><Link href="#pricing" className="transition-colors hover:text-white">Pricing</Link></li>
+                <li><Link href="#themes" className="transition-colors hover:text-white">Themes</Link></li>
                 <li><Link href="#faq" className="transition-colors hover:text-white">FAQ</Link></li>
                 <li><Link href="/download" className="transition-colors hover:text-white">Desktop apps</Link></li>
                 <li><Link href="/download#android" className="transition-colors hover:text-white">Android</Link></li>
