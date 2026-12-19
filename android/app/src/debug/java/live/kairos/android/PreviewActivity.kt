@@ -311,52 +311,65 @@ private fun previewState(pomodoro: Boolean, date: LocalDate): UiState {
             complete = index >= 2,
         )
     }
-    val goals = listOf(
+    val demoHabits = listOf(
+        Triple("Read, regular book", "#8BC34A", 25L),
+        Triple("Self-care - Jogging", "#F59E0B", 20L),
+        Triple("Self-care - Workout", "#F43F5E", 40L),
+        Triple("Startup - Building", "#FB7185", 60L),
+        Triple("Startup - Learning", "#38BDF8", 30L),
+        Triple("Startup - Marketing", "#8B5CF6", 45L),
+        Triple("Writing practice", "#84CC16", 15L),
+    )
+    val patterns = listOf(
+        listOf(0, 75, 0, 0, 0, 0, 0),
+        listOf(80, 0, 95, 0, 90, 0, 0),
+        listOf(0, 0, 0, 0, 0, 0, 0),
+        listOf(0, 72, 86, 100, 100, 0, 0),
+        listOf(0, 0, 0, 0, 0, 0, 0),
+        listOf(0, 0, 0, 0, 0, 0, 0),
+        listOf(0, 0, 0, 0, 0, 0, 88),
+    )
+    val goals = demoHabits.mapIndexed { idx, (goalName, goalColor, targetMinutes) ->
+        val goalHeatmap = (0..29).map { index ->
+            val day = today.minusDays((29 - index).toLong())
+            val future = day > today
+            val scheduled = true
+            val pattern = if (future) 0 else patterns[idx % patterns.size][(day.dayOfWeek.value - 1).coerceIn(0, 6)]
+            val seconds = (targetMinutes * 60L * pattern / 100L).coerceAtLeast(0L)
+            val pct = if (targetMinutes > 0) seconds * 100.0 / (targetMinutes * 60.0) else 0.0
+            GoalDayDto(
+                date = day.toString(),
+                seconds = seconds,
+                targetSeconds = targetMinutes * 60L,
+                percent = pct,
+                scheduled = scheduled,
+                complete = pct >= 100.0,
+                future = future,
+            )
+        }
         GoalDto(
-            id = "g1",
-            name = "Deep work",
+            id = "g${idx + 1}",
+            name = goalName,
             itemId = "1",
             itemName = "Kairos app",
             itemPath = "Kairos app",
-            itemColor = "#E8623C",
-            periodType = "DAILY",
-            targetSeconds = 7200L,
+            itemColor = goalColor,
+            periodType = if (idx == 0 || idx == 6) "WEEKLY" else "DAILY",
+            targetSeconds = targetMinutes * 60L,
             isHabit = true,
             progress = GoalProgressDto(
-                actualSeconds = 5400L,
-                targetSeconds = 7200L,
+                actualSeconds = targetMinutes * 60L * 3 / 4,
+                targetSeconds = targetMinutes * 60L,
                 percent = 75.0,
-                remainingSeconds = 1800L,
-                status = "on_track",
+                remainingSeconds = targetMinutes * 15L,
+                status = if (idx % 2 == 0) "on_track" else "at_risk",
                 periodLabel = "Today",
             ),
-            streak = GoalStreakDto(current = 3, longest = 7, consistency = 0.82),
-            heatmap = heatmap,
+            streak = GoalStreakDto(current = (idx + 2) % 8 + 1, longest = idx + 5, consistency = 0.72),
+            heatmap = goalHeatmap,
             periods = periods,
-        ),
-        GoalDto(
-            id = "g2",
-            name = "Read 30 minutes",
-            itemId = "3",
-            itemName = "Deep work",
-            itemPath = "Kairos app / Deep work",
-            itemColor = "#69B7FF",
-            periodType = "DAILY",
-            targetSeconds = 1800L,
-            isHabit = true,
-            progress = GoalProgressDto(
-                actualSeconds = 1200L,
-                targetSeconds = 1800L,
-                percent = 66.7,
-                remainingSeconds = 600L,
-                status = "at_risk",
-                periodLabel = "Today",
-            ),
-            streak = GoalStreakDto(current = 1, longest = 4, consistency = 0.6),
-            heatmap = heatmap,
-            periods = periods,
-        ),
-    )
+        )
+    }
     return UiState(
         initialized = true,
         signedIn = true,

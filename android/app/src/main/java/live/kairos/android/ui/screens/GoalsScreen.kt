@@ -116,6 +116,15 @@ fun GoalsScreen(
         }
         Spacer(Modifier.height(16.dp))
 
+        if (state.goals.any { it.isHabit && it.status != "PAUSED" }) {
+            HabitStreaksCard(
+                state = state,
+                onRefresh = onRefresh,
+                onOpenGoal = onOpenGoal,
+            )
+            Spacer(Modifier.height(18.dp))
+        }
+
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatPill("Today", "$doneToday/${state.goals.size}", KairosColors.Success, Modifier.weight(1f))
             StatPill("Best streak", "$bestStreak", KairosColors.Warning, Modifier.weight(1f))
