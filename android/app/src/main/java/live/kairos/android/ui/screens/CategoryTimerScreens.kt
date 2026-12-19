@@ -8,7 +8,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -1124,7 +1131,7 @@ private fun OrganicTimerLayout(
 
 
 // ---------------------------------------------------------------------------
-// Glass / Aurora: hyper-realistic Apple-style liquid glass.
+// Glass / Aurora: refined Apple-style Liquid Glass controls on soft wallpapers.
 // ---------------------------------------------------------------------------
 @Composable
 private fun LiquidGlassSurface(
@@ -1134,61 +1141,45 @@ private fun LiquidGlassSurface(
     accent: Color = Color.White,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val topFill = if (light) Color.White.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.20f)
-    val midFill = if (light) Color.White.copy(alpha = 0.46f) else Color.White.copy(alpha = 0.10f)
-    val bottomFill = if (light) Color.White.copy(alpha = 0.31f) else Color.White.copy(alpha = 0.055f)
-    val rimBright = Color.White.copy(alpha = if (light) 0.98f else 0.86f)
-    val rimMid = Color.White.copy(alpha = if (light) 0.52f else 0.30f)
-    val rimEdge = if (light) Color(0xFF6886A8).copy(alpha = 0.34f) else Color.White.copy(alpha = 0.42f)
-    val innerDark = Color.Black.copy(alpha = if (light) 0.12f else 0.28f)
+    val topFill = if (light) Color.White.copy(alpha = 0.64f) else Color.White.copy(alpha = 0.17f)
+    val midFill = if (light) Color.White.copy(alpha = 0.44f) else Color.White.copy(alpha = 0.085f)
+    val bottomFill = if (light) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.055f)
+    val rimTop = Color.White.copy(alpha = if (light) 0.92f else 0.62f)
+    val rimMid = Color.White.copy(alpha = if (light) 0.35f else 0.16f)
+    val rimBottom = if (light) Color(0xFF40557A).copy(alpha = 0.16f) else Color.White.copy(alpha = 0.24f)
     Box(
         modifier
-            .shadow(18.dp, shape, clip = false)
+            .shadow(12.dp, shape, clip = false)
             .clip(shape)
             .background(Brush.verticalGradient(listOf(topFill, midFill, bottomFill)))
-            .border(1.25.dp, Brush.linearGradient(listOf(rimBright, rimMid, rimEdge, rimBright)), shape),
+            .border(0.9.dp, Brush.verticalGradient(listOf(rimTop, rimMid, rimBottom)), shape),
     ) {
         Canvas(Modifier.matchParentSize()) {
+            // Soft top specular reflection.
             drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = if (light) 0.62f else 0.30f), Color.Transparent),
-                    center = Offset(size.width * 0.16f, -size.height * 0.12f),
-                    radius = size.width * 0.82f,
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.White.copy(alpha = if (light) 0.32f else 0.14f), Color.Transparent),
+                    endY = size.height * 0.46f,
                 ),
             )
+            // Subtle accent reflected from the wallpaper at the lower edge.
             drawRect(
                 brush = Brush.radialGradient(
-                    colors = listOf(accent.copy(alpha = if (light) 0.20f else 0.19f), Color.Transparent),
-                    center = Offset(size.width * 0.94f, size.height * 1.06f),
-                    radius = size.width * 0.80f,
+                    colors = listOf(accent.copy(alpha = if (light) 0.09f else 0.07f), Color.Transparent),
+                    center = Offset(size.width * 0.84f, size.height * 1.08f),
+                    radius = size.width * 0.78f,
                 ),
             )
-            val sheen = Path().apply {
-                moveTo(size.width * 0.04f, 0f)
-                lineTo(size.width * 0.28f, 0f)
-                lineTo(size.width * 0.15f, size.height)
-                lineTo(-size.width * 0.08f, size.height)
-                close()
-            }
-            drawPath(sheen, Color.White.copy(alpha = if (light) 0.20f else 0.085f))
-            val lowerSheen = Path().apply {
-                moveTo(size.width * 0.76f, 0f)
-                lineTo(size.width * 0.86f, 0f)
-                lineTo(size.width * 0.72f, size.height)
-                lineTo(size.width * 0.62f, size.height)
-                close()
-            }
-            drawPath(lowerSheen, accent.copy(alpha = if (light) 0.08f else 0.06f))
         }
         Box(
             Modifier
                 .matchParentSize()
-                .padding(1.4.dp)
+                .padding(1.dp)
                 .clip(shape)
                 .border(
-                    0.9.dp,
+                    0.7.dp,
                     Brush.verticalGradient(
-                        listOf(innerDark, Color.Transparent, Color.White.copy(alpha = if (light) 0.34f else 0.20f)),
+                        listOf(Color.Transparent, Color.Black.copy(alpha = if (light) 0.055f else 0.16f)),
                     ),
                     shape,
                 ),
@@ -1219,26 +1210,21 @@ private fun LiquidGlassTimerLayout(
     val light = style.bgTop.luminance() > 0.45f
     val ink = style.ink
     val pill = RoundedCornerShape(50)
-    val rimBright = Color.White.copy(alpha = if (light) 0.98f else 0.88f)
-    val rimSoft = Color.White.copy(alpha = if (light) 0.50f else 0.28f)
-    val rimEdge = if (light) Color(0xFF6886A8).copy(alpha = 0.34f) else Color.White.copy(alpha = 0.40f)
-
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(style.bgTop, style.bgBottom)))) {
         Canvas(Modifier.matchParentSize()) {
-            drawRetroBackground(style)
-            // Soft luminous light-field behind the glass.
-            val orbs = listOf(
-                Triple(Offset(size.width * 0.02f, size.height * 0.10f), size.width * 1.02f, style.accent),
-                Triple(Offset(size.width * 1.00f, size.height * 0.30f), size.width * 0.94f, style.accentAlt),
-                Triple(Offset(size.width * 0.16f, size.height * 0.64f), size.width * 0.98f, style.accent),
-                Triple(Offset(size.width * 0.88f, size.height * 0.94f), size.width * 1.05f, style.accentAlt),
+            // Smooth wallpapers with large softly-blurred color fields (no hard bands).
+            val fields = listOf(
+                Triple(Offset(size.width * 0.02f, size.height * 0.14f), size.width * 1.08f, style.accent),
+                Triple(Offset(size.width * 0.98f, size.height * 0.32f), size.width * 0.98f, style.accentAlt),
+                Triple(Offset(size.width * 0.12f, size.height * 0.66f), size.width * 1.02f, style.accentAlt),
+                Triple(Offset(size.width * 0.88f, size.height * 0.96f), size.width * 1.08f, style.accent),
             )
-            orbs.forEach { (centerPoint, radius, color) ->
+            fields.forEachIndexed { index, (centerPoint, radius, color) ->
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            color.copy(alpha = if (light) 0.46f else 0.56f),
-                            color.copy(alpha = if (light) 0.15f else 0.18f),
+                            color.copy(alpha = if (light) 0.42f else 0.50f),
+                            color.copy(alpha = if (light) 0.16f else 0.18f),
                             Color.Transparent,
                         ),
                         center = centerPoint,
@@ -1250,9 +1236,16 @@ private fun LiquidGlassTimerLayout(
             }
             drawRect(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = if (light) 0.55f else 0.18f), Color.Transparent),
-                    center = Offset(size.width * 0.18f, size.height * 0.06f),
-                    radius = size.width * 0.85f,
+                    colors = listOf(Color.White.copy(alpha = if (light) 0.62f else 0.16f), Color.Transparent),
+                    center = Offset(size.width * 0.14f, size.height * 0.04f),
+                    radius = size.width * 0.88f,
+                ),
+            )
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, Color.Black.copy(alpha = if (light) 0.035f else 0.22f)),
+                    startY = size.height * 0.72f,
+                    endY = size.height,
                 ),
             )
         }
@@ -1260,98 +1253,60 @@ private fun LiquidGlassTimerLayout(
             Modifier
                 .fillMaxSize()
                 .then(if (fullScreen) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier)
-                .padding(horizontal = 15.dp, vertical = 10.dp),
+                .padding(horizontal = 17.dp, vertical = 10.dp),
         ) {
-            // Floating glass brand island + separate circular controls.
+            // Minimal top bar.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (fullScreen) {
                     LiquidGlassSurface(
-                        modifier = Modifier.height(46.dp),
+                        modifier = Modifier.height(42.dp),
                         shape = pill,
                         light = light,
                         accent = style.accent,
                     ) {
                         Box(
-                            Modifier.clickable(onClick = actions.onExitFullScreen).padding(horizontal = 15.dp, vertical = 11.dp),
+                            Modifier.clickable(onClick = actions.onExitFullScreen).padding(horizontal = 14.dp, vertical = 10.dp),
                         ) {
                             Text(
                                 "EXIT",
                                 fontFamily = style.labelFont,
                                 fontSize = 8.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.1.sp,
+                                letterSpacing = 1.sp,
                                 color = ink,
                             )
                         }
                     }
-                    Spacer(Modifier.width(9.dp))
+                    Spacer(Modifier.width(10.dp))
                 }
-                LiquidGlassSurface(
-                    modifier = Modifier.height(48.dp),
-                    shape = pill,
-                    light = light,
-                    accent = style.accent,
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.radialGradient(
-                                        listOf(
-                                            Color.White.copy(alpha = if (light) 0.82f else 0.34f),
-                                            Color.White.copy(alpha = if (light) 0.24f else 0.08f),
-                                        ),
-                                        center = Offset(10.dp.value, 8.dp.value),
-                                        radius = 26f,
-                                    ),
-                                )
-                                .border(1.dp, Color.White.copy(alpha = if (light) 0.95f else 0.58f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                "K",
-                                fontFamily = style.titleFont,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ink,
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                style.brandTitle,
-                                fontFamily = style.titleFont,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = style.brandSpacing.sp,
-                                color = ink,
-                            )
-                            Text(
-                                style.brandSubtitle,
-                                fontFamily = style.labelFont,
-                                fontSize = 6.4.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.1.sp,
-                                color = ink.copy(alpha = 0.68f),
-                            )
-                        }
-                    }
+                Column {
+                    Text(
+                        style.brandTitle,
+                        fontFamily = style.titleFont,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = style.brandSpacing.sp,
+                        color = ink,
+                    )
+                    Text(
+                        if (state.offline) "OFFLINE · ${style.brandSubtitle}" else style.brandSubtitle,
+                        fontFamily = style.labelFont,
+                        fontSize = 6.4.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp,
+                        color = ink.copy(alpha = 0.62f),
+                    )
                 }
                 Spacer(Modifier.weight(1f))
                 if (fullScreen) {
                     LiquidGlassSurface(
-                        modifier = Modifier.height(46.dp),
+                        modifier = Modifier.height(42.dp),
                         shape = pill,
                         light = light,
                         accent = style.accent,
                     ) {
                         Row(
-                            Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(Modifier.size(5.dp).clip(CircleShape).background(if (running) style.accent else ink.copy(alpha = 0.4f)))
@@ -1362,36 +1317,13 @@ private fun LiquidGlassTimerLayout(
                                 fontSize = 7.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.9.sp,
-                                color = ink.copy(alpha = 0.82f),
+                                color = ink.copy(alpha = 0.78f),
                             )
                         }
                     }
                 } else {
                     LiquidGlassSurface(
-                        modifier = Modifier.height(44.dp),
-                        shape = pill,
-                        light = light,
-                        accent = style.accent,
-                    ) {
-                        Row(
-                            Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(Modifier.size(5.dp).clip(CircleShape).background(ink))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                if (state.offline) "OFFLINE" else "SYNC",
-                                fontFamily = style.labelFont,
-                                fontSize = 7.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.7.sp,
-                                color = ink,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(7.dp))
-                    LiquidGlassSurface(
-                        modifier = Modifier.size(44.dp),
+                        modifier = Modifier.size(42.dp),
                         shape = CircleShape,
                         light = light,
                         accent = style.accent,
@@ -1404,35 +1336,35 @@ private fun LiquidGlassTimerLayout(
                                 state.initials.ifEmpty { "AC" },
                                 fontFamily = style.labelFont,
                                 fontSize = 8.5.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = ink,
                             )
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(13.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         "Focus",
                         fontFamily = style.titleFont,
-                        fontSize = 28.sp,
+                        fontSize = 34.sp,
                         fontWeight = FontWeight.SemiBold,
-                        letterSpacing = (-0.7).sp,
+                        letterSpacing = (-1).sp,
                         color = ink,
                     )
                     Spacer(Modifier.height(1.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(style.accent))
+                        Box(Modifier.size(5.dp).clip(CircleShape).background(style.accent))
                         Spacer(Modifier.width(5.dp))
                         Text(
                             statusLine,
                             fontFamily = style.labelFont,
                             fontSize = 8.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.9.sp,
-                            color = ink.copy(alpha = 0.74f),
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.6.sp,
+                            color = ink.copy(alpha = 0.64f),
                         )
                     }
                 }
@@ -1455,30 +1387,42 @@ private fun LiquidGlassTimerLayout(
                                     .then(
                                         if (selected) {
                                             Modifier
-                                                .background(Brush.verticalGradient(listOf(style.accent, style.accentAlt)))
-                                                .border(0.8.dp, Color.White.copy(alpha = 0.62f), RoundedCornerShape(17.dp))
+                                                .background(
+                                                    Brush.verticalGradient(
+                                                        if (light) {
+                                                            listOf(Color.White.copy(alpha = 0.86f), Color.White.copy(alpha = 0.58f))
+                                                        } else {
+                                                            listOf(Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.13f))
+                                                        },
+                                                    ),
+                                                )
+                                                .border(
+                                                    0.7.dp,
+                                                    Color.White.copy(alpha = if (light) 0.92f else 0.34f),
+                                                    RoundedCornerShape(17.dp),
+                                                )
                                         } else {
                                             Modifier
                                         },
                                     )
                                     .clickable { actions.onSelectMode(itemMode) }
-                                    .padding(horizontal = 11.dp),
+                                    .padding(horizontal = 12.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     itemLabel,
                                     fontFamily = style.labelFont,
                                     fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.5.sp,
-                                    color = if (selected) style.accentInk else ink.copy(alpha = 0.72f),
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    letterSpacing = 0.3.sp,
+                                    color = if (selected) ink else ink.copy(alpha = 0.58f),
                                 )
                             }
                         }
                     }
                 }
                 if (!fullScreen) {
-                    Spacer(Modifier.width(7.dp))
+                    Spacer(Modifier.width(8.dp))
                     LiquidGlassSurface(
                         modifier = Modifier.size(40.dp),
                         shape = CircleShape,
@@ -1488,433 +1432,170 @@ private fun LiquidGlassTimerLayout(
                         Box(
                             Modifier.fillMaxSize().clickable { actions.onEnterFullScreen(mode) },
                             contentAlignment = Alignment.Center,
-                        ) { FullscreenCorners(ink) }
-                    }
-                }
-            }
-            // Hyper-real refractive glass orb.
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                BoxWithConstraints(contentAlignment = Alignment.Center) {
-                    val orb = minOf(maxWidth - 2.dp, maxHeight - 10.dp).coerceIn(200.dp, 356.dp)
-                    Box(Modifier.size(orb), contentAlignment = Alignment.Center) {
-                        Canvas(Modifier.matchParentSize()) {
-                            val c = center
-                            val haloR = size.minDimension * 0.62f
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        style.accent.copy(alpha = if (light) 0.32f else 0.46f),
-                                        style.accentAlt.copy(alpha = if (light) 0.12f else 0.18f),
-                                        Color.Transparent,
-                                    ),
-                                    center = c,
-                                    radius = haloR,
-                                ),
-                                radius = haloR,
-                                center = c,
-                            )
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(style.accentAlt.copy(alpha = 0.24f), Color.Transparent),
-                                    center = Offset(c.x + size.minDimension * 0.16f, c.y + size.minDimension * 0.18f),
-                                    radius = haloR * 0.65f,
-                                ),
-                                radius = haloR * 0.65f,
-                                center = Offset(c.x + size.minDimension * 0.16f, c.y + size.minDimension * 0.18f),
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .shadow(26.dp, CircleShape, clip = false)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(
-                                            if (light) Color.White.copy(alpha = 0.52f) else Color.White.copy(alpha = 0.17f),
-                                            style.panelTop.copy(alpha = if (light) 0.28f else 0.26f),
-                                            style.panelBottom.copy(alpha = if (light) 0.42f else 0.62f),
-                                        ),
-                                    ),
-                                )
-                                .border(
-                                    1.4.dp,
-                                    Brush.linearGradient(
-                                        listOf(rimBright, rimSoft, rimEdge, rimBright),
-                                    ),
-                                    CircleShape,
-                                ),
-                            contentAlignment = Alignment.Center,
                         ) {
-                            Canvas(Modifier.matchParentSize()) {
-                                val c = center
-                                val R = size.minDimension / 2f
-                                // Interior refraction field.
-                                drawRect(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(
-                                            style.accent.copy(alpha = if (light) 0.36f else 0.46f),
-                                            Color.Transparent,
-                                        ),
-                                        center = Offset(c.x + R * 0.34f, c.y + R * 0.48f),
-                                        radius = R * 1.12f,
-                                    ),
-                                )
-                                drawRect(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(
-                                            style.accentAlt.copy(alpha = if (light) 0.30f else 0.40f),
-                                            Color.Transparent,
-                                        ),
-                                        center = Offset(c.x - R * 0.34f, c.y - R * 0.42f),
-                                        radius = R * 1.18f,
-                                    ),
-                                )
-                                drawRect(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(
-                                            Color.White.copy(alpha = if (light) 0.72f else 0.34f),
-                                            Color.Transparent,
-                                        ),
-                                        center = Offset(c.x - R * 0.34f, c.y - R * 0.56f),
-                                        radius = R * 0.86f,
-                                    ),
-                                )
-                                drawRect(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(
-                                            Color.Transparent,
-                                            Color.Transparent,
-                                            Color.Black.copy(alpha = if (light) 0.10f else 0.26f),
-                                        ),
-                                        center = c,
-                                        radius = R * 1.18f,
-                                    ),
-                                )
-                                // Lens ring / glass thickness around the edge.
-                                drawCircle(
-                                    brush = Brush.sweepGradient(
-                                        listOf(
-                                            style.accentAlt.copy(alpha = 0.38f),
-                                            Color.White.copy(alpha = 0.20f),
-                                            style.accent.copy(alpha = 0.36f),
-                                            Color.White.copy(alpha = 0.24f),
-                                            style.accentAlt.copy(alpha = 0.38f),
-                                        ),
-                                        center = c,
-                                    ),
-                                    radius = R - 11.dp.toPx(),
-                                    center = c,
-                                    style = Stroke(16.dp.toPx()),
-                                )
-                                drawCircle(
-                                    color = Color.Black.copy(alpha = if (light) 0.11f else 0.24f),
-                                    radius = R - 22.dp.toPx(),
-                                    center = c,
-                                    style = Stroke(1.6.dp.toPx()),
-                                )
-                                drawCircle(
-                                    color = Color.White.copy(alpha = if (light) 0.54f else 0.30f),
-                                    radius = R - 25.dp.toPx(),
-                                    center = c,
-                                    style = Stroke(1.dp.toPx()),
-                                )
-                                // Glass progress track with inset shadow.
-                                val trackR = R - 44.dp.toPx()
-                                val trackStroke = 20.dp.toPx()
-                                drawCircle(
-                                    color = Color.Black.copy(alpha = if (light) 0.11f else 0.24f),
-                                    radius = trackR,
-                                    center = c,
-                                    style = Stroke(trackStroke + 5.dp.toPx()),
-                                )
-                                drawCircle(
-                                    brush = Brush.sweepGradient(
-                                        listOf(
-                                            Color.White.copy(alpha = if (light) 0.76f else 0.36f),
-                                            Color.White.copy(alpha = if (light) 0.28f else 0.08f),
-                                            Color.White.copy(alpha = if (light) 0.62f else 0.26f),
-                                            Color.White.copy(alpha = if (light) 0.28f else 0.08f),
-                                            Color.White.copy(alpha = if (light) 0.76f else 0.36f),
-                                        ),
-                                        center = c,
-                                    ),
-                                    radius = trackR,
-                                    center = c,
-                                    style = Stroke(trackStroke),
-                                )
-                                drawCircle(
-                                    color = Color.White.copy(alpha = if (light) 0.50f else 0.24f),
-                                    radius = trackR - trackStroke * 0.32f,
-                                    center = c,
-                                    style = Stroke(1.1.dp.toPx()),
-                                )
-                                val sweep = 360f * progress.coerceIn(0f, 1f)
-                                if (sweep > 0f) {
-                                    drawArc(
-                                        color = style.accent.copy(alpha = 0.20f),
-                                        startAngle = -90f,
-                                        sweepAngle = sweep,
-                                        useCenter = false,
-                                        topLeft = Offset(c.x - trackR, c.y - trackR),
-                                        size = Size(trackR * 2f, trackR * 2f),
-                                        style = Stroke(trackStroke + 22.dp.toPx(), cap = StrokeCap.Round),
-                                    )
-                                    drawArc(
-                                        color = style.accent.copy(alpha = 0.36f),
-                                        startAngle = -90f,
-                                        sweepAngle = sweep,
-                                        useCenter = false,
-                                        topLeft = Offset(c.x - trackR, c.y - trackR),
-                                        size = Size(trackR * 2f, trackR * 2f),
-                                        style = Stroke(trackStroke + 10.dp.toPx(), cap = StrokeCap.Round),
-                                    )
-                                    drawArc(
-                                        brush = Brush.linearGradient(
-                                            colors = listOf(style.accent, style.accentAlt, Color.White.copy(alpha = 0.95f)),
-                                            start = Offset(c.x - trackR, c.y - trackR),
-                                            end = Offset(c.x + trackR, c.y + trackR),
-                                        ),
-                                        startAngle = -90f,
-                                        sweepAngle = sweep,
-                                        useCenter = false,
-                                        topLeft = Offset(c.x - trackR, c.y - trackR),
-                                        size = Size(trackR * 2f, trackR * 2f),
-                                        style = Stroke(trackStroke, cap = StrokeCap.Round),
-                                    )
-                                    drawArc(
-                                        color = Color.White.copy(alpha = 0.78f),
-                                        startAngle = -90f,
-                                        sweepAngle = minOf(sweep, 96f),
-                                        useCenter = false,
-                                        topLeft = Offset(c.x - trackR + 4.6.dp.toPx(), c.y - trackR + 4.6.dp.toPx()),
-                                        size = Size((trackR - 4.6.dp.toPx()) * 2f, (trackR - 4.6.dp.toPx()) * 2f),
-                                        style = Stroke(3.2.dp.toPx(), cap = StrokeCap.Round),
-                                    )
-                                    val angle = Math.toRadians((-90f + sweep).toDouble())
-                                    val knob = Offset(
-                                        c.x + cos(angle).toFloat() * trackR,
-                                        c.y + sin(angle).toFloat() * trackR,
-                                    )
-                                    drawCircle(style.accent.copy(alpha = 0.46f), 21.dp.toPx(), knob)
-                                    drawCircle(style.accentAlt.copy(alpha = 0.24f), 15.dp.toPx(), knob)
-                                    drawCircle(Color.White.copy(alpha = 0.96f), 10.dp.toPx(), knob)
-                                    drawCircle(style.accent, 5.2.dp.toPx(), knob)
-                                    drawCircle(Color.White.copy(alpha = 0.78f), 1.9.dp.toPx(), knob - Offset(1.6.dp.toPx(), 1.6.dp.toPx()))
-                                }
-                                // Broad specular crescents over the glass dome.
-                                drawArc(
-                                    color = Color.White.copy(alpha = if (light) 0.82f else 0.52f),
-                                    startAngle = 204f,
-                                    sweepAngle = 82f,
-                                    useCenter = false,
-                                    topLeft = Offset(c.x - R * 0.84f, c.y - R * 0.84f),
-                                    size = Size(R * 1.68f, R * 1.68f),
-                                    style = Stroke(9.dp.toPx(), cap = StrokeCap.Round),
-                                )
-                                drawArc(
-                                    color = Color.White.copy(alpha = if (light) 0.34f else 0.18f),
-                                    startAngle = 197f,
-                                    sweepAngle = 102f,
-                                    useCenter = false,
-                                    topLeft = Offset(c.x - R * 0.88f, c.y - R * 0.88f),
-                                    size = Size(R * 1.76f, R * 1.76f),
-                                    style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
-                                )
-                                drawArc(
-                                    brush = Brush.linearGradient(
-                                        listOf(style.accentAlt.copy(alpha = 0.42f), Color.White.copy(alpha = 0.28f)),
-                                    ),
-                                    startAngle = 22f,
-                                    sweepAngle = 62f,
-                                    useCenter = false,
-                                    topLeft = Offset(c.x - R * 0.79f, c.y - R * 0.79f),
-                                    size = Size(R * 1.58f, R * 1.58f),
-                                    style = Stroke(4.4.dp.toPx(), cap = StrokeCap.Round),
-                                )
-                                drawCircle(
-                                    color = Color.White.copy(alpha = if (light) 0.92f else 0.72f),
-                                    radius = 3.8.dp.toPx(),
-                                    center = Offset(c.x - R * 0.43f, c.y - R * 0.60f),
-                                )
-                                drawCircle(
-                                    color = Color.White.copy(alpha = 0.46f),
-                                    radius = 2.dp.toPx(),
-                                    center = Offset(c.x - R * 0.30f, c.y - R * 0.66f),
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                LiquidGlassSurface(
-                                    modifier = Modifier.height(24.dp),
-                                    shape = pill,
-                                    light = light,
-                                    accent = style.accent,
-                                ) {
-                                    Box(
-                                        Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    ) {
-                                        Text(
-                                            if (isPomodoro) style.modePomo else headerLeft,
-                                            fontFamily = style.labelFont,
-                                            fontSize = 7.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 1.5.sp,
-                                            color = ink.copy(alpha = 0.78f),
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    retroTimeText(displaySeconds),
-                                    fontFamily = style.timerFont,
-                                    fontSize = (orb.value * 0.205f).coerceAtMost(66f).sp,
-                                    fontWeight = style.timerWeight,
-                                    fontStyle = if (style.timerItalic) FontStyle.Italic else FontStyle.Normal,
-                                    letterSpacing = style.timerSpacing.sp,
-                                    color = ink,
-                                    style = TextStyle(
-                                        fontFeatureSettings = "tnum",
-                                        shadow = Shadow(
-                                            color = style.accent.copy(alpha = if (light) 0.22f else 0.48f),
-                                            blurRadius = 16f,
-                                        ),
-                                    ),
-                                    maxLines = 1,
-                                )
-                                Spacer(Modifier.height(5.dp))
-                                Text(
-                                    footerLeft,
-                                    fontFamily = style.labelFont,
-                                    fontSize = 8.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.1.sp,
-                                    color = ink.copy(alpha = 0.74f),
-                                )
-                            }
-                            Box(
-                                Modifier.matchParentSize().border(
-                                    1.6.dp,
-                                    Brush.linearGradient(listOf(rimBright, rimSoft, rimEdge, rimBright)),
-                                    CircleShape,
-                                ),
+                            Icon(
+                                Icons.Outlined.Fullscreen,
+                                contentDescription = "Full screen timer",
+                                tint = ink,
+                                modifier = Modifier.size(19.dp),
                             )
                         }
                     }
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            // Clean typographic timer hero directly over the wallpaper.
+            Column(
+                Modifier.weight(1f).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
                 LiquidGlassSurface(
-                    modifier = Modifier.height(26.dp),
+                    modifier = Modifier.height(27.dp),
                     shape = pill,
                     light = light,
                     accent = style.accent,
                 ) {
-                    Row(
-                        Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(Modifier.size(5.dp).clip(CircleShape).background(if (running) style.accent else ink.copy(alpha = 0.4f)))
-                        Spacer(Modifier.width(5.dp))
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
                         Text(
-                            if (running) "LIVE" else "READY",
-                            fontFamily = style.labelFont,
-                            fontSize = 7.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp,
-                            color = ink.copy(alpha = 0.82f),
-                        )
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                LiquidGlassSurface(
-                    modifier = Modifier.height(26.dp),
-                    shape = pill,
-                    light = light,
-                    accent = style.accent,
-                ) {
-                    Box(Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) {
-                        Text(
-                            "LIQUID GLASS",
+                            if (isPomodoro) style.modePomo else headerLeft,
                             fontFamily = style.labelFont,
                             fontSize = 7.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.3.sp,
-                            color = ink.copy(alpha = 0.64f),
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.5.sp,
+                            color = ink.copy(alpha = 0.70f),
                         )
                     }
                 }
-            }
-            Spacer(Modifier.height(6.dp))
-            LiquidGlassSurface(
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                shape = pill,
-                light = light,
-                accent = style.accent,
-            ) {
+                Spacer(Modifier.height(12.dp))
+                BoxWithConstraints(contentAlignment = Alignment.Center) {
+                    val timeSize = if (fullScreen) 94.sp else 84.sp
+                    Text(
+                        retroTimeText(displaySeconds),
+                        fontFamily = style.timerFont,
+                        fontSize = timeSize,
+                        fontWeight = style.timerWeight,
+                        fontStyle = if (style.timerItalic) FontStyle.Italic else FontStyle.Normal,
+                        letterSpacing = style.timerSpacing.sp,
+                        color = ink,
+                        style = TextStyle(
+                            fontFeatureSettings = "tnum",
+                            shadow = Shadow(
+                                color = Color.Black.copy(alpha = if (light) 0.16f else 0.38f),
+                                blurRadius = 18f,
+                                offset = Offset(0f, 5f),
+                            ),
+                        ),
+                        maxLines = 1,
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                // Slim frosted progress capsule.
                 Box(
-                    Modifier.clickable(onClick = actions.onEdit).padding(horizontal = 14.dp, vertical = 7.dp),
-                    contentAlignment = Alignment.Center,
+                    Modifier
+                        .fillMaxWidth(0.82f)
+                        .height(10.dp)
+                        .shadow(6.dp, pill, clip = false)
+                        .clip(pill)
+                        .background(if (light) Color.White.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.10f))
+                        .border(
+                            0.8.dp,
+                            Brush.verticalGradient(
+                                listOf(Color.White.copy(alpha = if (light) 0.72f else 0.30f), Color.White.copy(alpha = 0.16f)),
+                            ),
+                            pill,
+                        ),
+                ) {
+                    if (progress > 0f) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth(progress.coerceIn(0f, 1f))
+                                .fillMaxHeight()
+                                .clip(pill)
+                                .background(Brush.horizontalGradient(listOf(style.accent, style.accentAlt))),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(9.dp))
+                Row(
+                    Modifier.fillMaxWidth(0.82f),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        style.editLabel,
+                        footerLeft,
                         fontFamily = style.labelFont,
                         fontSize = 8.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        color = ink,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.7.sp,
+                        color = ink.copy(alpha = 0.64f),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        if (running) "LIVE" else "READY",
+                        fontFamily = style.labelFont,
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.7.sp,
+                        color = ink.copy(alpha = 0.64f),
                     )
                 }
             }
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    style.projectLabel,
-                    modifier = Modifier.width(62.dp),
-                    fontFamily = style.labelFont,
-                    fontSize = 7.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.1.sp,
-                    color = ink.copy(alpha = 0.68f),
-                )
+            // Bottom floating Liquid Glass controls.
+            LiquidGlassSurface(
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(24.dp),
+                light = light,
+                accent = style.accent,
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                    CategoryProjectPicker(
+                        style = style,
+                        state = state,
+                        selectedProject = selectedProject,
+                        onProject = actions.onProject,
+                        modifier = Modifier.fillMaxWidth(),
+                        backgroundColor = Color.Transparent,
+                        borderColor = Color.Transparent,
+                        contentColor = ink,
+                        borderWidth = 0.dp,
+                        cornerRadius = 24.dp,
+                        textSize = 12.5.sp,
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 LiquidGlassSurface(
-                    modifier = Modifier.weight(1f).height(46.dp),
-                    shape = RoundedCornerShape(23.dp),
+                    modifier = Modifier.size(54.dp),
+                    shape = CircleShape,
                     light = light,
                     accent = style.accent,
                 ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                        CategoryProjectPicker(
-                            style = style,
-                            state = state,
-                            selectedProject = selectedProject,
-                            onProject = actions.onProject,
-                            modifier = Modifier.fillMaxWidth(),
-                            backgroundColor = Color.Transparent,
-                            borderColor = Color.Transparent,
-                            contentColor = ink,
-                            borderWidth = 0.dp,
-                            cornerRadius = 23.dp,
-                            textSize = 12.5.sp,
+                    Box(
+                        Modifier.fillMaxSize().clickable(onClick = actions.onEdit),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Outlined.Edit,
+                            contentDescription = "Edit time",
+                            tint = ink,
+                            modifier = Modifier.size(19.dp),
                         )
                     }
                 }
-            }
-            Spacer(Modifier.height(9.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
                         .weight(1f)
                         .height(56.dp)
-                        .shadow(16.dp, pill, clip = false)
+                        .shadow(14.dp, pill, clip = false)
                         .clip(pill)
-                        .background(Brush.verticalGradient(listOf(style.accent, style.accentAlt)))
+                        .background(style.accent)
                         .border(
-                            1.2.dp,
+                            1.dp,
                             Brush.verticalGradient(
-                                listOf(Color.White.copy(alpha = 0.86f), Color.White.copy(alpha = 0.14f)),
+                                listOf(Color.White.copy(alpha = 0.44f), Color.White.copy(alpha = 0.05f), Color.Black.copy(alpha = 0.10f)),
                             ),
                             pill,
                         )
@@ -1924,29 +1605,26 @@ private fun LiquidGlassTimerLayout(
                     Canvas(Modifier.matchParentSize()) {
                         drawRect(
                             brush = Brush.radialGradient(
-                                colors = listOf(Color.White.copy(alpha = 0.36f), Color.Transparent),
-                                center = Offset(size.width * 0.16f, 0f),
-                                radius = size.width * 0.7f,
+                                colors = listOf(Color.White.copy(alpha = 0.20f), Color.Transparent),
+                                center = Offset(size.width * 0.18f, 0f),
+                                radius = size.width * 0.65f,
                             ),
                         )
-                        val gloss = Path().apply {
-                            moveTo(size.width * 0.12f, 0f)
-                            lineTo(size.width * 0.36f, 0f)
-                            lineTo(size.width * 0.28f, size.height)
-                            lineTo(size.width * 0.04f, size.height)
-                            close()
-                        }
-                        drawPath(gloss, Color.White.copy(alpha = 0.16f))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        PlayPauseGlyph(running, style.accentInk, size = 19.dp)
-                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            if (running) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                            contentDescription = null,
+                            tint = style.accentInk,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             label,
                             fontFamily = style.labelFont,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.2.sp,
                             color = style.accentInk,
                         )
                     }
@@ -1955,7 +1633,7 @@ private fun LiquidGlassTimerLayout(
                 val showPomodoroActions = isPomodoro && state.pomodoro.engaged
                 if (showPomodoroActions) {
                     LiquidGlassSurface(
-                        modifier = Modifier.size(56.dp),
+                        modifier = Modifier.size(54.dp),
                         shape = CircleShape,
                         light = light,
                         accent = style.accent,
@@ -1968,7 +1646,7 @@ private fun LiquidGlassTimerLayout(
                 }
                 if (showTimerStop || showPomodoroActions) {
                     LiquidGlassSurface(
-                        modifier = Modifier.size(56.dp),
+                        modifier = Modifier.size(54.dp),
                         shape = CircleShape,
                         light = light,
                         accent = style.accent,
@@ -1976,7 +1654,14 @@ private fun LiquidGlassTimerLayout(
                         Box(
                             Modifier.fillMaxSize().clickable(onClick = actions.onStop),
                             contentAlignment = Alignment.Center,
-                        ) { StopGlyph(ink, size = 17.dp) }
+                        ) {
+                            Icon(
+                                Icons.Outlined.Stop,
+                                contentDescription = "Stop timer",
+                                tint = ink,
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
                     }
                 }
             }

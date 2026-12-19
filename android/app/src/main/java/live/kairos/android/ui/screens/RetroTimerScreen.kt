@@ -451,9 +451,9 @@ private data class TimerDigitTypography(
 )
 
 private fun timerTypography(id: String): TimerDigitTypography = when (id) {
-    "glass-prism" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 1.8f)
-    "glass-frost" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 2.0f)
-    "glass-obsidian" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Normal, spacing = 1.4f)
+    "glass-prism" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Normal, spacing = 0.4f)
+    "glass-frost" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 0.7f)
+    "glass-obsidian" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Normal, spacing = 0.4f)
     "minimal-mono" -> TimerDigitTypography(FontFamily.Monospace, FontWeight.Light, spacing = 0f)
     "minimal-white" -> TimerDigitTypography(FontFamily.SansSerif, FontWeight.Light, spacing = 1.2f)
     "minimal-stone" -> TimerDigitTypography(FontFamily.Serif, FontWeight.Normal, spacing = 0f)
@@ -654,32 +654,32 @@ private val extraStyledThemes = listOf(
     styledTheme(
         id = "glass-prism", name = "Crystal Prism", categoryId = "glass",
         subtitle = "Pearl glass & prismatic light", brandSubtitle = "PRISM · CRYSTAL",
-        bgTop = Color(0xFFEEF1F8), bgBottom = Color(0xFFDDE4F2),
-        panelTop = Color(0xFFF8F9FE), panelBottom = Color(0xFFE9EDF8), inset = Color(0xFFFFFFFF),
-        ink = Color(0xFF1E2433), inkSoft = Color(0xFF69738C),
-        accent = Color(0xFF7C6CFF), accentAlt = Color(0xFF38C6D9), accentInk = Color(0xFFFFFFFF),
-        border = Color(0xFFB9C2DE), borderWidth = 1.3.dp, cornerRadius = 18.dp,
-        pattern = RetroPattern.PRISM_RAYS, headerLeft = "PRISM", headerMid = "SPECTRUM",
+        bgTop = Color(0xFFEDF2FB), bgBottom = Color(0xFFD5E0F4),
+        panelTop = Color(0xFFF8FAFF), panelBottom = Color(0xFFE8EFFA), inset = Color(0xFFFFFFFF),
+        ink = Color(0xFF0F172A), inkSoft = Color(0xFF64748B),
+        accent = Color(0xFF5B7CFA), accentAlt = Color(0xFF64B5FF), accentInk = Color(0xFFFFFFFF),
+        border = Color(0xFFBCCBE6), borderWidth = 1.2.dp, cornerRadius = 18.dp,
+        pattern = RetroPattern.NONE, headerLeft = "STOPWATCH",
     ),
     styledTheme(
         id = "glass-frost", name = "Frosted Ice", categoryId = "glass",
         subtitle = "Pale frost & ice crystals", brandSubtitle = "GLASS · FROST",
-        bgTop = Color(0xFFEAF4FA), bgBottom = Color(0xFFD3E5F1),
-        panelTop = Color(0xFFF7FBFE), panelBottom = Color(0xFFE4F0F8), inset = Color(0xFFFFFFFF),
-        ink = Color(0xFF173248), inkSoft = Color(0xFF64849B),
-        accent = Color(0xFF3F9EDB), accentAlt = Color(0xFF9B8CFF), accentInk = Color(0xFFFFFFFF),
-        border = Color(0xFFAECBDD), borderWidth = 1.3.dp, cornerRadius = 18.dp,
-        pattern = RetroPattern.FROST_CRYSTALS, headerLeft = "FROST", headerMid = "CRYSTAL",
+        bgTop = Color(0xFFEAF4FC), bgBottom = Color(0xFFD1E5F4),
+        panelTop = Color(0xFFF8FCFF), panelBottom = Color(0xFFE1EEF8), inset = Color(0xFFFFFFFF),
+        ink = Color(0xFF0E2A3C), inkSoft = Color(0xFF5E8098),
+        accent = Color(0xFF2F9BDF), accentAlt = Color(0xFF7CC8F5), accentInk = Color(0xFFFFFFFF),
+        border = Color(0xFFB3D2E4), borderWidth = 1.2.dp, cornerRadius = 18.dp,
+        pattern = RetroPattern.NONE, headerLeft = "STOPWATCH",
     ),
     styledTheme(
         id = "glass-obsidian", name = "Obsidian Glass", categoryId = "glass",
         subtitle = "Black glass & petrol sheen", brandSubtitle = "OBSIDIAN · GLASS",
-        bgTop = Color(0xFF07090E), bgBottom = Color(0xFF0D111A),
-        panelTop = Color(0xFF121620), panelBottom = Color(0xFF0C1018), inset = Color(0xFF171C28),
-        ink = Color(0xFFF2F6FF), inkSoft = Color(0xFF9BA6BD),
-        accent = Color(0xFF6EE7FF), accentAlt = Color(0xFFA78BFA), accentInk = Color(0xFF05080D),
-        border = Color(0xFF44506B), borderWidth = 1.3.dp, cornerRadius = 18.dp,
-        pattern = RetroPattern.OBSIDIAN_SHEEN, headerLeft = "OBSIDIAN", headerMid = "PETROL",
+        bgTop = Color(0xFF05070D), bgBottom = Color(0xFF0C1220),
+        panelTop = Color(0xFF131A2B), panelBottom = Color(0xFF0A101C), inset = Color(0xFF161E30),
+        ink = Color(0xFFF5F8FF), inkSoft = Color(0xFF96A3BD),
+        accent = Color(0xFF0A84FF), accentAlt = Color(0xFF64D2FF), accentInk = Color(0xFFFFFFFF),
+        border = Color(0xFF3D4A66), borderWidth = 1.2.dp, cornerRadius = 18.dp,
+        pattern = RetroPattern.NONE, headerLeft = "STOPWATCH",
     ),
     // Neon / cyberpunk
     styledTheme(
