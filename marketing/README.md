@@ -127,3 +127,15 @@ The script reads real screenshots from:
 - `web/public/brand/{kairos-mark,mac-timer,mac-menubar,mac-popover}.png`
 
 If product screenshots or copy change, update `src/render.mjs` and re-run. The refreshed root README banner is `web/public/brand/readme-banner.png`; copy it from `kairos-readme-banner-1600x400.png` after re-rendering.
+
+
+---
+
+## Campaign presentation — The Time Issue
+
+`deck/` holds the 12-slide editorial campaign presentation, deliberately separated from the dark Midnight Monolith landing-page system:
+
+- **Art direction:** warm uncoated paper, ink, vermilion, cobalt, forest and ochre; Instrument Serif display type, Geist Mono folios, hairline rules, folio numbers, paper grain, tape-mounted print plates.
+- **Narrative:** Cover → Editor's Note → The Readers → The Big Idea → Focus → Calendar → Goals & Habits → Everywhere → Campaign System → Daily Pages → Out in the World → Back Cover.
+- **Deliverables:** `deck/kairos-campaign-deck.html` (standalone interactive slideshow; arrows/space/click, `F` fullscreen), `deck/kairos-campaign-deck.pdf` (12 pages, 16:9), and `deck/slides/*.png` (1920 × 1080 per slide).
+- **Re-render:** `node marketing/src/render-deck.mjs` (see `deck/README.md`).
