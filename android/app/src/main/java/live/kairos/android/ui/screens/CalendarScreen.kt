@@ -1,14 +1,5 @@
 package live.kairos.android.ui.screens
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -46,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import live.kairos.android.data.*
@@ -56,7 +47,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
@@ -101,11 +91,9 @@ fun CalendarScreen(
     val haptic = LocalHapticFeedback.current
     val shiftDays = if (columns == 7) 7L else 1L
     var dragOffset by remember { mutableFloatStateOf(0f) }
-    var settleJob by remember { mutableStateOf<Job?>(null) }
     var didInitialScroll by remember { mutableStateOf(false) }
     var lastSelected by remember { mutableStateOf(selected) }
     var lastColumns by remember { mutableIntStateOf(columns) }
-    val dayTransitionMs = 260
 
     LaunchedEffect(selected, columns) {
         val columnsChanged = columns != lastColumns
@@ -113,9 +101,7 @@ fun CalendarScreen(
         if (!didInitialScroll || columnsChanged || todayEntered) {
             val base = if (selected == state.today) nowMinutes else 8 * 60
             val offset = ((base / 60f - 2.2f) * hourHeightState.value.value).coerceAtLeast(0f)
-            val target = with(density) { offset.dp.roundToPx() }
-            if (!didInitialScroll || columnsChanged) scrollState.scrollTo(target)
-            else scrollState.animateScrollTo(target)
+            scrollState.scrollTo(with(density) { offset.dp.roundToPx() })
             didInitialScroll = true
         }
         lastSelected = selected
@@ -133,9 +119,9 @@ fun CalendarScreen(
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         formatMonth(selected),
-                        fontSize = 16.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.5).sp,
+                        letterSpacing = (-0.6).sp,
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
@@ -145,13 +131,14 @@ fun CalendarScreen(
                             formatShortDate(selected)
                         },
                         modifier = Modifier.padding(bottom = 2.dp),
-                        fontSize = 9.5.sp,
-                        color = KairosColors.TextFaint,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = KairosColors.TextMuted,
                     )
                 }
             }
             if (selected != state.today) {
-                TextButton(onClick = onToday) { Text("Today", fontSize = 11.sp) }
+                TextButton(onClick = onToday) { Text("Today", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
             }
             TextButton(onClick = {
                 val start = defaultStart(selected, state.zone)
@@ -161,183 +148,189 @@ fun CalendarScreen(
             }) {
                 Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(3.dp))
-                Text("Add", fontSize = 11.sp)
+                Text("Add", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
 
-        val transitionKey = if (columns == 7) weekStart(selected, weekStartsOn) else selected
-        AnimatedContent(
-            targetState = transitionKey,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .clipToBounds()
-                .graphicsLayer { translationX = dragOffset },
-            transitionSpec = {
-                val forward = targetState > initialState
-                if (forward) {
-                    (slideInHorizontally(tween(dayTransitionMs, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(180)))
-                        .togetherWith(slideOutHorizontally(tween(dayTransitionMs, easing = FastOutSlowInEasing)) { -it } + fadeOut(tween(150)))
-                } else {
-                    (slideInHorizontally(tween(dayTransitionMs, easing = FastOutSlowInEasing)) { -it } + fadeIn(tween(180)))
-                        .togetherWith(slideOutHorizontally(tween(dayTransitionMs, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(150)))
-                }
-            },
-            label = "calendarDays",
-        ) { keyDate ->
-            val days = remember(keyDate, columns, weekStartsOn) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val dayViewportWidth = (maxWidth - 46.dp).coerceAtLeast(1.dp)
+            val dayWidth = dayViewportWidth / columns
+            val dayWidthPx = with(density) { dayWidth.toPx() }
+            val pageOffsetColumns = if (columns == 7) 7 else 1
+            val pageWidthPx = dayWidthPx * pageOffsetColumns
+            val baseOffsetPx = -pageOffsetColumns * dayWidthPx
+            val days = remember(selected, columns, weekStartsOn) {
                 if (columns == 7) {
-                    List(7) { weekStart(keyDate, weekStartsOn).plusDays(it.toLong()) }
+                    val start = weekStart(selected, weekStartsOn).minusDays(7)
+                    List(21) { start.plusDays(it.toLong()) }
                 } else {
-                    listOf(keyDate.minusDays(1), keyDate, keyDate.plusDays(1))
+                    List(5) { selected.minusDays(2).plusDays(it.toLong()) }
                 }
             }
-            val activeSelected = if (columns == 7) selected else keyDate
-            Column(Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 46.dp, end = 8.dp, top = 4.dp, bottom = 6.dp),
-                ) {
-                    days.forEach { day ->
-                        Column(
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(columns, pageWidthPx) {
+                        val swipeThreshold = 48.dp.toPx()
+                        var totalX = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { totalX = 0f },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                totalX += dragAmount
+                                dragOffset = totalX.coerceIn(-pageWidthPx, pageWidthPx)
+                            },
+                            onDragEnd = {
+                                val shift = when {
+                                    totalX <= -swipeThreshold -> shiftDays
+                                    totalX >= swipeThreshold -> -shiftDays
+                                    else -> 0L
+                                }
+                                dragOffset = 0f
+                                totalX = 0f
+                                if (shift != 0L) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onShiftDay(shift)
+                                }
+                            },
+                            onDragCancel = {
+                                dragOffset = 0f
+                                totalX = 0f
+                            },
+                        )
+                    },
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 46.dp)
+                            .clipToBounds(),
+                    ) {
+                        Row(
                             Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable { onSelectDate(day) }
-                                .padding(vertical = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                                .offset { IntOffset((baseOffsetPx + dragOffset).roundToInt(), 0) }
+                                .requiredWidth(dayWidth * days.size),
                         ) {
-                            Text(formatWeekday(day).uppercase(), fontSize = 8.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.Bold, color = if (day == state.today) KairosColors.Accent else KairosColors.TextFaint)
-                            Text("${day.dayOfMonth}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (day == state.today) KairosColors.Accent else KairosColors.Text)
-                            Text(formatDuration(daySeconds(day, state)), fontSize = 7.5.sp, color = KairosColors.TextFaint)
-                        }
-                    }
-                }
-
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .pointerInput(columns) {
-                            val swipeThreshold = 48.dp.toPx()
-                            var totalX = 0f
-                            detectHorizontalDragGestures(
-                                onDragStart = {
-                                    settleJob?.cancel()
-                                    totalX = 0f
-                                },
-                                onHorizontalDrag = { change, dragAmount ->
-                                    change.consume()
-                                    totalX += dragAmount
-                                    dragOffset = totalX.coerceIn(-size.width * 0.35f, size.width * 0.35f)
-                                },
-                                onDragEnd = {
-                                    if (abs(totalX) >= swipeThreshold) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onShiftDay(if (totalX < 0) shiftDays else -shiftDays)
-                                    }
-                                    val startOffset = dragOffset
-                                    if (startOffset != 0f) {
-                                        settleJob = scope.launch {
-                                            Animatable(startOffset).animateTo(
-                                                targetValue = 0f,
-                                                animationSpec = tween(dayTransitionMs, easing = FastOutSlowInEasing),
-                                            ) {
-                                                dragOffset = value
-                                            }
-                                        }
-                                    }
-                                    totalX = 0f
-                                },
-                                onDragCancel = {
-                                    val startOffset = dragOffset
-                                    if (startOffset != 0f) {
-                                        settleJob = scope.launch {
-                                            Animatable(startOffset).animateTo(
-                                                targetValue = 0f,
-                                                animationSpec = tween(dayTransitionMs, easing = FastOutSlowInEasing),
-                                            ) {
-                                                dragOffset = value
-                                            }
-                                        }
-                                    }
-                                    totalX = 0f
-                                },
-                            )
-                        }
-                        .pointerInput(Unit) {
-                            awaitEachGesture {
-                                awaitFirstDown(requireUnconsumed = false)
-                                var isPinch = false
-                                var event = awaitPointerEvent()
-                                do {
-                                    val pressed = event.changes.filter { it.pressed }
-                                    if (pressed.size >= 2) {
-                                        if (!isPinch) dragOffset = 0f
-                                        isPinch = true
-                                        val zoom = event.calculateZoom()
-                                        if (zoom != 1f) {
-                                            val centroid = event.calculateCentroid(useCurrent = true)
-                                            event.changes.forEach { it.consume() }
-                                            val oldHeight = hourHeightState.value
-                                            val oldPx = oldHeight.toPx()
-                                            val newHeight = (oldHeight * zoom).coerceIn(MinHourHeight, MaxHourHeight)
-                                            val newPx = newHeight.toPx()
-                                            if (newPx != oldPx) {
-                                                val hour = (scrollState.value + centroid.y) / oldPx
-                                                val newScroll = (hour * newPx - centroid.y).roundToInt().coerceAtLeast(0)
-                                                hourHeightState.value = newHeight
-                                                scope.launch { scrollState.scrollTo(newScroll) }
-                                            }
-                                        }
-                                    }
-                                    event = awaitPointerEvent()
-                                } while (event.changes.any { it.pressed })
-                            }
-                        },
-                ) {
-                    Column(Modifier.verticalScroll(scrollState)) {
-                        Row(Modifier.fillMaxWidth()) {
-                            Column(Modifier.width(46.dp)) {
-                                repeat(24) { hour ->
-                                    Box(Modifier.fillMaxWidth().height(hourHeight), contentAlignment = Alignment.TopEnd) {
-                                        Text(
-                                            formatHour(hour),
-                                            modifier = Modifier.padding(top = 2.dp, end = 8.dp),
-                                            fontSize = 8.sp,
-                                            color = KairosColors.TextFaint,
-                                        )
-                                    }
+                            days.forEach { day ->
+                                Column(
+                                    Modifier
+                                        .width(dayWidth)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { onSelectDate(day) }
+                                        .padding(vertical = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Text(formatWeekday(day).uppercase(), fontSize = 10.sp, letterSpacing = 0.9.sp, fontWeight = FontWeight.Bold, color = if (day == state.today) KairosColors.Accent else KairosColors.TextMuted)
+                                    Text("${day.dayOfMonth}", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = if (day == state.today) KairosColors.Accent else KairosColors.Text)
+                                    Text(formatDuration(daySeconds(day, state)), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = KairosColors.TextMuted)
                                 }
                             }
-                            Row(
-                                modifier = Modifier.weight(1f).height(hourHeight * 24),
-                            ) {
-                                days.forEachIndexed { index, day ->
-                                    DayColumn(
-                                        day = day,
-                                        sessions = sessionsForDay(day, state),
-                                        timer = if (day == state.today) state.timer else null,
-                                        timerElapsed = state.timerElapsed,
-                                        pomodoro = if (day == state.today) state.pomodoro else null,
-                                        zone = state.zone,
-                                        isToday = day == state.today,
-                                        isSelected = day == activeSelected,
-                                        hourHeight = hourHeight,
-                                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                                        onOpenSession = {
-                                            editorSession = it
-                                            editorStart = instantOf(it.startTime)
-                                            editorEnd = instantOf(it.endTime)
-                                        },
-                                        onAddAt = { minute ->
-                                            val start = instantAt(day, LocalTime.of(minute / 60, minute % 60), state.zone)
-                                            editorSession = null
-                                            editorStart = start
-                                            editorEnd = start.plusSeconds(3600)
-                                        },
-                                    )
-                                    if (index < days.lastIndex) {
-                                        Box(Modifier.width(1.dp).fillMaxHeight().background(KairosColors.Line))
+                        }
+                    }
+
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .pointerInput(Unit) {
+                                awaitEachGesture {
+                                    awaitFirstDown(requireUnconsumed = false)
+                                    var isPinch = false
+                                    var event = awaitPointerEvent()
+                                    do {
+                                        val pressed = event.changes.filter { it.pressed }
+                                        if (pressed.size >= 2) {
+                                            if (!isPinch) dragOffset = 0f
+                                            isPinch = true
+                                            val zoom = event.calculateZoom()
+                                            if (zoom != 1f) {
+                                                val centroid = event.calculateCentroid(useCurrent = true)
+                                                event.changes.forEach { it.consume() }
+                                                val oldHeight = hourHeightState.value
+                                                val oldPx = oldHeight.toPx()
+                                                val newHeight = (oldHeight * zoom).coerceIn(MinHourHeight, MaxHourHeight)
+                                                val newPx = newHeight.toPx()
+                                                if (newPx != oldPx) {
+                                                    val hour = (scrollState.value + centroid.y) / oldPx
+                                                    val newScroll = (hour * newPx - centroid.y).roundToInt().coerceAtLeast(0)
+                                                    hourHeightState.value = newHeight
+                                                    scope.launch { scrollState.scrollTo(newScroll) }
+                                                }
+                                            }
+                                        }
+                                        event = awaitPointerEvent()
+                                    } while (event.changes.any { it.pressed })
+                                }
+                            },
+                    ) {
+                        Column(Modifier.verticalScroll(scrollState)) {
+                            Row(Modifier.fillMaxWidth()) {
+                                Column(Modifier.width(46.dp)) {
+                                    repeat(24) { hour ->
+                                        Box(Modifier.fillMaxWidth().height(hourHeight), contentAlignment = Alignment.TopEnd) {
+                                            Text(
+                                                formatHour(hour),
+                                                modifier = Modifier.padding(top = 2.dp, end = 8.dp),
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = KairosColors.TextMuted,
+                                            )
+                                        }
+                                    }
+                                }
+                                Box(
+                                    Modifier
+                                        .weight(1f)
+                                        .height(hourHeight * 24)
+                                        .clipToBounds(),
+                                ) {
+                                    Row(
+                                        Modifier
+                                            .offset { IntOffset((baseOffsetPx + dragOffset).roundToInt(), 0) }
+                                            .requiredWidth(dayWidth * days.size)
+                                            .height(hourHeight * 24),
+                                    ) {
+                                        days.forEachIndexed { index, day ->
+                                            Box(
+                                                Modifier
+                                                    .width(dayWidth)
+                                                    .fillMaxHeight(),
+                                            ) {
+                                                DayColumn(
+                                                    day = day,
+                                                    sessions = sessionsForDay(day, state),
+                                                    timer = if (day == state.today) state.timer else null,
+                                                    timerElapsed = state.timerElapsed,
+                                                    pomodoro = if (day == state.today) state.pomodoro else null,
+                                                    zone = state.zone,
+                                                    isToday = day == state.today,
+                                                    isSelected = day == selected,
+                                                    hourHeight = hourHeight,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    onOpenSession = {
+                                                        editorSession = it
+                                                        editorStart = instantOf(it.startTime)
+                                                        editorEnd = instantOf(it.endTime)
+                                                    },
+                                                    onAddAt = { minute ->
+                                                        val start = instantAt(day, LocalTime.of(minute / 60, minute % 60), state.zone)
+                                                        editorSession = null
+                                                        editorStart = start
+                                                        editorEnd = start.plusSeconds(3600)
+                                                    },
+                                                )
+                                                if (index < days.lastIndex) {
+                                                    Box(
+                                                        Modifier
+                                                            .align(Alignment.CenterEnd)
+                                                            .width(1.dp)
+                                                            .fillMaxHeight()
+                                                            .background(KairosColors.Text.copy(alpha = 0.18f)),
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -400,11 +393,12 @@ private fun DayColumn(
         Canvas(Modifier.matchParentSize()) {
             for (hour in 1..23) {
                 val y = hourHeight.toPx() * hour
+                val major = hour % 3 == 0
                 drawLine(
-                    color = if (hour % 3 == 0) KairosColors.LineStrong else KairosColors.Line,
+                    color = KairosColors.Text.copy(alpha = if (major) 0.30f else 0.15f),
                     start = androidx.compose.ui.geometry.Offset(0f, y),
                     end = androidx.compose.ui.geometry.Offset(size.width, y),
-                    strokeWidth = 1f,
+                    strokeWidth = (if (major) 1.4.dp else 1.dp).toPx(),
                 )
             }
         }
@@ -418,20 +412,20 @@ private fun DayColumn(
                     .padding(horizontal = 2.dp)
                     .offset(y = y)
                     .height(height)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(colorFromHex(session.itemColor).copy(alpha = 0.16f))
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(colorFromHex(session.itemColor).copy(alpha = 0.22f))
                     .border(
-                        1.dp,
-                        colorFromHex(session.itemColor).copy(alpha = 0.45f),
-                        RoundedCornerShape(6.dp),
+                        1.5.dp,
+                        colorFromHex(session.itemColor).copy(alpha = 0.68f),
+                        RoundedCornerShape(7.dp),
                     )
                     .clickable { onOpenSession(session) }
-                    .padding(start = 6.dp, top = 3.dp, end = 3.dp),
+                    .padding(start = 6.dp, top = 4.dp, end = 4.dp),
             ) {
                 Column {
                     Text(
                         session.itemName,
-                        fontSize = 8.5.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -440,8 +434,9 @@ private fun DayColumn(
                     if (block.second - block.first >= 40) {
                         Text(
                             formatDuration((block.second - block.first).toLong() * 60),
-                            fontSize = 7.5.sp,
-                            color = KairosColors.TextFaint,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = KairosColors.TextMuted,
                             maxLines = 1,
                         )
                     }
