@@ -25,7 +25,7 @@ import { cn, formatDuration } from "@/lib/utils";
 
 const ROW_HEIGHT = 56;
 const TOTAL_HEIGHT = 24 * ROW_HEIGHT;
-const GUTTER_WIDTH = 58;
+const GUTTER_WIDTH = 64;
 
 export type CalendarDay = {
   key: string;
@@ -492,22 +492,22 @@ export function WeekCalendar({
 
   return (
     <section className="card flex h-full min-h-0 flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-gradient-to-b from-surface-2/50 to-surface px-3 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-strong/60 bg-gradient-to-b from-surface-2/70 to-surface px-4 py-3">
         <div className="flex items-center gap-1.5">
           <Link
             href={prevHref}
-            className="grid h-8 w-8 place-items-center rounded-full border border-border bg-surface text-muted transition-colors hover:border-primary/30 hover:bg-primary-soft hover:text-primary"
+            className="grid h-9 w-9 place-items-center rounded-full border border-border-strong/60 bg-surface text-text transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
             aria-label="Previous week"
           >
             <ChevronLeft className="h-4 w-4" />
           </Link>
-          <div className="min-w-[170px] px-1 text-center">
-            <p className="text-[14px] font-extrabold tracking-[-0.02em]">{weekLabel}</p>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-2">{weekOfLabel}</p>
+          <div className="min-w-[190px] px-2 text-center">
+            <p className="text-[17px] font-extrabold tracking-[-0.025em]">{weekLabel}</p>
+            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.13em] text-muted">{weekOfLabel}</p>
           </div>
           <Link
             href={nextHref}
-            className="grid h-8 w-8 place-items-center rounded-full border border-border bg-surface text-muted transition-colors hover:border-primary/30 hover:bg-primary-soft hover:text-primary"
+            className="grid h-9 w-9 place-items-center rounded-full border border-border-strong/60 bg-surface text-text transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
             aria-label="Next week"
           >
             <ChevronRight className="h-4 w-4" />
@@ -515,26 +515,26 @@ export function WeekCalendar({
           <Link
             href={todayHref}
             className={cn(
-              "ml-1 inline-flex h-8 items-center rounded-full border px-3 text-[10px] font-bold transition-colors",
+              "ml-1 inline-flex h-9 items-center rounded-full border px-3.5 text-[11.5px] font-bold transition-colors",
               isCurrentWeek
-                ? "border-transparent bg-primary-soft text-primary"
-                : "border-border bg-surface text-muted hover:bg-surface-2 hover:text-text",
+                ? "border-primary/20 bg-primary-soft text-primary"
+                : "border-border-strong/60 bg-surface text-muted hover:bg-surface-2 hover:text-text",
             )}
           >
             Today
           </Link>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1">
+        <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold text-muted">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border-strong/50 bg-surface px-3 py-1.5 shadow-sm">
             <Clock3 className="h-3 w-3 text-primary" />
             <strong className="font-semibold text-text">{formatDuration(weekTotal, { zero: "0m" })}</strong> tracked
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border-strong/50 bg-surface px-3 py-1.5 shadow-sm">
             <Layers className="h-3 w-3 text-primary" />
             <strong className="font-semibold text-text">{sessionCount}</strong> sessions
           </span>
-          <span className="hidden items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 sm:inline-flex" title={timezone}>
+          <span className="hidden items-center gap-1.5 rounded-full border border-border-strong/50 bg-surface px-3 py-1.5 shadow-sm sm:inline-flex" title={timezone}>
             <Globe2 className="h-3 w-3 text-primary" />
             <strong className="font-semibold text-text">{timezoneLabel}</strong>
           </span>
@@ -546,14 +546,14 @@ export function WeekCalendar({
                 node.scrollTo({ top: nowScrollTop(node, nowMinutes, ROW_HEIGHT), behavior: "smooth" });
               }
             }}
-            className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-surface px-2.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-muted transition-colors hover:border-primary/30 hover:bg-primary-soft hover:text-primary"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border-strong/60 bg-surface px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-text transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
           >
             <LocateFixed className="h-3 w-3" /> Now
           </button>
         </div>
       </div>
-      <div className="flex items-center justify-between border-b border-border px-4 py-1.5 text-[9px] font-medium text-muted-2">
-        <span className="font-bold uppercase tracking-[0.12em]">Weekly time blocking</span>
+      <div className="flex items-center justify-between border-b border-border-strong/40 bg-surface-2/25 px-4 py-2.5 text-[10.5px] font-semibold text-muted">
+        <span className="font-bold uppercase tracking-[0.14em] text-text/80">Weekly time blocking</span>
         <span>Drag to add · drag a block to move · right-click for options</span>
       </div>
 
@@ -566,23 +566,23 @@ export function WeekCalendar({
                 <div
                   key={day.key}
                   className={cn(
-                    "flex flex-1 flex-col items-center gap-1 border-l border-border/70 py-2.5",
-                    day.isWeekend && "bg-surface-2/30",
-                    day.isToday && "bg-primary-soft/40",
+                    "flex flex-1 flex-col items-center gap-1.5 border-l border-border-strong/50 py-3",
+                    day.isWeekend && "bg-surface-2/45",
+                    day.isToday && "bg-primary-soft/55",
                   )}
                 >
-                  <p className={cn("text-[9px] font-bold uppercase tracking-[0.14em]", day.isToday ? "text-primary" : "text-muted-2")}>
+                  <p className={cn("text-[11px] font-bold uppercase tracking-[0.14em]", day.isToday ? "text-primary" : "text-muted")}>
                     {day.label}
                   </p>
                   <p
                     className={cn(
-                      "grid h-7 w-7 place-items-center rounded-full text-[13px] font-extrabold tracking-[-0.03em]",
-                      day.isToday ? "bg-primary text-primary-contrast shadow-sm" : "text-text",
+                      "grid h-8 w-8 place-items-center rounded-full text-[15px] font-extrabold tracking-[-0.03em]",
+                      day.isToday ? "bg-primary text-primary-contrast shadow-[0_2px_10px_-2px_var(--primary)]" : "text-text",
                     )}
                   >
                     {day.dayNumber}
                   </p>
-                  <span className="text-[8px] font-semibold tabular-nums text-muted-2">
+                  <span className="text-[10px] font-semibold tabular-nums text-muted">
                     {formatDuration(dayTotals.get(day.key) ?? 0, { zero: "—" })}
                   </span>
                 </div>
@@ -593,7 +593,7 @@ export function WeekCalendar({
                 {Array.from({ length: 24 }).map((_, hour) => (
                   <span
                     key={hour}
-                    className="absolute right-2.5 -translate-y-1/2 font-mono text-[9px] font-medium tabular-nums text-muted-2"
+                    className="absolute right-3 -translate-y-1/2 font-mono text-[10.5px] font-semibold tabular-nums text-muted"
                     style={{ top: hour * ROW_HEIGHT }}
                   >
                     {hour === 0 ? "" : hourLabel(hour)}
@@ -613,19 +613,19 @@ export function WeekCalendar({
                     onPointerUp={finishSelection}
                     onPointerCancel={cancelSelection}
                     className={cn(
-                      "relative cursor-crosshair border-l border-border/60 transition-colors hover:bg-primary-soft/10",
-                      day.isWeekend && "bg-surface-2/25",
-                      day.isToday && "bg-primary-soft/20",
+                      "relative cursor-crosshair border-l border-border-strong/55 transition-colors hover:bg-primary-soft/10",
+                      day.isWeekend && "bg-surface-2/35",
+                      day.isToday && "bg-primary-soft/30",
                     )}
                     style={{
                       height: TOTAL_HEIGHT,
                       backgroundImage:
-                        "repeating-linear-gradient(to bottom, color-mix(in srgb, var(--border) 85%, transparent) 0 1px, transparent 1px 56px), repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--border) 28%, transparent) 27px 28px, transparent 28px 56px)",
+                        "repeating-linear-gradient(to bottom, color-mix(in srgb, var(--text) 20%, transparent) 0 1px, transparent 1px 56px), repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--text) 9%, transparent) 27px 28px, transparent 28px 56px)",
                     }}
                   >
                     {dragPreview?.dayKey === day.key ? (
                       <div
-                        className="pointer-events-none absolute left-1 right-1 z-30 rounded-md border border-primary bg-primary/20 px-1.5 py-1 text-[9px] font-bold text-primary shadow-sm"
+                        className="pointer-events-none absolute left-1 right-1 z-30 rounded-lg border-[1.5px] border-primary bg-primary/25 px-2 py-1.5 text-[11px] font-bold text-primary shadow-md"
                         style={{
                           top: (dragPreview.startMin / 60) * ROW_HEIGHT,
                           height: Math.max(22, ((dragPreview.endMin - dragPreview.startMin) / 60) * ROW_HEIGHT),
@@ -637,7 +637,7 @@ export function WeekCalendar({
 
                     {resizePreview?.dayKey === day.key ? (
                       <div
-                        className="pointer-events-none absolute left-1 right-1 z-30 rounded-md border border-primary bg-primary/20 px-1.5 py-1 text-[9px] font-bold text-primary shadow-sm"
+                        className="pointer-events-none absolute left-1 right-1 z-30 rounded-lg border-[1.5px] border-primary bg-primary/25 px-2 py-1.5 text-[11px] font-bold text-primary shadow-md"
                         style={{
                           top: (resizePreview.startMin / 60) * ROW_HEIGHT,
                           height: Math.max(22, ((resizePreview.endMin - resizePreview.startMin) / 60) * ROW_HEIGHT),
@@ -650,7 +650,7 @@ export function WeekCalendar({
 
                     {selection?.dayKey === day.key ? (
                       <div
-                        className="pointer-events-none absolute left-1 right-1 z-[5] rounded-md border border-primary/60 bg-primary/15 px-1.5 py-1 text-[9px] font-bold text-primary"
+                        className="pointer-events-none absolute left-1 right-1 z-[5] rounded-lg border-[1.5px] border-primary/70 bg-primary/20 px-2 py-1.5 text-[11px] font-bold text-primary"
                         style={{
                           top: (selection.startMin / 60) * ROW_HEIGHT,
                           height: Math.max(18, ((selection.endMin - selection.startMin) / 60) * ROW_HEIGHT),
@@ -663,11 +663,11 @@ export function WeekCalendar({
 
                     {(byDay.get(day.key) ?? []).map((segment) => {
                       const top = (segment.startMin / 60) * ROW_HEIGHT;
-                      const height = Math.max(22, ((segment.endMin - segment.startMin) / 60) * ROW_HEIGHT);
+                      const height = Math.max(26, ((segment.endMin - segment.startMin) / 60) * ROW_HEIGHT);
                       const width = 100 / segment.lanes;
                       const color = segment.color;
-                      const showTime = height > 32;
-                      const showDescription = height > 52 && segment.session.description;
+                      const showTime = height > 36;
+                      const showDescription = height > 58 && segment.session.description;
                       const clippedTop = new Date(segment.session.startTime).getTime() < segment.start.getTime();
                       const clippedBottom = new Date(segment.session.endTime).getTime() > segment.end.getTime();
                       return (
@@ -701,26 +701,26 @@ export function WeekCalendar({
                             setDragPreview(null);
                           }}
                           className={cn(
-                            "absolute z-10 cursor-grab touch-none overflow-hidden rounded-lg px-1.5 py-1 text-left transition-all duration-150 hover:z-20 hover:-translate-y-px hover:shadow-[0_5px_16px_-6px_rgba(15,15,25,0.35)] active:cursor-grabbing",
+                            "absolute z-10 cursor-grab touch-none overflow-hidden rounded-[10px] px-2 py-1.5 text-left transition-all duration-150 hover:z-20 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-8px_rgba(0,0,0,0.6)] active:cursor-grabbing",
                             dragPreview?.sessionId === segment.session.id && "opacity-40",
                             resizePreview?.sessionId === segment.session.id && "opacity-30",
-                            segment.session.id.startsWith("live-") && "z-20 ring-1 ring-danger/50",
+                            segment.session.id.startsWith("live-") && "z-20 ring-2 ring-danger/60",
                           )}
                           style={{
                             top,
                             height,
                             left: `calc(${(segment.lane / segment.lanes) * 100}% + 1px)`,
                             width: `calc(${width}% - 3px)`,
-                            background: `linear-gradient(180deg, color-mix(in srgb, ${color} 18%, var(--surface)) 0%, color-mix(in srgb, ${color} 10%, var(--surface)) 100%)`,
-                            border: `1px solid color-mix(in srgb, ${color} 30%, var(--border))`,
-                            borderLeft: `3px solid ${color}`,
-                            boxShadow: "0 1px 2px rgba(15,15,25,0.05)",
+                            background: `linear-gradient(180deg, color-mix(in srgb, ${color} 26%, var(--surface)) 0%, color-mix(in srgb, ${color} 15%, var(--surface)) 100%)`,
+                            border: `1px solid color-mix(in srgb, ${color} 45%, var(--border))`,
+                            borderLeft: `4px solid ${color}`,
+                            boxShadow: "0 2px 6px rgba(0,0,0,0.22)",
                           }}
                           title={`${segment.session.itemName}${segment.session.description ? ` · ${segment.session.description}` : ""}\n${formatInTimeZone(segment.start, timezone, "h:mm a")} – ${formatInTimeZone(segment.end, timezone, "h:mm a")} · ${formatDuration(segment.session.durationSeconds, { showSeconds: true })}`}
                         >
                           <span
-                            className="block truncate text-[11px] font-bold leading-tight"
-                            style={{ color: `color-mix(in srgb, ${color} 72%, var(--text))` }}
+                            className="block truncate text-[12.5px] font-extrabold leading-tight tracking-[-0.01em]"
+                            style={{ color: `color-mix(in srgb, ${color} 55%, var(--text))` }}
                           >
                             {segment.session.id.startsWith("live-") ? (
                               <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse-soft rounded-full bg-danger align-middle" />
@@ -728,13 +728,13 @@ export function WeekCalendar({
                             {segment.session.itemName}
                           </span>
                           {showTime ? (
-                            <span className="mt-0.5 block truncate text-[8px] font-semibold leading-tight text-muted">
+                            <span className="mt-1 block truncate text-[10px] font-semibold leading-tight text-muted">
                               {formatInTimeZone(segment.start, timezone, "h:mm a")} –{" "}
                               {formatInTimeZone(segment.end, timezone, "h:mm a")}
                             </span>
                           ) : null}
                           {showDescription ? (
-                            <span className="mt-0.5 block truncate text-[8px] leading-tight text-muted-2">
+                            <span className="mt-1 block truncate text-[9.5px] leading-tight text-muted">
                               {segment.session.description}
                             </span>
                           ) : null}
@@ -746,7 +746,7 @@ export function WeekCalendar({
                               onPointerMove={moveResize}
                               onPointerUp={endResize}
                               onPointerCancel={cancelResize}
-                              className="absolute inset-x-0 top-0 z-20 h-2 cursor-ns-resize touch-none rounded-t-lg transition-colors hover:bg-primary/35"
+                              className="absolute inset-x-0 top-0 z-20 h-2.5 cursor-ns-resize touch-none rounded-t-[10px] transition-colors hover:bg-primary/45"
                             />
                           ) : null}
                           {height > 26 && !clippedBottom && !segment.session.id.startsWith("live-") ? (
@@ -757,7 +757,7 @@ export function WeekCalendar({
                               onPointerMove={moveResize}
                               onPointerUp={endResize}
                               onPointerCancel={cancelResize}
-                              className="absolute inset-x-0 bottom-0 z-20 h-2 cursor-ns-resize touch-none rounded-b-lg transition-colors hover:bg-primary/35"
+                              className="absolute inset-x-0 bottom-0 z-20 h-2.5 cursor-ns-resize touch-none rounded-b-[10px] transition-colors hover:bg-primary/45"
                             />
                           ) : null}
                         </button>
@@ -770,8 +770,8 @@ export function WeekCalendar({
                         style={{ top: (nowMinutes / 60) * ROW_HEIGHT }}
                         suppressHydrationWarning
                       >
-                        <span className="h-2 w-2 rounded-full bg-danger shadow-[0_0_0_3px_color-mix(in_srgb,var(--danger)_18%,transparent)]" />
-                        <span className="h-px flex-1 bg-danger/80" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-danger shadow-[0_0_0_4px_color-mix(in_srgb,var(--danger)_22%,transparent)]" />
+                        <span className="h-[2px] flex-1 bg-danger" />
                       </div>
                     ) : null}
                   </div>
