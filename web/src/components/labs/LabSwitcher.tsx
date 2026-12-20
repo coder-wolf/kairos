@@ -38,7 +38,7 @@ export function LabSwitcher({ tone = "dark" }: { tone?: "dark" | "light" }) {
         <ChevronLeft size={14} />
       </Link>
       <span className="ls-meta">
-        <b>{lab.index}</b> / 10 <span className="ls-name">{lab.name}</span>
+        <b>{lab.index}</b> / {LABS.length} <span className="ls-name">{lab.name}</span>
       </span>
       <Link href={`/labs/${next.slug}`} className="ls-arrow" aria-label={`Next: ${next.name}`} title={`${next.name} · ]`}>
         <ChevronRight size={14} />

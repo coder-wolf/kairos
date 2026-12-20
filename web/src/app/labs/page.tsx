@@ -13,11 +13,11 @@ export default function LabsIndexPage() {
         <div>
           <div className="labs-index-kicker">Kairos · Dashboard lab · 2026</div>
           <h1>
-            Ten ways to see <span>your time.</span>
+            Twelve ways to see <span>your time.</span>
           </h1>
         </div>
         <p className="labs-index-note">
-          Ten working dashboard directions — different art directions, one shared workspace.
+          Twelve working dashboard directions — different art directions, one shared workspace.
           Open any one for the full-screen experience, then use the switcher or the <code>[</code> /{" "}
           <code>]</code> keys to flip between them.
         </p>

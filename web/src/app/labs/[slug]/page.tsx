@@ -3,25 +3,29 @@ import type { Metadata } from "next";
 import { LABS, LAB_BY_SLUG } from "@/lib/labs";
 import Aperture from "@/components/labs/Aperture";
 import Monolith from "@/components/labs/Monolith";
-import Atlas from "@/components/labs/Atlas";
+import Meridian from "@/components/labs/Meridian";
 import Ledger from "@/components/labs/Ledger";
 import Prism from "@/components/labs/Prism";
-import Solstice from "@/components/labs/Solstice";
-import Tempo from "@/components/labs/Tempo";
+import Halide from "@/components/labs/Halide";
+import Carbon from "@/components/labs/Carbon";
 import Forge from "@/components/labs/Forge";
-import Canvas from "@/components/labs/Canvas";
+import Gazette from "@/components/labs/Gazette";
+import Neon from "@/components/labs/Neon";
+import Observatory from "@/components/labs/Observatory";
 import Pulse from "@/components/labs/Pulse";
 
 const VIEWS: Record<string, React.ComponentType> = {
   aperture: Aperture,
   monolith: Monolith,
-  atlas: Atlas,
+  meridian: Meridian,
   ledger: Ledger,
   prism: Prism,
-  solstice: Solstice,
-  tempo: Tempo,
+  halide: Halide,
+  carbon: Carbon,
   forge: Forge,
-  canvas: Canvas,
+  gazette: Gazette,
+  neon: Neon,
+  observatory: Observatory,
   pulse: Pulse,
 };
 
