@@ -211,6 +211,7 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
                         onUpdateGoal = viewModel::updateGoal,
                         onToggleStatus = viewModel::toggleGoalStatus,
                         onDeleteGoal = viewModel::deleteGoal,
+                        onHabitStreaksExpandedChange = viewModel::setHabitStreaksExpanded,
                     )
                     AppTab.STATS -> StatsScreen(
                         state = state,

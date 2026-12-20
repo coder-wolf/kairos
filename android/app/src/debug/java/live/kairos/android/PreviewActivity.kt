@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.WindowCompat
 import live.kairos.android.data.*
 import live.kairos.android.service.FocusService
@@ -48,7 +49,18 @@ class PreviewActivity : ComponentActivity() {
         enableEdgeToEdge()
         previewMode.value = intent.getStringExtra("mode") ?: "timer"
         if (previewMode.value == "notification") {
-            FocusService.start(this, title = "Kairos app", elapsedSeconds = 1182, countDown = false, endAt = null)
+            val notificationTheme = intent.getStringExtra("theme") ?: TimerThemeCatalog.CLASSIC_ID
+            val notificationAccent = intent.getStringExtra("accent") ?: TimerThemeCatalog.DEFAULT_ACCENT_HEX
+            val palette = TimerThemeCatalog.appPalette(notificationTheme, notificationAccent)
+            FocusService.start(
+                this,
+                title = "Kairos app",
+                elapsedSeconds = 1182,
+                countDown = false,
+                endAt = null,
+                color = "#%06X".format(palette.accent.toArgb() and 0xFFFFFF),
+                iconForeground = "#%06X".format(palette.onAccent.toArgb() and 0xFFFFFF),
+            )
         }
         if (previewMode.value == "reminder") {
             FocusService.start(
@@ -133,6 +145,7 @@ class PreviewActivity : ComponentActivity() {
                             onUpdateGoal = { _, _, _, _, _, _, _, _, _, done -> done(true) },
                             onToggleStatus = {},
                             onDeleteGoal = {},
+                            onHabitStreaksExpandedChange = {},
                         )
                     } else if (mode == "settings") {
                         SettingsScreen(

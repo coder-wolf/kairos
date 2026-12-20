@@ -7,6 +7,13 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Handler
@@ -29,6 +36,7 @@ class FocusService : Service() {
     private var baseElapsedSeconds = 0L
     private var baseAt = 0L
     private var accentColor = DEFAULT_COLOR
+    private var iconForeground = DEFAULT_ICON_FOREGROUND
     private var totalSeconds = 0
     private var reminderEnabled = true
     private var reminderMinutes = 120
@@ -47,6 +55,10 @@ class FocusService : Service() {
         countDown = intent?.getBooleanExtra(EXTRA_COUNT_DOWN, false) ?: false
         endAt = intent?.getLongExtra(EXTRA_END_AT, 0L) ?: 0L
         accentColor = parseColor(intent?.getStringExtra(EXTRA_COLOR))
+        iconForeground = parseColor(
+            intent?.getStringExtra(EXTRA_ICON_FOREGROUND),
+            foregroundFor(accentColor),
+        )
         totalSeconds = intent?.getIntExtra(EXTRA_TOTAL, 0) ?: 0
         reminderEnabled = intent?.getBooleanExtra(EXTRA_REMINDER_ENABLED, true) ?: true
         reminderMinutes = intent?.getIntExtra(EXTRA_REMINDER_MINUTES, 120) ?: 120
@@ -128,6 +140,7 @@ class FocusService : Service() {
         val stop = actionIntent(ACTION_STOP_TIMER, 5)
         val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_kairos)
+            .setLargeIcon(themedNotificationIcon(progress))
             .setColor(accentColor)
             .setContentTitle(clock)
             .setContentText(if (paused) "Paused" else null)
@@ -185,6 +198,7 @@ class FocusService : Service() {
         val body = "$projectName has been running for ${formatAge(elapsedSeconds)}. Stop it or keep going?"
         val notification = NotificationCompat.Builder(this, REMINDER_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_kairos)
+            .setLargeIcon(themedNotificationIcon(0f))
             .setColor(accentColor)
             .setContentTitle("Timer still running")
             .setContentText(body)
@@ -219,16 +233,84 @@ class FocusService : Service() {
         }
     }
 
-    private fun parseColor(value: String?): Int {
-        if (value.isNullOrBlank()) return DEFAULT_COLOR
+    private fun parseColor(value: String?, fallback: Int = DEFAULT_COLOR): Int {
+        if (value.isNullOrBlank()) return fallback
         return runCatching {
             val hex = value.removePrefix("#")
             when (hex.length) {
                 6 -> (0xFF000000L or hex.toLong(16)).toInt()
                 8 -> hex.toLong(16).toInt()
-                else -> DEFAULT_COLOR
+                else -> fallback
             }
-        }.getOrDefault(DEFAULT_COLOR)
+        }.getOrDefault(fallback)
+    }
+
+    private fun foregroundFor(background: Int): Int {
+        val luminance = (
+            0.2126f * Color.red(background) +
+                0.7152f * Color.green(background) +
+                0.0722f * Color.blue(background)
+            ) / 255f
+        return if (luminance > 0.62f) Color.BLACK else Color.WHITE
+    }
+
+    private fun themedNotificationIcon(progress: Float): Bitmap {
+        val size = 192
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val center = size / 2f
+        val shade = Color.rgb(
+            (Color.red(accentColor) * 0.55f).toInt().coerceIn(0, 255),
+            (Color.green(accentColor) * 0.55f).toInt().coerceIn(0, 255),
+            (Color.blue(accentColor) * 0.55f).toInt().coerceIn(0, 255),
+        )
+        canvas.drawCircle(
+            center,
+            center,
+            center,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(0f, 0f, size.toFloat(), size.toFloat(), accentColor, shade, Shader.TileMode.CLAMP)
+            },
+        )
+        canvas.drawCircle(
+            center,
+            size * 0.38f,
+            size * 0.34f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(30, 255, 255, 255) },
+        )
+
+        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = iconForeground
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            alpha = 76
+            strokeWidth = size * 0.045f
+        }
+        val ringBounds = RectF(size * 0.07f, size * 0.07f, size * 0.93f, size * 0.93f)
+        canvas.drawArc(ringBounds, 0f, 360f, false, ringPaint)
+        if (progress > 0f) {
+            ringPaint.alpha = 232
+            canvas.drawArc(ringBounds, -90f, progress.coerceIn(0f, 1f) * 360f, false, ringPaint)
+        }
+
+        val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = iconForeground
+            style = Paint.Style.STROKE
+            strokeWidth = size * 0.052f
+            strokeCap = Paint.Cap.ROUND
+        }
+        val cx = center
+        val cy = center + size * 0.035f
+        val radius = size * 0.215f
+        canvas.drawCircle(cx, cy, radius, markPaint)
+        canvas.drawLine(cx, cy, cx + radius * 0.56f, cy - radius * 0.56f, markPaint)
+        canvas.drawCircle(
+            cx,
+            cy,
+            size * 0.035f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = iconForeground; style = Paint.Style.FILL },
+        )
+        return bitmap
     }
 
     private fun scheduleCompletion() {
@@ -265,6 +347,8 @@ class FocusService : Service() {
         val phase = currentTitle.substringBefore(" · ").ifBlank { "Focus" }
         val notification = NotificationCompat.Builder(this, COMPLETE_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_kairos)
+            .setLargeIcon(themedNotificationIcon(1f))
+            .setColor(accentColor)
             .setContentTitle("$phase complete")
             .setContentText("Open Kairos to start your next focus block.")
             .setContentIntent(open)
@@ -324,6 +408,7 @@ class FocusService : Service() {
         private const val EXTRA_END_AT = "end_at"
         private const val EXTRA_COUNT_DOWN = "count_down"
         private const val EXTRA_COLOR = "color"
+        private const val EXTRA_ICON_FOREGROUND = "icon_foreground"
         private const val EXTRA_TOTAL = "total"
         private const val EXTRA_PROJECT = "project"
         private const val EXTRA_REMINDER_ENABLED = "reminder_enabled"
@@ -332,7 +417,8 @@ class FocusService : Service() {
         private const val EXTRA_SESSION_KEY = "session_key"
         private const val EXTRA_PAUSED = "paused"
         private const val EXTRA_PAUSED_REMAINING = "paused_remaining"
-        private val DEFAULT_COLOR = 0xFFF48562.toInt()
+        private val DEFAULT_COLOR = 0xFF5B8CFF.toInt()
+        private val DEFAULT_ICON_FOREGROUND = 0xFFFFFFFF.toInt()
 
         fun start(
             context: Context,
@@ -349,6 +435,7 @@ class FocusService : Service() {
             sessionKey: String = "",
             paused: Boolean = false,
             pausedRemainingSeconds: Int? = null,
+            iconForeground: String? = null,
         ) {
             val intent = Intent(context, FocusService::class.java).apply {
                 putExtra(EXTRA_TITLE, title)
@@ -357,6 +444,7 @@ class FocusService : Service() {
                 putExtra(EXTRA_COUNT_DOWN, countDown)
                 putExtra(EXTRA_END_AT, endAt ?: 0L)
                 putExtra(EXTRA_COLOR, color)
+                putExtra(EXTRA_ICON_FOREGROUND, iconForeground)
                 putExtra(EXTRA_TOTAL, totalSeconds)
                 putExtra(EXTRA_REMINDER_ENABLED, reminderEnabled)
                 putExtra(EXTRA_REMINDER_MINUTES, reminderMinutes)

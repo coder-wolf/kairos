@@ -289,7 +289,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
               <span className="rounded-full bg-[#8b7cf6]/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#c1b7ff]">
                 New
               </span>
-              Android 1.4.25 · offline timer &amp; theme previews
+              Android 1.4.26 · themed notification &amp; sticky habit grid
               <ArrowRight className="h-3 w-3" aria-hidden />
             </Link>
 

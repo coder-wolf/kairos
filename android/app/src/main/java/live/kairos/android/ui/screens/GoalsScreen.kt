@@ -50,6 +50,7 @@ fun GoalsScreen(
     onUpdateGoal: (String, String, List<String>, Long, String, List<Int>, LocalDate, LocalDate?, Boolean, (Boolean) -> Unit) -> Unit,
     onToggleStatus: (GoalDto) -> Unit,
     onDeleteGoal: (GoalDto) -> Unit,
+    onHabitStreaksExpandedChange: (Boolean) -> Unit,
 ) {
     var showEditor by remember { mutableStateOf(false) }
     var editingGoal by remember { mutableStateOf<GoalDto?>(null) }
@@ -121,6 +122,8 @@ fun GoalsScreen(
                 state = state,
                 onRefresh = onRefresh,
                 onOpenGoal = onOpenGoal,
+                expanded = state.habitStreaksExpanded,
+                onExpandedChange = onHabitStreaksExpandedChange,
             )
             Spacer(Modifier.height(18.dp))
         }

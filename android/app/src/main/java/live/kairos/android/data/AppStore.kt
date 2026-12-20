@@ -115,13 +115,20 @@ class AppStore(context: Context) {
             .apply()
     }
 
+    fun habitStreaksExpanded(): Boolean = prefs.getBoolean(KEY_HABIT_STREAKS_EXPANDED, false)
+    fun saveHabitStreaksExpanded(expanded: Boolean) {
+        prefs.edit().putBoolean(KEY_HABIT_STREAKS_EXPANDED, expanded).apply()
+    }
+
     fun clearAll() {
         val theme = timerTheme()
         val accent = timerAccentColor()
+        val habitStreaksExpanded = habitStreaksExpanded()
         prefs.edit()
             .clear()
             .putString(KEY_TIMER_THEME, theme)
             .putString(KEY_TIMER_ACCENT, accent)
+            .putBoolean(KEY_HABIT_STREAKS_EXPANDED, habitStreaksExpanded)
             .apply()
     }
 
@@ -133,6 +140,7 @@ class AppStore(context: Context) {
         private const val KEY_TIMER_ACCENT = "timer_accent"
         private const val KEY_THEME_TRIAL_ID = "theme_trial_id"
         private const val KEY_THEME_TRIAL_ENDS_AT = "theme_trial_ends_at"
+        private const val KEY_HABIT_STREAKS_EXPANDED = "habit_streaks_expanded"
         private const val DEFAULT_TIMER_THEME = "classic"
         private const val DEFAULT_TIMER_ACCENT = "#5B8CFF"
     }

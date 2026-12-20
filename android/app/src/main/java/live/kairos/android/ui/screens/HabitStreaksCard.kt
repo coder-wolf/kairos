@@ -15,13 +15,13 @@ import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +53,8 @@ internal fun HabitStreaksCard(
     state: UiState,
     onRefresh: () -> Unit,
     onOpenGoal: (String) -> Unit,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val habits = remember(state.goals) {
@@ -62,7 +64,6 @@ internal fun HabitStreaksCard(
     }
     if (habits.isEmpty()) return
 
-    var expanded by rememberSaveable { mutableStateOf(false) }
     val visibleHabits = if (expanded) habits else habits.take(INITIAL_VISIBLE_HABITS)
     val cardShape = RoundedCornerShape(24.dp)
     val month = remember(state.goalsMonth) {
@@ -84,11 +85,20 @@ internal fun HabitStreaksCard(
         }
     }
     val scrollState = rememberScrollState()
-    val stepPx = with(LocalDensity.current) { (HabitDayWidth + HabitColumnGap).toPx() }
-    LaunchedEffect(month, state.today, habits.size, expanded) {
-        if (month == YearMonth.from(state.today)) {
+    val density = LocalDensity.current
+    val stepPx = with(density) { (HabitDayWidth + HabitColumnGap).toPx() }
+    val dayWidthPx = with(density) { HabitDayWidth.toPx() }
+    var viewportWidthPx by remember { mutableIntStateOf(0) }
+    val maxScrollPx = scrollState.maxValue
+    LaunchedEffect(month, state.today, habits.size, expanded, viewportWidthPx, maxScrollPx) {
+        if (month == YearMonth.from(state.today) && viewportWidthPx > 0 && maxScrollPx > 0) {
             val todayIndex = state.today.dayOfMonth - 1
-            scrollState.scrollTo(((todayIndex - 5).coerceAtLeast(0) * stepPx).roundToInt())
+            // Keep today near the middle with one full day visible on the right.
+            val rightSpacePx = stepPx + dayWidthPx
+            val target = (todayIndex * stepPx - (viewportWidthPx - rightSpacePx))
+                .roundToInt()
+                .coerceIn(0, maxScrollPx)
+            scrollState.scrollTo(target)
         }
     }
 
@@ -184,6 +194,7 @@ internal fun HabitStreaksCard(
             Box(
                 Modifier
                     .weight(1f)
+                    .onSizeChanged { viewportWidthPx = it.width }
                     .horizontalScroll(scrollState),
             ) {
                 Column {
@@ -225,7 +236,7 @@ internal fun HabitStreaksCard(
                     .clip(RoundedCornerShape(10.dp))
                     .background(KairosColors.SurfaceAlt.copy(alpha = 0.55f))
                     .border(1.dp, KairosColors.Line, RoundedCornerShape(10.dp))
-                    .clickable { expanded = !expanded }
+                    .clickable { onExpandedChange(!expanded) }
                     .padding(horizontal = 10.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,

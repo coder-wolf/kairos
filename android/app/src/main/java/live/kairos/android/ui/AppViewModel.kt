@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.billingclient.api.BillingClient
@@ -67,6 +68,7 @@ data class UiState(
     val timerMode: FocusMode = FocusMode.STOPWATCH,
     val timerThemeId: String = "classic",
     val timerAccentHex: String = "#5B8CFF",
+    val habitStreaksExpanded: Boolean = false,
     /** Free preview of a Pro theme; reverts to Classic colored when it expires. */
     val themeTrialThemeId: String? = null,
     val themeTrialEndsAt: Long? = null,
@@ -149,6 +151,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         UiState(
             timerThemeId = bootThemeTrial?.first ?: bootTimerTheme,
             timerAccentHex = store.timerAccentColor(),
+            habitStreaksExpanded = store.habitStreaksExpanded(),
             themeTrialThemeId = bootThemeTrial?.first,
             themeTrialEndsAt = bootThemeTrial?.second,
             pomodoro = PomodoroState(
@@ -651,6 +654,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 message = message,
                 timerThemeId = TimerThemeCatalog.CLASSIC_ID,
                 timerAccentHex = store.timerAccentColor(),
+                habitStreaksExpanded = store.habitStreaksExpanded(),
                 pomodoro = PomodoroState(
                     focusMinutes = store.focusMinutes(),
                     shortBreakMinutes = store.shortBreakMinutes(),
@@ -679,6 +683,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     themeTrialEndsAt = null,
                 )
             }
+            updateService()
             return
         }
         val current = _state.value
@@ -692,6 +697,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     themeTrialEndsAt = null,
                 )
             }
+            updateService()
             return
         }
         val now = System.currentTimeMillis()
@@ -708,6 +714,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 now = now,
             )
         }
+        updateService()
         setMessage("${theme.name} preview started — free for 10 minutes. Upgrade to Pro to keep it.")
     }
 
@@ -727,6 +734,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         }
+        updateService()
         setMessage("Theme preview ended. Back to Classic colored.")
     }
 
@@ -803,6 +811,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun setTimerAccentColor(hex: String) {
         store.saveTimerAccentColor(hex)
         _state.update { it.copy(timerAccentHex = hex) }
+        updateService()
     }
 
     private fun setMessage(value: String, autoClear: Boolean = true) {
@@ -827,6 +836,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (tab == AppTab.STATS) loadStats()
         if (tab == AppTab.PROJECTS) loadStats()
         if (tab == AppTab.GOALS) loadGoals()
+    }
+
+    fun setHabitStreaksExpanded(expanded: Boolean) {
+        store.saveHabitStreaksExpanded(expanded)
+        _state.update { it.copy(habitStreaksExpanded = expanded) }
     }
 
     fun loadStats() {
@@ -2300,6 +2314,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val current = _state.value
         val timer = current.timer
         val reminderUser = current.me?.user
+        val notificationPalette = TimerThemeCatalog
+            .appPalette(current.timerThemeId, current.timerAccentHex)
+        val notificationColor = "#%06X".format(notificationPalette.accent.toArgb() and 0xFFFFFF)
+        val notificationForeground = "#%06X".format(notificationPalette.onAccent.toArgb() and 0xFFFFFF)
         if (timer != null) {
             FocusService.start(
                 context = context,
@@ -2308,7 +2326,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 elapsedSeconds = timer.elapsedSeconds(),
                 countDown = false,
                 endAt = null,
-                color = timer.itemColor,
+                color = notificationColor,
+                iconForeground = notificationForeground,
                 reminderEnabled = reminderUser?.timerReminderEnabled ?: true,
                 reminderMinutes = reminderUser?.timerReminderMinutes ?: 120,
                 reminderRepeatMinutes = reminderUser?.timerReminderRepeatMinutes ?: 30,
@@ -2327,7 +2346,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 elapsedSeconds = pomodoro.elapsedSeconds(),
                 countDown = true,
                 endAt = if (pomodoro.running) pomodoro.phaseEndEpochMs else null,
-                color = project?.item?.color,
+                color = notificationColor,
+                iconForeground = notificationForeground,
                 totalSeconds = pomodoro.phaseTotalSeconds,
                 reminderEnabled = false,
                 sessionKey = "pomodoro-${pomodoro.phaseStartedAtEpochMs ?: 0}",
