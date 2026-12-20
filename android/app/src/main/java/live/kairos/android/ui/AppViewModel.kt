@@ -173,6 +173,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var timerSyncJob: Job? = null
     private var messageJob: Job? = null
     private var statsJob: Job? = null
+    private var calendarJob: Job? = null
     private var timerMutation = 0
     private var timerCallInFlight: Int = 0
     private var noteSaveJob: Job? = null
@@ -1795,20 +1796,28 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun loadCalendar() {
-        viewModelScope.launch {
+        calendarJob?.cancel()
+        val snapshot = _state.value
+        val selectedDate = snapshot.selectedDate
+        val zone = snapshot.zone
+        val weekStartsOn = snapshot.me?.user?.weekStartsOn ?: 1
+        calendarJob = viewModelScope.launch {
             val client = api ?: return@launch
-            val current = _state.value
-            val zone = current.zone
-            val start = weekStart(current.selectedDate, current.me?.user?.weekStartsOn ?: 1)
+            // Fetch previous, current and next weeks so adjacent days stay visible while swiping.
+            val start = weekStart(selectedDate, weekStartsOn).minusDays(7)
+            val end = start.plusDays(21)
             try {
                 val sessions = client.sessions(
                     instantAt(start, LocalTime.MIDNIGHT, zone),
-                    instantAt(start.plusDays(7), LocalTime.MIDNIGHT, zone),
+                    instantAt(end, LocalTime.MIDNIGHT, zone),
                 ).sessions
+                if (_state.value.selectedDate != selectedDate) return@launch
                 _state.update { it.copy(calendarSessions = sessions, offline = false) }
                 persistCache()
             } catch (_: Exception) {
-                _state.update { it.copy(offline = true) }
+                if (_state.value.selectedDate == selectedDate) {
+                    _state.update { it.copy(offline = true) }
+                }
             }
         }
     }
