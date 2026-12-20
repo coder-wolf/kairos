@@ -1,61 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import {
-  BarChart3,
-  CalendarDays,
-  FolderKanban,
-  History,
-  Home,
-  Pause,
-  Play,
-  Plus,
-  Settings,
-  Square,
-  Target,
-  Timer,
-} from "lucide-react";
+import { Pause, Play, Plus, Square } from "lucide-react";
 import { LAB_DATA as D } from "@/lib/labs";
 import { LabSwitcher } from "@/components/labs/LabSwitcher";
 import { useLabTimer } from "@/components/labs/use-lab-timer";
 
 const NAV = [
-  { icon: Home, label: "Home", href: "/labs/neon" },
-  { icon: Timer, label: "Timer", href: "/labs/neon/timer" },
-  { icon: CalendarDays, label: "Calendar", href: "/labs/neon/calendar" },
-  { icon: FolderKanban, label: "Projects", href: "/labs/neon/projects" },
-  { icon: Target, label: "Goals", href: "/labs/neon/goals" },
-  { icon: BarChart3, label: "Analytics", href: "/labs/neon/analytics" },
-  { icon: History, label: "History", href: "/labs/neon/history" },
+  { label: "Home", href: "/labs/neon" },
+  { label: "Timer", href: "/labs/neon/timer" },
+  { label: "Calendar", href: "/labs/neon/calendar" },
+  { label: "Projects", href: "/labs/neon/projects" },
+  { label: "Goals", href: "/labs/neon/goals" },
+  { label: "Analytics", href: "/labs/neon/analytics" },
+  { label: "History", href: "/labs/neon/history" },
+  { label: "Settings", href: "/labs/neon/settings" },
 ];
 
 export default function Neon() {
   const t = useLabTimer(D.timerStart);
   return (
-    <div className="ne">
+    <div className="ne ne2">
       <div className="ne-horizon" aria-hidden />
       <div className="ne-scan" aria-hidden />
       <header className="ne-top">
-        <Link href="/labs/neon" className="ne-brand" style={{ textDecoration: "none" }}>
-          <img src="/brand/kairos-mark.png" alt="" />
-          <b>KAIROS<span>_DISTRICT</span></b>
-        </Link>
-        <nav className="ne-nav">
-          {NAV.map((n, i) => (
-            <Link key={n.label} href={n.href} className={i === 0 ? "is-on" : ""}>{n.label}</Link>
-          ))}
-        </nav>
+        <Link href="/labs/neon" className="ne-brand"><img src="/brand/kairos-mark.png" alt="" /><b>KAIROS<span>_DISTRICT</span></b></Link>
+        <nav className="ne-nav">{NAV.slice(0, 7).map((n, i) => <Link key={n.label} href={n.href} className={i === 0 ? "is-on" : ""}>{n.label}</Link>)}</nav>
         <div className="ne-top-r">
           <span className="ne-live"><i />{t.clock} · {D.project}</span>
-          <Link href="/labs/neon/settings" className="ne-iconbtn" title="Settings"><Settings size={14} /></Link>
+          <Link href="/labs/neon/settings" className="ne-iconbtn" title="Settings"><span style={{ fontSize: 13 }}>⚙</span></Link>
           <span className="ne-av">{D.user.initials}</span>
         </div>
       </header>
 
-      <main className="ne-main">
+      <main className="ne-main ne2-main">
         <div className="ne-head">
           <div>
-            <div className="ne-kicker">{D.date} · {D.weekLabel} · Sector 51</div>
+            <div className="ne-kicker">Sunday, December 20 · Week 51 · Sector 51</div>
             <h1>Your week, <span>lit up.</span></h1>
           </div>
           <div className="ne-head-r">
@@ -64,66 +45,77 @@ export default function Neon() {
           </div>
         </div>
 
-        <section className="ne-hero">
-          <div className="ne-chart ne-panel">
-            <div className="ne-panel-h">
-              <div>
-                <span className="ne-cap">Week signal // Hours by day</span>
-                <div className="ne-chart-total">42h 45m <b>↑ 202%</b></div>
-              </div>
-              <div className="ne-legend">
-                {["Startup Work", "Client A", "Deep Work", "Fitness"].map((n, i) => (
-                  <span key={n}><i style={{ background: ["#22d3ee", "#ff2ea6", "#b6ff3c", "#ffd23c"][i] }} />{n}</span>
-                ))}
-              </div>
+        <section className="ne2-deck">
+          <div className="ne2-col">
+            <div className="ne-panel ne2-panel ne2-daysig">
+              <div className="ne-panel-h"><div><span className="ne-cap">01 // Day signal</span><div className="ne-h3" style={{ marginTop: 4 }}>Hours, day by day</div></div><span className="ne-cap">42h 45m · ↑202%</span></div>
+              {D.hours.map((v, i) => (
+                <div key={D.days[i]} className={`ne2-sigrow ${i === 6 ? "is-today" : ""}`}>
+                  <span className="ne2-sigday">{D.days[i].slice(0, 3).toUpperCase()}</span>
+                  <span className="ne2-sigtrack"><i style={{ width: `${(v / 10) * 100}%` }} /></span>
+                  <span className="ne2-sigval">{v}h</span>
+                </div>
+              ))}
             </div>
-            <div className="ne-bars">
-              {D.hours.map((v, i) => {
-                const segs = D.stack[i];
-                const total = segs.reduce((a, b) => a + b, 0);
-                return (
-                  <div key={D.days[i]} className={`ne-barcol ${i === 6 ? "is-today" : ""}`}>
-                    <span className="ne-barval">{total.toFixed(1)}h</span>
-                    <div className="ne-stack" style={{ height: `${(total / 10) * 100}%` }}>
-                      {segs.map((sv, j) => (
-                        <span key={j} style={{ height: `${(sv / total) * 100}%`, background: ["#22d3ee", "#ff2ea6", "#b6ff3c", "#ffd23c"][j] }} />
-                      ))}
-                    </div>
-                    <span className="ne-barlab">{D.days[i].slice(0, 3).toUpperCase()}</span>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="ne-panel-foot">
-              <span>Peak <b>Thu · 8h 06m</b></span>
-              <span>Average <b>6h 06m</b> / day</span>
-              <span className="ne-foot-link">Open analytics →</span>
+            <div className="ne-panel ne2-panel ne2-habits">
+              <div className="ne-panel-h"><div className="ne-h3">02 // Habits</div><Link href="/labs/neon/goals" className="ne-link">Goals →</Link></div>
+              {D.habits.slice(0, 4).map((h) => (
+                <div className="ne-habit-row" key={h.name}>
+                  <span className="ne-habit-n">{h.name}</span>
+                  <span className="ne-habit-bars">{h.cells.slice(-10).map((v, i) => <i key={i} style={{ height: `${28 + v * 16}%`, background: v > 0 ? "#22d3ee" : "rgba(255,255,255,.12)", opacity: v > 0 ? 0.4 + v * 0.14 : 1 }} />)}</span>
+                  <span className="ne-habit-s"><b>{h.streak}d</b> · {h.pct}%</span>
+                </div>
+              ))}
+              <div className="ne-panel-foot"><span>6/10 on track</span><span>Best streak <b>9 days</b></span></div>
             </div>
           </div>
 
-          <div className="ne-livepanel ne-panel">
-            <div className="ne-panel-h">
-              <span className="ne-live-lab"><i />Now tracking</span>
-              <span className="ne-cap">Auto-saved</span>
+          <div className="ne2-core">
+            <div className="ne2-ring ne-panel">
+              <div className="ne-panel-h">
+                <span className="ne-live-lab"><i />LIVE // {D.project}</span>
+                <span className="ne-cap">AUTO-SAVED</span>
+              </div>
+              <div className="ne2-ring-wrap">
+                <svg className="ne2-ring-svg" viewBox="0 0 320 320" aria-hidden>
+                  <defs>
+                    <linearGradient id="ne-ring" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stopColor="#22d3ee" />
+                      <stop offset="0.55" stopColor="#7c5cff" />
+                      <stop offset="1" stopColor="#ff2ea6" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="160" cy="160" r="138" fill="none" stroke="rgba(142,163,200,.15)" strokeWidth="6" />
+                  <circle cx="160" cy="160" r="118" fill="none" stroke="rgba(34,211,238,.22)" strokeWidth="1.5" strokeDasharray="3 7" />
+                  <circle cx="160" cy="160" r="138" fill="none" stroke="url(#ne-ring)" strokeWidth="6" strokeLinecap="round" strokeDasharray="867 867" strokeDashoffset={867 * 0.74} transform="rotate(-90 160 160)" />
+                  {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
+                    const rad = (a * Math.PI) / 180;
+                    return <line key={a} x1={160 + Math.cos(rad) * 146} y1={160 + Math.sin(rad) * 146} x2={160 + Math.cos(rad) * 154} y2={160 + Math.sin(rad) * 154} stroke="#22d3ee" strokeWidth="2" opacity=".6" />;
+                  })}
+                </svg>
+                <div className="ne2-ring-center">
+                  <div className="ne2-ring-cap">NOW TRACKING</div>
+                  <div className="ne2-clock">{t.clock}</div>
+                  <div className="ne2-pj">{D.project}</div>
+                  <div className="ne2-task">{D.task}</div>
+                </div>
+              </div>
+              <div className="ne2-ring-btns">
+                <button className="p" type="button" onClick={t.toggle}>{t.running ? <Pause size={13} /> : <Play size={13} />} {t.running ? "Pause" : "Resume"}</button>
+                <button className="s" type="button" onClick={t.stop}><Square size={10} /> Stop</button>
+              </div>
+              <div className="ne2-ring-facts">
+                <div><span>TODAY</span><b>{D.today}</b></div>
+                <div><span>WEEK</span><b>42h 45m</b></div>
+                <div><span>STREAK</span><b>9d</b></div>
+                <div><span>DIRECTED</span><b>100%</b></div>
+              </div>
             </div>
-            <div className="ne-live-clock">{t.clock.slice(0, 2)}<span className="c">:</span>{t.clock.slice(3, 5)}<span className="c">:</span>{t.clock.slice(6)}</div>
-            <div className="ne-live-pj"><i />{D.project}</div>
-            <div className="ne-live-task">{D.task} · started 15:00</div>
-            <div className="ne-live-btns">
-              <button className="p" type="button" onClick={t.toggle}>{t.running ? <Pause size={13} /> : <Play size={13} />} {t.running ? "Pause" : "Resume"}</button>
-              <button className="s" type="button" onClick={t.stop}><Square size={10} /> Stop</button>
-            </div>
-            <div className="ne-live-foot"><span>Today <b>{D.today}</b></span><span>Week <b>42h 45m</b></span><span>Streak <b>9d</b></span></div>
           </div>
-        </section>
 
-        <section className="ne-lower">
-          <div className="ne-panel">
-            <div className="ne-panel-h">
-              <div className="ne-h3">Where it went</div>
-              <span className="ne-cap">All-time share</span>
-            </div>
-            <div className="ne-proj-list">
+          <div className="ne2-col">
+            <div className="ne-panel ne2-panel">
+              <div className="ne-panel-h"><div><span className="ne-cap">03 // Where it went</span><div className="ne-h3" style={{ marginTop: 4 }}>Projects, ranked</div></div><Link href="/labs/neon/analytics" className="ne-link">Analytics →</Link></div>
               {D.projects.map((p, i) => (
                 <div className="ne-proj-row" key={p.name}>
                   <span className="ne-proj-no">0{i + 1}</span>
@@ -133,39 +125,18 @@ export default function Neon() {
                 </div>
               ))}
             </div>
-          </div>
-
-          <div className="ne-panel">
-            <div className="ne-panel-h">
-              <div className="ne-h3">Today, in order</div>
-              <Link href="/labs/neon/calendar" className="ne-link">Calendar →</Link>
+            <div className="ne-panel ne2-panel ne2-queue">
+              <div className="ne-panel-h"><div className="ne-h3">04 // Today queue</div><Link href="/labs/neon/calendar" className="ne-link">Calendar →</Link></div>
+              {D.schedule.slice(1, 5).map((s) => (
+                <div className="ne-day-row" key={s.start + s.name}>
+                  <span className="ne-day-t">{s.start}</span>
+                  <i style={{ background: s.color }} />
+                  <span className="ne-day-n">{s.name}</span>
+                  {s.live ? <span className="ne-day-live"><i />live</span> : <span className="ne-day-e">{s.end}</span>}
+                </div>
+              ))}
+              <div className="ne-panel-foot"><span>49m tracked today</span><span className="ne-foot-link">Full day →</span></div>
             </div>
-            {D.schedule.slice(1, 5).map((s) => (
-              <div className="ne-day-row" key={s.start + s.name}>
-                <span className="ne-day-t">{s.start}</span>
-                <i style={{ background: s.color }} />
-                <span className="ne-day-n">{s.name}</span>
-                {s.live ? <span className="ne-day-live"><i />live</span> : <span className="ne-day-e">{s.end}</span>}
-              </div>
-            ))}
-            <div className="ne-panel-foot"><span>49m tracked today</span><span className="ne-foot-link">Full day →</span></div>
-          </div>
-
-          <div className="ne-panel">
-            <div className="ne-panel-h">
-              <div className="ne-h3">Habits &amp; streaks</div>
-              <Link href="/labs/neon/goals" className="ne-link">Goals →</Link>
-            </div>
-            {D.habits.slice(0, 4).map((h) => (
-              <div className="ne-habit-row" key={h.name}>
-                <span className="ne-habit-n">{h.name}</span>
-                <span className="ne-habit-bars">
-                  {h.cells.slice(-10).map((v, i) => <i key={i} style={{ height: `${28 + v * 16}%`, background: v > 0 ? "#22d3ee" : "rgba(255,255,255,.12)", opacity: v > 0 ? 0.4 + v * 0.14 : 1 }} />)}
-                </span>
-                <span className="ne-habit-s"><b>{h.streak}d</b> · {h.pct}%</span>
-              </div>
-            ))}
-            <div className="ne-panel-foot"><span>6/10 on track</span><span>Best streak <b>9 days</b></span></div>
           </div>
         </section>
       </main>
