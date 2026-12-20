@@ -209,6 +209,8 @@ class FocusService : Service() {
             countDown -> currentTitle.ifBlank { "Focus" }
             else -> "Tracking"
         }
+        val primary = if (paused) actionIntent(ACTION_RESUME_TIMER, 7) else actionIntent(ACTION_PAUSE_TIMER, 4)
+        val stop = actionIntent(ACTION_STOP_TIMER, 5)
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_kairos)
             .setColor(accentColor)
@@ -226,6 +228,12 @@ class FocusService : Service() {
             .setRequestPromotedOngoing(true)
             .setShowWhen(false)
             .setUsesChronometer(false)
+            .addAction(
+                if (paused) R.drawable.ic_notification_resume else R.drawable.ic_notification_pause,
+                if (paused) "Resume" else "Pause",
+                primary,
+            )
+            .addAction(R.drawable.ic_notification_stop, "Stop", stop)
             .build()
     }
 
