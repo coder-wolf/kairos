@@ -47,6 +47,8 @@ class FocusService : Service() {
     private var themeTextMuted = DEFAULT_TEXT_MUTED
     private var primaryButtonArt: Bitmap? = null
     private var stopButtonArt: Bitmap? = null
+    private var compactPrimaryArt: Bitmap? = null
+    private var compactStopArt: Bitmap? = null
     private var totalSeconds = 0
     private var reminderEnabled = true
     private var reminderMinutes = 120
@@ -76,6 +78,8 @@ class FocusService : Service() {
         themeTextMuted = parseColor(intent?.getStringExtra(EXTRA_THEME_TEXT_MUTED), DEFAULT_TEXT_MUTED)
         primaryButtonArt = null
         stopButtonArt = null
+        compactPrimaryArt = null
+        compactStopArt = null
         totalSeconds = intent?.getIntExtra(EXTRA_TOTAL, 0) ?: 0
         reminderEnabled = intent?.getBooleanExtra(EXTRA_REMINDER_ENABLED, true) ?: true
         reminderMinutes = intent?.getIntExtra(EXTRA_REMINDER_MINUTES, 120) ?: 120
@@ -86,6 +90,7 @@ class FocusService : Service() {
 
         ensureChannel()
         startForeground(NOTIFICATION_ID, buildNotification())
+        postLiveTimerNotification()
         if (paused) {
             stopTicker()
             completionRunnable?.let(handler::removeCallbacks)
@@ -106,6 +111,7 @@ class FocusService : Service() {
         completionRunnable?.let(handler::removeCallbacks)
         completionRunnable = null
         stopTicker()
+        getSystemService(NotificationManager::class.java)?.cancel(LIVE_NOTIFICATION_ID)
         super.onDestroy()
     }
 
@@ -115,8 +121,10 @@ class FocusService : Service() {
             override fun run() {
                 val now = System.currentTimeMillis()
                 if (countDown && endAt > 0L && now >= endAt) return
-                getSystemService(NotificationManager::class.java)
-                    .notify(NOTIFICATION_ID, buildNotification())
+                getSystemService(NotificationManager::class.java).apply {
+                    notify(NOTIFICATION_ID, buildNotification())
+                    notify(LIVE_NOTIFICATION_ID, buildLiveTimerNotification())
+                }
                 checkReminder(now)
                 handler.postDelayed(this, 1000L)
             }
@@ -183,6 +191,45 @@ class FocusService : Service() {
             .setShowWhen(false)
             .setUsesChronometer(false)
             .build()
+    }
+
+    private fun buildLiveTimerNotification(): Notification {
+        val now = System.currentTimeMillis()
+        val seconds = when {
+            paused && countDown -> pausedRemainingSeconds.coerceAtLeast(0).toLong()
+            paused -> baseElapsedSeconds
+            countDown -> if (endAt > 0L) ((endAt - now) / 1000).coerceAtLeast(0) else 0
+            else -> baseElapsedSeconds + (now - baseAt) / 1000
+        }
+        val clock = formatDialClock(seconds)
+        val status = when {
+            paused -> "Paused"
+            countDown -> currentTitle.ifBlank { "Focus" }
+            else -> "Tracking"
+        }
+        return NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_kairos)
+            .setColor(accentColor)
+            .setContentTitle(clock)
+            .setContentText("$status · $projectName")
+            .setShortCriticalText(clock)
+            .setContentIntent(openTimerIntent(0))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .setRequestPromotedOngoing(true)
+            .setShowWhen(false)
+            .setUsesChronometer(false)
+            .build()
+    }
+
+    private fun postLiveTimerNotification() {
+        getSystemService(NotificationManager::class.java)
+            .notify(LIVE_NOTIFICATION_ID, buildLiveTimerNotification())
     }
 
     private fun checkReminder(now: Long) {
@@ -310,8 +357,8 @@ class FocusService : Service() {
     private fun compactBaseViews(open: PendingIntent): RemoteViews {
         ensureThemeArt()
         return RemoteViews(packageName, R.layout.notification_focus_compact).apply {
-            setImageViewBitmap(R.id.notification_primary_bg, primaryButtonArt)
-            setImageViewBitmap(R.id.notification_stop_bg, stopButtonArt)
+            setImageViewBitmap(R.id.notification_primary_bg, compactPrimaryArt)
+            setImageViewBitmap(R.id.notification_stop_bg, compactStopArt)
             setTextColor(R.id.notification_clock, accentColor)
             setTextColor(R.id.notification_status, themeTextMuted)
             setInt(R.id.notification_primary_icon, "setColorFilter", onAccentColor)
@@ -321,32 +368,35 @@ class FocusService : Service() {
     }
 
     private fun ensureThemeArt() {
+        val primaryTop = accentColor
+        val primaryBottom = blend(accentColor, Color.BLACK, 0.24f)
+        val stopTop = blend(themeBackground, themeSurface, 0.78f)
+        val stopBottom = blend(themeBackground, themeSurfaceAlt, 0.82f)
+        val stopStroke = withAlpha(themeText, 0.16f)
         if (primaryButtonArt == null) {
-            primaryButtonArt = buildButtonArt(
-                topColor = accentColor,
-                bottomColor = blend(accentColor, Color.BLACK, 0.24f),
-                strokeColor = 0,
-            )
+            primaryButtonArt = buildButtonArt(360, 96, 24f, primaryTop, primaryBottom, 0)
         }
         if (stopButtonArt == null) {
-            stopButtonArt = buildButtonArt(
-                topColor = blend(themeBackground, themeSurface, 0.78f),
-                bottomColor = blend(themeBackground, themeSurfaceAlt, 0.82f),
-                strokeColor = withAlpha(themeText, 0.16f),
-            )
+            stopButtonArt = buildButtonArt(360, 96, 24f, stopTop, stopBottom, stopStroke)
+        }
+        if (compactPrimaryArt == null) {
+            compactPrimaryArt = buildButtonArt(96, 96, 24f, primaryTop, primaryBottom, 0)
+        }
+        if (compactStopArt == null) {
+            compactStopArt = buildButtonArt(96, 96, 24f, stopTop, stopBottom, stopStroke)
         }
     }
 
     private fun buildButtonArt(
+        width: Int,
+        height: Int,
+        radius: Float,
         topColor: Int,
         bottomColor: Int,
         strokeColor: Int,
     ): Bitmap {
-        val width = 360
-        val height = 96
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val radius = height / 2f
         val rect = RectF(0f, 0f, width.toFloat(), height.toFloat())
         canvas.drawRoundRect(
             rect,
@@ -489,6 +539,7 @@ class FocusService : Service() {
         private const val NOTIFICATION_ID = 41
         private const val COMPLETE_NOTIFICATION_ID = 42
         private const val REMINDER_NOTIFICATION_ID = 43
+        private const val LIVE_NOTIFICATION_ID = 44
         const val EXTRA_OPEN_TIMER = "open_timer"
         const val ACTION_PAUSE_TIMER = "live.kairos.android.action.PAUSE_TIMER"
         const val ACTION_RESUME_TIMER = "live.kairos.android.action.RESUME_TIMER"
@@ -568,7 +619,10 @@ class FocusService : Service() {
 
         fun stop(context: Context) {
             context.stopService(Intent(context, FocusService::class.java))
-            context.getSystemService(NotificationManager::class.java)?.cancel(REMINDER_NOTIFICATION_ID)
+            context.getSystemService(NotificationManager::class.java)?.apply {
+                cancel(REMINDER_NOTIFICATION_ID)
+                cancel(LIVE_NOTIFICATION_ID)
+            }
         }
     }
 }

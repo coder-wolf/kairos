@@ -30,6 +30,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 private const val THEME_TRIAL_DURATION_MS = 10 * 60 * 1000L
+private const val MESSAGE_AUTO_CLEAR_MS = 2_500L
 
 enum class AppTab { TIMER, CALENDAR, GOALS, STATS, PROJECTS, YOU }
 
@@ -814,14 +815,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         updateService()
     }
 
-    private fun setMessage(value: String, autoClear: Boolean = true) {
+    private fun setMessage(value: String) {
         _state.update { it.copy(message = value) }
         messageJob?.cancel()
-        if (autoClear) {
-            messageJob = viewModelScope.launch {
-                delay(6_000)
-                _state.update { if (it.message == value) it.copy(message = null) else it }
-            }
+        messageJob = viewModelScope.launch {
+            delay(MESSAGE_AUTO_CLEAR_MS)
+            _state.update { if (it.message == value) it.copy(message = null) else it }
         }
     }
 
@@ -1109,7 +1108,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun offlineTimerMessage(what: String) {
         _state.update { it.copy(offline = true) }
-        setMessage("Offline — $what. It will sync when you reconnect.", autoClear = false)
+        setMessage("Offline — $what. It will sync when you reconnect.")
     }
 
     private fun appendLocalSession(session: SessionDto) {
@@ -1196,10 +1195,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 pendingElapsedSeconds = 0,
             )
         }
-        setMessage(
-            "Offline — timer started on this phone. It will sync when you reconnect.",
-            autoClear = false,
-        )
+        setMessage("Offline — timer started on this phone. It will sync when you reconnect.")
         updateService()
         persistFocus()
     }
@@ -1479,10 +1475,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         } else {
-            setMessage(
-                "Offline — timer stopped and saved on this phone. It will sync when you reconnect.",
-                autoClear = false,
-            )
+            setMessage("Offline — timer stopped and saved on this phone. It will sync when you reconnect.")
         }
     }
 
