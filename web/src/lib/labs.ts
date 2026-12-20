@@ -173,6 +173,15 @@ export const LABS: LabDef[] = [
     accent: v.accent,
     paper: v.paper,
   })),
+  {
+    slug: "timecheck",
+    name: "TimeCheck",
+    index: "68",
+    tagline: "Bright SaaS · team workspace",
+    note: "Soft green workspace with a left rail, live active-task card, dot-matrix analytics, team presence and productivity hub.",
+    accent: "#3fae4d",
+    paper: "#f7f9f9",
+  },
 ];
 
 export const LAB_SECTIONS = [

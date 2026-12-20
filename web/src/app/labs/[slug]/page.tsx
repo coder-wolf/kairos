@@ -17,6 +17,7 @@ import Observatory from "@/components/labs/Observatory";
 import { Noir2 } from "@/components/labs/RedoA";
 import { Fieldnotes, Dayline, Werkstatt, Planner } from "@/components/labs/NewMix";
 import Pulse from "@/components/labs/Pulse";
+import Timecheck from "@/components/labs/Timecheck";
 
 const VIEWS: Record<string, React.ComponentType> = {
   aperture: Aperture,
@@ -36,6 +37,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   dayline: Dayline,
   werkstatt: Werkstatt,
   planner: Planner,
+  timecheck: Timecheck,
 };
 
 export function generateStaticParams() {
