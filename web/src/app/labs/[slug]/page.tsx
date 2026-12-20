@@ -12,8 +12,7 @@ import Forge from "@/components/labs/Forge";
 import Gazette from "@/components/labs/Gazette";
 import Neon from "@/components/labs/Neon";
 import Observatory from "@/components/labs/Observatory";
-import { Botanical2, Midcentury2, Noir2, Blueprint2, Deco2 } from "@/components/labs/RedoA";
-import { Railway2, Zen2, Chalk2, Brutalist2, Chrome2 } from "@/components/labs/RedoB";
+import { Noir2 } from "@/components/labs/RedoA";
 import Pulse from "@/components/labs/Pulse";
 
 const VIEWS: Record<string, React.ComponentType> = {
@@ -29,16 +28,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   neon: Neon,
   observatory: Observatory,
   pulse: Pulse,
-  botanical: Botanical2,
-  midcentury: Midcentury2,
   noir: Noir2,
-  blueprint: Blueprint2,
-  deco: Deco2,
-  railway: Railway2,
-  zen: Zen2,
-  chalk: Chalk2,
-  brutalist: Brutalist2,
-  chrome: Chrome2,
 };
 
 export function generateStaticParams() {

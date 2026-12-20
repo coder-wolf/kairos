@@ -436,11 +436,8 @@ export function ThemeShell({
     );
   }
 
-  if (["botanical", "midcentury", "noir", "blueprint", "deco", "railway", "zen", "chalk", "brutalist", "chrome"].includes(slug)) {
-    const names: Record<string, string> = {
-      botanical: "Greenhouse", midcentury: "Atomic 1955", noir: "Case File No. 51", blueprint: "Drawing K-51", deco: "First Class",
-      railway: "Platform One", zen: "Kyoto Ink", chalk: "Café Chalkboard", brutalist: "Block 51", chrome: "Liquid Chrome",
-    };
+  if (slug === "noir") {
+    const names: Record<string, string> = { noir: "Case File No. 51" };
     return (
       <div className={`gn gn-${slug}`}>
         <header className="gn-top">
