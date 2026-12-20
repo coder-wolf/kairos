@@ -100,6 +100,10 @@ enum SnapshotRenderer {
         let pastDay = makeModel()
         pastDay.selectedDate = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
         render(DayCalendarView().environmentObject(pastDay), size: CGSize(width: 900, height: 800), scheme: .dark, to: url.appending(path: "30-calendar-past.png"))
+        let pomodoroIdle = makeModel()
+        pomodoroIdle.timer = nil
+        render(MenuBarView().environmentObject(pomodoroIdle), size: CGSize(width: 320, height: 480), scheme: .dark, to: url.appending(path: "31-menu-pomodoro-idle-dark.png"))
+        render(MenuBarView().environmentObject(pomodoroIdle), size: CGSize(width: 320, height: 480), scheme: .light, to: url.appending(path: "32-menu-pomodoro-idle-light.png"))
 
         print("Snapshots written to \(url.path)")
         NSApp.terminate(nil)

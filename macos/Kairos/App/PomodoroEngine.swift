@@ -25,9 +25,9 @@ final class PomodoroEngine: ObservableObject {
     @Published var engaged = false { didSet { persist() } }
     @Published var remaining = 25 * 60
     @Published var completed = 0 { didSet { persist() } }
-    @Published var focusMinutes = 25 { didSet { persist() } }
-    @Published var shortBreakMinutes = 5 { didSet { persist() } }
-    @Published var longBreakMinutes = 15 { didSet { persist() } }
+    @Published var focusMinutes = 25 { didSet { durationChanged(.focus, oldMinutes: oldValue) } }
+    @Published var shortBreakMinutes = 5 { didSet { durationChanged(.shortBreak, oldMinutes: oldValue) } }
+    @Published var longBreakMinutes = 15 { didSet { durationChanged(.longBreak, oldMinutes: oldValue) } }
     @Published var sessionsUntilLongBreak = 4 { didSet { persist() } }
     @Published var itemId: String? { didSet { persist() } }
     @Published var description = "" { didSet { persist() } }
@@ -104,12 +104,65 @@ final class PomodoroEngine: ObservableObject {
     }
     #endif
 
-    func duration(for phase: PomodoroPhase) -> Int {
+    static func durationRange(for phase: PomodoroPhase) -> ClosedRange<Int> {
         switch phase {
-        case .focus: max(1, focusMinutes) * 60
-        case .shortBreak: max(1, shortBreakMinutes) * 60
-        case .longBreak: max(1, longBreakMinutes) * 60
+        case .focus: 1...180
+        case .shortBreak: 1...60
+        case .longBreak: 1...90
         }
+    }
+
+    func minutes(for phase: PomodoroPhase) -> Int {
+        switch phase {
+        case .focus: max(1, focusMinutes)
+        case .shortBreak: max(1, shortBreakMinutes)
+        case .longBreak: max(1, longBreakMinutes)
+        }
+    }
+
+    func duration(for phase: PomodoroPhase) -> Int {
+        minutes(for: phase) * 60
+    }
+
+    var currentDurationMinutes: Int { minutes(for: phase) }
+    var currentDurationRange: ClosedRange<Int> { Self.durationRange(for: phase) }
+
+    func setDuration(minutes: Int, for phase: PomodoroPhase) {
+        let range = Self.durationRange(for: phase)
+        let clamped = min(max(minutes, range.lowerBound), range.upperBound)
+        guard clamped != self.minutes(for: phase) else { return }
+        switch phase {
+        case .focus: focusMinutes = clamped
+        case .shortBreak: shortBreakMinutes = clamped
+        case .longBreak: longBreakMinutes = clamped
+        }
+    }
+
+    func setCurrentDuration(minutes: Int) {
+        setDuration(minutes: minutes, for: phase)
+    }
+
+    func adjustDuration(for phase: PomodoroPhase, by delta: Int) {
+        setDuration(minutes: minutes(for: phase) + delta, for: phase)
+    }
+
+    func adjustCurrentDuration(by delta: Int) {
+        adjustDuration(for: phase, by: delta)
+    }
+
+    private func durationChanged(_ changed: PomodoroPhase, oldMinutes: Int) {
+        guard !restoring else { return }
+        let oldTotal = max(1, oldMinutes) * 60
+        let newTotal = duration(for: changed)
+        if phase == changed {
+            let elapsed = min(max(0, oldTotal - remaining), oldTotal)
+            let updated = max(1, newTotal - elapsed)
+            remaining = updated
+            if running {
+                endDate = Date().addingTimeInterval(TimeInterval(updated))
+            }
+        }
+        persist()
     }
 
     func start() {

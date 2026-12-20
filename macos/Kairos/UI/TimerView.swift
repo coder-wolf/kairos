@@ -604,6 +604,18 @@ private struct PomodoroCard: View {
                 Spacer()
             }
 
+            HStack(spacing: 8) {
+                HStack(spacing: 5) {
+                    Image(systemName: "clock")
+                        .font(.system(size: 9.5, weight: .semibold))
+                    Text("\(pomodoro.phase.label) duration")
+                        .font(.system(size: 10.5, weight: .medium))
+                }
+                .foregroundStyle(Theme.textSecondary)
+                Spacer(minLength: 4)
+                PomodoroDurationControl(pomodoro: pomodoro)
+            }
+
             HStack(spacing: 6) {
                 pomodoroProjectMenu
 

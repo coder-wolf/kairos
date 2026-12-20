@@ -25,7 +25,7 @@
 </p>
 
 <p>
-  <img alt="macOS" src="https://img.shields.io/badge/macOS-1.0.5-000?logo=apple&logoColor=white" />
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-1.0.6-000?logo=apple&logoColor=white" />
   <img alt="Windows" src="https://img.shields.io/badge/Windows-1.0.5-0078D4?logo=windows&logoColor=white" />
   <img alt="Android" src="https://img.shields.io/badge/Android-1.4.34-3DDC84?logo=android&logoColor=black" />
 </p>
@@ -224,7 +224,7 @@ flowchart LR
 | Platform | Directory | Stack | Status |
 |---|---|---|---|
 | **Web** | `web/` | Next.js 16 · React 19 · Prisma · PostgreSQL | Live — also backend & download site |
-| **macOS** | `macos/` | SwiftUI · XcodeGen | v1.0.4 preview |
+| **macOS** | `macos/` | SwiftUI · XcodeGen | v1.0.6 preview |
 | **Windows** | `windows/` | C# / .NET 10 · Avalonia 12 | v1.0.4 preview |
 | **Android** | `android/` | Kotlin · Jetpack Compose | v1.4.8 preview |
 

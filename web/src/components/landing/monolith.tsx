@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { MobileThemePhone, mobileThemes, otherThemes, retroThemes } from "./mobile-themes";
 import { PLATFORM_DOWNLOADS, WEB_APP, shortHash } from "./platforms";
+import { MAC_DOWNLOAD } from "@/lib/download";
 
 const monthlyPrice = process.env.NEXT_PUBLIC_PRO_MONTHLY_PRICE || "$6/mo";
 const yearlyPrice = process.env.NEXT_PUBLIC_PRO_YEARLY_PRICE || "$60/yr";
@@ -387,7 +388,7 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
                     Download for Mac <ArrowDown className="h-3.5 w-3.5" aria-hidden />
                   </Link>
                   <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-white/35">
-                    macOS 14+ · Universal · 3.5 MB
+                    macOS 14+ · Universal · {MAC_DOWNLOAD.size}
                   </span>
                 </div>
               </div>

@@ -137,8 +137,8 @@ struct MenuBarView: View {
                 Text("Round \(app.pomodoro.completed + 1)")
                 Circle().fill(Theme.textFaint).frame(width: 2, height: 2)
                 Text(app.pomodoro.phase.label)
-                Circle().fill(Theme.textFaint).frame(width: 2, height: 2)
-                Text("\(app.pomodoro.phaseTotal / 60) min")
+                Spacer(minLength: 4)
+                PomodoroDurationControl(pomodoro: app.pomodoro, compact: true)
             }
             .font(.system(size: 10, weight: .medium))
             .foregroundStyle(Theme.textFaint)
@@ -512,6 +512,14 @@ private struct MiniPomodoroRow: View {
                     .frame(height: 26)
                     .kairosField()
                 }
+
+                HStack(spacing: 6) {
+                    Text("Duration")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.textFaint)
+                    Spacer(minLength: 4)
+                    PomodoroDurationControl(pomodoro: pomodoro, compact: true)
+                }
             }
         }
     }
@@ -559,5 +567,135 @@ private struct MiniPomodoroRow: View {
             return Theme.textFaint
         }
         return Theme.color(for: item.color)
+    }
+}
+
+
+// MARK: - Pomodoro duration control
+
+/// Compact stepper + preset menu for changing Pomodoro phase durations from
+/// both the menu bar popover and the main timer screen.
+struct PomodoroDurationControl: View {
+    @ObservedObject var pomodoro: PomodoroEngine
+    var compact = false
+
+    private static let focusPresets = [10, 15, 20, 25, 30, 45, 50, 60, 90]
+    private static let shortBreakPresets = [3, 5, 10, 15, 20, 30]
+    private static let longBreakPresets = [10, 15, 20, 25, 30, 45, 60]
+    private static let stepMinutes = 5
+
+    var body: some View {
+        HStack(spacing: compact ? 4 : 6) {
+            stepButton("minus", delta: -Self.stepMinutes, enabled: canDecrease)
+            durationMenu
+            stepButton("plus", delta: Self.stepMinutes, enabled: canIncrease)
+        }
+    }
+
+    private var canDecrease: Bool {
+        pomodoro.currentDurationMinutes > pomodoro.currentDurationRange.lowerBound
+    }
+
+    private var canIncrease: Bool {
+        pomodoro.currentDurationMinutes < pomodoro.currentDurationRange.upperBound
+    }
+
+    private func stepButton(_ systemName: String, delta: Int, enabled: Bool) -> some View {
+        Button {
+            pomodoro.adjustCurrentDuration(by: delta)
+        } label: {
+            Image(systemName: systemName)
+                .font(.system(size: compact ? 7.5 : 8.5, weight: .bold))
+                .foregroundStyle(enabled ? Theme.textSecondary : Theme.textFaint.opacity(0.5))
+                .frame(width: compact ? 22 : 26, height: compact ? 24 : 28)
+                .background(
+                    RoundedRectangle(cornerRadius: compact ? 7 : 8, style: .continuous)
+                        .fill(Theme.surfaceAlt)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: compact ? 7 : 8, style: .continuous)
+                        .strokeBorder(Theme.line, lineWidth: 1)
+                )
+                .opacity(enabled ? 1 : 0.6)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .help(enabled
+              ? "\(delta < 0 ? "Shorten" : "Lengthen") \(pomodoro.phase.label.lowercased()) by \(abs(delta)) minutes"
+              : "\(pomodoro.phase.label) duration is at its limit")
+    }
+
+    private var durationMenu: some View {
+        Menu {
+            Section("\(pomodoro.phase.label) · quick set") {
+                presetButtons(for: pomodoro.phase, current: pomodoro.currentDurationMinutes) { minutes in
+                    pomodoro.setCurrentDuration(minutes: minutes)
+                }
+            }
+            Divider()
+            Menu("Focus · \(pomodoro.focusMinutes) min") {
+                presetButtons(for: .focus, current: pomodoro.focusMinutes) { minutes in
+                    pomodoro.setDuration(minutes: minutes, for: .focus)
+                }
+            }
+            Menu("Short break · \(pomodoro.shortBreakMinutes) min") {
+                presetButtons(for: .shortBreak, current: pomodoro.shortBreakMinutes) { minutes in
+                    pomodoro.setDuration(minutes: minutes, for: .shortBreak)
+                }
+            }
+            Menu("Long break · \(pomodoro.longBreakMinutes) min") {
+                presetButtons(for: .longBreak, current: pomodoro.longBreakMinutes) { minutes in
+                    pomodoro.setDuration(minutes: minutes, for: .longBreak)
+                }
+            }
+        } label: {
+            HStack(spacing: 3) {
+                Text("\(pomodoro.currentDurationMinutes) min")
+                    .font(.system(size: compact ? 10 : 11, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Theme.text)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 6.5, weight: .bold))
+                    .foregroundStyle(Theme.textFaint)
+            }
+            .padding(.horizontal, compact ? 7 : 9)
+            .frame(height: compact ? 24 : 28)
+            .background(
+                RoundedRectangle(cornerRadius: compact ? 7 : 8, style: .continuous)
+                    .fill(Theme.surfaceAlt)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: compact ? 7 : 8, style: .continuous)
+                    .strokeBorder(Theme.line, lineWidth: 1)
+            )
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Change \(pomodoro.phase.label.lowercased()) duration")
+    }
+
+    @ViewBuilder
+    private func presetButtons(for phase: PomodoroPhase, current: Int, action: @escaping (Int) -> Void) -> some View {
+        ForEach(presets(for: phase, current: current), id: \.self) { minutes in
+            Button {
+                action(minutes)
+            } label: {
+                if minutes == current {
+                    Label("\(minutes) min", systemImage: "checkmark")
+                } else {
+                    Text("\(minutes) min")
+                }
+            }
+        }
+    }
+
+    private func presets(for phase: PomodoroPhase, current: Int) -> [Int] {
+        let base: [Int]
+        switch phase {
+        case .focus: base = Self.focusPresets
+        case .shortBreak: base = Self.shortBreakPresets
+        case .longBreak: base = Self.longBreakPresets
+        }
+        return Array(Set(base + [current])).sorted()
     }
 }
