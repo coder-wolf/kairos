@@ -13,6 +13,7 @@ import Gazette from "@/components/labs/Gazette";
 import Neon from "@/components/labs/Neon";
 import Observatory from "@/components/labs/Observatory";
 import { Noir2 } from "@/components/labs/RedoA";
+import { Fieldnotes, Dayline, Werkstatt, Planner } from "@/components/labs/NewMix";
 import Pulse from "@/components/labs/Pulse";
 
 const VIEWS: Record<string, React.ComponentType> = {
@@ -29,6 +30,10 @@ const VIEWS: Record<string, React.ComponentType> = {
   observatory: Observatory,
   pulse: Pulse,
   noir: Noir2,
+  fieldnotes: Fieldnotes,
+  dayline: Dayline,
+  werkstatt: Werkstatt,
+  planner: Planner,
 };
 
 export function generateStaticParams() {

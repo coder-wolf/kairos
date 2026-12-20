@@ -126,6 +126,42 @@ export const LABS: LabDef[] = [
     accent: "#e8e3d5",
     paper: "#101011",
   },
+  {
+    slug: "fieldnotes",
+    name: "Field Notes",
+    index: "14",
+    tagline: "Topographic · expedition map",
+    note: "Contour lines, elevation profile and a base-camp timer — the week as a mapped expedition.",
+    accent: "#d2623a",
+    paper: "#f1ead9",
+  },
+  {
+    slug: "dayline",
+    name: "Dayline",
+    index: "15",
+    tagline: "Vertical chronology · soft lilac",
+    note: "No cards wall: a quiet vertical day spine with the live session pinned to the timeline.",
+    accent: "#6c5ce7",
+    paper: "#eceaf7",
+  },
+  {
+    slug: "werkstatt",
+    name: "Werkstatt",
+    index: "16",
+    tagline: "Bauhaus · colour-block grid",
+    note: "Red, yellow and blue blocks in an asymmetric functional grid — bold type, zero ornament.",
+    accent: "#d93a26",
+    paper: "#f4efe2",
+  },
+  {
+    slug: "planner",
+    name: "Planner",
+    index: "17",
+    tagline: "7-day board · timer dock",
+    note: "Seven day columns you shape by hand, with one calm full-width timer dock underneath.",
+    accent: "#e8653c",
+    paper: "#f6f4ef",
+  },
 ];
 
 export const LAB_SECTIONS = [

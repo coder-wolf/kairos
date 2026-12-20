@@ -436,8 +436,10 @@ export function ThemeShell({
     );
   }
 
-  if (slug === "noir") {
-    const names: Record<string, string> = { noir: "Case File No. 51" };
+  if (["noir", "fieldnotes", "dayline", "werkstatt", "planner"].includes(slug)) {
+    const names: Record<string, string> = {
+      noir: "Case File No. 51", fieldnotes: "Field Notes", dayline: "Dayline", werkstatt: "Werkstatt", planner: "Planner",
+    };
     return (
       <div className={`gn gn-${slug}`}>
         <header className="gn-top">
