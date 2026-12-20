@@ -436,6 +436,30 @@ export function ThemeShell({
     );
   }
 
+  if (["botanical", "midcentury", "noir", "blueprint", "deco", "railway", "zen", "chalk", "brutalist", "chrome"].includes(slug)) {
+    const names: Record<string, string> = {
+      botanical: "Greenhouse", midcentury: "Atomic 1955", noir: "Case File No. 51", blueprint: "Drawing K-51", deco: "First Class",
+      railway: "Platform One", zen: "Kyoto Ink", chalk: "Café Chalkboard", brutalist: "Block 51", chrome: "Liquid Chrome",
+    };
+    return (
+      <div className={`gn gn-${slug}`}>
+        <header className="gn-top">
+          <Link href={`/labs/${slug}`} className="gn-brand" style={{ textDecoration: "none" }}>
+            <img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b><span>{names[slug]}</span>
+          </Link>
+          <nav className="gn-nav">
+            {nav.map((item) => (
+              <Link key={item.label} href={item.href} className={item.active ? "is-on" : ""}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label === "Home" ? "Overview" : item.label}</Link>
+            ))}
+          </nav>
+          <Link href={`/labs/${slug}/timer`} className="gn-live" style={{ textDecoration: "none" }}><i />{t.clock} · {D.project}</Link>
+        </header>
+        <main className="gn-main"><div className="tfp-wrap">{content}</div></main>
+        <LabSwitcher />
+      </div>
+    );
+  }
+
   // observatory (surprise)
   return (
     <div className="ob ob-sub">
