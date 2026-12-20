@@ -31,7 +31,7 @@ import java.time.ZoneId
 import kotlin.math.abs
 
 private const val THEME_TRIAL_DURATION_MS = 10 * 60 * 1000L
-private const val MESSAGE_AUTO_CLEAR_MS = 1_500L
+private const val MESSAGE_AUTO_CLEAR_MS = 1_250L
 
 enum class AppTab { TIMER, CALENDAR, GOALS, STATS, PROJECTS, YOU }
 
@@ -273,7 +273,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             mapped.serverId == currentTimer.serverId &&
             abs(mapped.baseElapsedSeconds - currentTimer.baseElapsedSeconds) <= 2
         ) {
-            mapped = mapped.copy(baseElapsedSeconds = currentTimer.baseElapsedSeconds)
+            mapped = mapped.copy(
+                baseElapsedSeconds = currentTimer.baseElapsedSeconds,
+                elapsedRemainderMs = currentTimer.elapsedRemainderMs,
+            )
         }
         if (sameActiveTimer(currentTimer, mapped)) return
         val previous = current.timer
@@ -1273,8 +1276,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val current = snapshot.timer ?: return
         if (current.isLocal) {
             val now = System.currentTimeMillis()
-            val elapsed = current.elapsedSeconds(minOf(now, snapshot.now))
-            val updated = current.copy(baseElapsedSeconds = elapsed, running = false, fetchedAt = now)
+            val precise = current.elapsedMilliseconds(minOf(now, snapshot.now))
+            val updated = current.copy(
+                baseElapsedSeconds = precise / 1000,
+                elapsedRemainderMs = precise % 1000,
+                running = false,
+                fetchedAt = now,
+            )
             _state.update { it.copy(timer = updated, note = updated.note) }
             updateService()
             persistFocus()
@@ -1282,8 +1290,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         val now = System.currentTimeMillis()
         val previous = current
+        val precise = current.elapsedMilliseconds(minOf(now, snapshot.now))
         val paused = current.copy(
-            baseElapsedSeconds = current.elapsedSeconds(minOf(now, snapshot.now)),
+            baseElapsedSeconds = precise / 1000,
+            elapsedRemainderMs = precise % 1000,
             running = false,
             fetchedAt = now,
         )
@@ -1313,7 +1323,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     !mapped.running &&
                     abs(mapped.baseElapsedSeconds - paused.baseElapsedSeconds) <= 2
                 ) {
-                    mapped.copy(baseElapsedSeconds = paused.baseElapsedSeconds)
+                    mapped.copy(
+                        baseElapsedSeconds = paused.baseElapsedSeconds,
+                        elapsedRemainderMs = paused.elapsedRemainderMs,
+                    )
                 } else {
                     mapped
                 }
@@ -1386,7 +1399,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     mapped.running &&
                     abs(mapped.baseElapsedSeconds - resumed.baseElapsedSeconds) <= 2
                 ) {
-                    mapped.copy(baseElapsedSeconds = resumed.baseElapsedSeconds)
+                    mapped.copy(
+                        baseElapsedSeconds = resumed.baseElapsedSeconds,
+                        elapsedRemainderMs = resumed.elapsedRemainderMs,
+                    )
                 } else {
                     mapped
                 }
@@ -1943,6 +1959,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 timer = state.timer?.copy(
                     startedAt = timer.startedAt - delta * 1000,
                     baseElapsedSeconds = target,
+                    elapsedRemainderMs = 0,
                     fetchedAt = now,
                 ),
             )
@@ -2365,6 +2382,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 elapsedSeconds = timer.elapsedSeconds(),
                 countDown = false,
                 endAt = null,
+                elapsedRemainderMs = timer.elapsedRemainderMs,
                 color = notificationColor,
                 iconForeground = notificationForeground,
                 themeBackground = notificationBackground,

@@ -37,6 +37,7 @@ class FocusService : Service() {
     private var countDown = false
     private var endAt = 0L
     private var baseElapsedSeconds = 0L
+    private var baseRemainderMs = 0L
     private var baseAt = 0L
     private var accentColor = DEFAULT_COLOR
     private var onAccentColor = DEFAULT_ON_ACCENT
@@ -63,6 +64,7 @@ class FocusService : Service() {
         currentTitle = intent?.getStringExtra(EXTRA_TITLE) ?: "Focus running"
         projectName = intent?.getStringExtra(EXTRA_PROJECT) ?: currentTitle
         baseElapsedSeconds = intent?.getLongExtra(EXTRA_ELAPSED, 0L) ?: 0L
+        baseRemainderMs = intent?.getLongExtra(EXTRA_REMAINDER_MS, 0L) ?: 0L
         baseAt = System.currentTimeMillis()
         countDown = intent?.getBooleanExtra(EXTRA_COUNT_DOWN, false) ?: false
         endAt = intent?.getLongExtra(EXTRA_END_AT, 0L) ?: 0L
@@ -145,7 +147,7 @@ class FocusService : Service() {
             paused && countDown -> pausedRemainingSeconds.coerceAtLeast(0).toLong()
             paused -> baseElapsedSeconds
             countDown -> if (endAt > 0L) ((endAt - now) / 1000).coerceAtLeast(0) else 0
-            else -> baseElapsedSeconds + (now - baseAt) / 1000
+            else -> baseElapsedSeconds + (now - baseAt + baseRemainderMs) / 1000
         }
         val clock = formatDialClock(seconds)
         val status = when {
@@ -199,7 +201,7 @@ class FocusService : Service() {
             paused && countDown -> pausedRemainingSeconds.coerceAtLeast(0).toLong()
             paused -> baseElapsedSeconds
             countDown -> if (endAt > 0L) ((endAt - now) / 1000).coerceAtLeast(0) else 0
-            else -> baseElapsedSeconds + (now - baseAt) / 1000
+            else -> baseElapsedSeconds + (now - baseAt + baseRemainderMs) / 1000
         }
         val clock = formatDialClock(seconds)
         val status = when {
@@ -234,7 +236,7 @@ class FocusService : Service() {
 
     private fun checkReminder(now: Long) {
         if (!reminderEnabled || countDown) return
-        val elapsed = baseElapsedSeconds + (now - baseAt) / 1000
+        val elapsed = baseElapsedSeconds + (now - baseAt + baseRemainderMs) / 1000
         val threshold = reminderMinutes.coerceAtLeast(1) * 60L
         if (elapsed < threshold) return
         val repeat = reminderRepeatMinutes.coerceAtLeast(0) * 60L
@@ -546,6 +548,7 @@ class FocusService : Service() {
         const val ACTION_STOP_TIMER = "live.kairos.android.action.STOP_TIMER"
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_ELAPSED = "elapsed"
+        private const val EXTRA_REMAINDER_MS = "elapsed_remainder_ms"
         private const val EXTRA_END_AT = "end_at"
         private const val EXTRA_COUNT_DOWN = "count_down"
         private const val EXTRA_COLOR = "color"
@@ -577,6 +580,7 @@ class FocusService : Service() {
             elapsedSeconds: Long,
             countDown: Boolean,
             endAt: Long?,
+            elapsedRemainderMs: Long = 0L,
             color: String? = null,
             totalSeconds: Int = 0,
             projectName: String? = null,
@@ -597,6 +601,7 @@ class FocusService : Service() {
                 putExtra(EXTRA_TITLE, title)
                 putExtra(EXTRA_PROJECT, projectName ?: title)
                 putExtra(EXTRA_ELAPSED, elapsedSeconds)
+                putExtra(EXTRA_REMAINDER_MS, elapsedRemainderMs)
                 putExtra(EXTRA_COUNT_DOWN, countDown)
                 putExtra(EXTRA_END_AT, endAt ?: 0L)
                 putExtra(EXTRA_COLOR, color)

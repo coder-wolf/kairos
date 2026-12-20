@@ -258,10 +258,17 @@ data class ActiveTimer(
     val fetchedAt: Long,
     val note: String,
     val isLocal: Boolean = false,
+    /** Sub-second remainder kept across pause/resume so seconds stay accurate. */
+    val elapsedRemainderMs: Long = 0,
 ) {
+    fun elapsedMilliseconds(now: Long = System.currentTimeMillis()): Long {
+        val live = if (running) (now - fetchedAt).coerceAtLeast(0) else 0
+        return baseElapsedSeconds * 1000 + elapsedRemainderMs.coerceIn(0, 999) + live
+    }
+
     fun elapsedSeconds(now: Long = System.currentTimeMillis()): Long {
-        val live = if (running) ((now - fetchedAt) / 1000).coerceAtLeast(0) else 0
-        return baseElapsedSeconds + live
+        if (!running) return baseElapsedSeconds
+        return (elapsedMilliseconds(now) / 1000).coerceAtLeast(0)
     }
 }
 
