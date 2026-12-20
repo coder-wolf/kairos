@@ -22,6 +22,7 @@ import {
   Timer,
 } from "lucide-react";
 import { LAB_BY_SLUG, LAB_DATA as D, LAB_SECTIONS, type LabSectionSlug } from "@/lib/labs";
+import { V_BY_SLUG } from "@/lib/variations";
 import { LabSwitcher } from "@/components/labs/LabSwitcher";
 import { useLabTimer } from "@/components/labs/use-lab-timer";
 import { FeaturePage } from "@/components/labs/FeaturePage";
@@ -449,6 +450,49 @@ export function ThemeShell({
           <nav className="gn-nav">
             {nav.map((item) => (
               <Link key={item.label} href={item.href} className={item.active ? "is-on" : ""}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label === "Home" ? "Overview" : item.label}</Link>
+            ))}
+          </nav>
+          <Link href={`/labs/${slug}/timer`} className="gn-live" style={{ textDecoration: "none" }}><i />{t.clock} · {D.project}</Link>
+        </header>
+        <main className="gn-main"><div className="tfp-wrap">{content}</div></main>
+        <LabSwitcher />
+      </div>
+    );
+  }
+
+  const variation = V_BY_SLUG[slug];
+  if (variation) {
+    const vstyle = {
+      "--nt-bg": variation.bg,
+      "--nt-panel": variation.panel,
+      "--nt-panel-2": variation.panel2,
+      "--nt-ink": variation.ink,
+      "--nt-muted": variation.muted,
+      "--nt-line": variation.line,
+      "--nt-line2": variation.line,
+      "--nt-accent": variation.accent,
+      "--nt-accent-ink": variation.accentInk,
+      "--nt-radius": `${variation.radius}px`,
+      "--tf-surface": variation.panel,
+      "--tf-surface-2": variation.panel2,
+      "--tf-ink": variation.ink,
+      "--tf-muted": variation.muted,
+      "--tf-line": variation.line,
+      "--tf-accent": variation.accent,
+      "--tf-accent-ink": variation.accentInk,
+      "--tf-radius": `${variation.radius}px`,
+    } as React.CSSProperties;
+    return (
+      <div className={`gn vl-sub vl-m-${variation.motif} vl-f-${variation.font}`} style={vstyle}>
+        <header className="gn-top">
+          <Link href={`/labs/${slug}`} className="gn-brand" style={{ textDecoration: "none" }}>
+            <img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b><span>{variation.name}</span>
+          </Link>
+          <nav className="gn-nav">
+            {nav.map((item) => (
+              <Link key={item.label} href={item.href} className={item.active ? "is-on" : ""}>
+                {item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label === "Home" ? "Overview" : item.label}
+              </Link>
             ))}
           </nav>
           <Link href={`/labs/${slug}/timer`} className="gn-live" style={{ textDecoration: "none" }}><i />{t.clock} · {D.project}</Link>

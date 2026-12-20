@@ -1,3 +1,5 @@
+import { V_SPECS } from "./variations";
+
 export type LabDef = {
   slug: string;
   name: string;
@@ -162,6 +164,15 @@ export const LABS: LabDef[] = [
     accent: "#e8653c",
     paper: "#f6f4ef",
   },
+  ...V_SPECS.map((v) => ({
+    slug: v.slug,
+    name: v.name,
+    index: v.index,
+    tagline: v.tagline,
+    note: v.note,
+    accent: v.accent,
+    paper: v.paper,
+  })),
 ];
 
 export const LAB_SECTIONS = [

@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { LABS, LAB_BY_SLUG } from "@/lib/labs";
+import { V_BY_SLUG } from "@/lib/variations";
+import { VariationDashboard } from "@/components/labs/VariationLab";
 import Aperture from "@/components/labs/Aperture";
 import Monolith from "@/components/labs/Monolith";
 import Meridian from "@/components/labs/Meridian";
@@ -57,6 +59,8 @@ export default async function LabViewPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const variation = V_BY_SLUG[slug];
+  if (variation) return <VariationDashboard spec={variation} />;
   const View = VIEWS[slug];
   if (!View) notFound();
   return <View />;
