@@ -2316,8 +2316,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val reminderUser = current.me?.user
         val notificationPalette = TimerThemeCatalog
             .appPalette(current.timerThemeId, current.timerAccentHex)
-        val notificationColor = "#%06X".format(notificationPalette.accent.toArgb() and 0xFFFFFF)
-        val notificationForeground = "#%06X".format(notificationPalette.onAccent.toArgb() and 0xFFFFFF)
+        fun notificationHex(color: androidx.compose.ui.graphics.Color): String =
+            "#%06X".format(color.toArgb() and 0xFFFFFF)
+        val notificationColor = notificationHex(notificationPalette.accent)
+        val notificationForeground = notificationHex(notificationPalette.onAccent)
+        val notificationBackground = notificationHex(notificationPalette.bg)
+        val notificationSurface = notificationHex(notificationPalette.surface)
+        val notificationSurfaceAlt = notificationHex(notificationPalette.surfaceAlt)
+        val notificationText = notificationHex(notificationPalette.text)
+        val notificationTextMuted = notificationHex(notificationPalette.textMuted)
         if (timer != null) {
             FocusService.start(
                 context = context,
@@ -2328,6 +2335,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 endAt = null,
                 color = notificationColor,
                 iconForeground = notificationForeground,
+                themeBackground = notificationBackground,
+                themeSurface = notificationSurface,
+                themeSurfaceAlt = notificationSurfaceAlt,
+                themeText = notificationText,
+                themeTextMuted = notificationTextMuted,
                 reminderEnabled = reminderUser?.timerReminderEnabled ?: true,
                 reminderMinutes = reminderUser?.timerReminderMinutes ?: 120,
                 reminderRepeatMinutes = reminderUser?.timerReminderRepeatMinutes ?: 30,
@@ -2348,6 +2360,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 endAt = if (pomodoro.running) pomodoro.phaseEndEpochMs else null,
                 color = notificationColor,
                 iconForeground = notificationForeground,
+                themeBackground = notificationBackground,
+                themeSurface = notificationSurface,
+                themeSurfaceAlt = notificationSurfaceAlt,
+                themeText = notificationText,
+                themeTextMuted = notificationTextMuted,
                 totalSeconds = pomodoro.phaseTotalSeconds,
                 reminderEnabled = false,
                 sessionKey = "pomodoro-${pomodoro.phaseStartedAtEpochMs ?: 0}",

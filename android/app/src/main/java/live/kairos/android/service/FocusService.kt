@@ -19,6 +19,9 @@ import android.media.RingtoneManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.util.TypedValue
+import android.view.View
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import live.kairos.android.MainActivity
@@ -36,7 +39,14 @@ class FocusService : Service() {
     private var baseElapsedSeconds = 0L
     private var baseAt = 0L
     private var accentColor = DEFAULT_COLOR
-    private var iconForeground = DEFAULT_ICON_FOREGROUND
+    private var onAccentColor = DEFAULT_ON_ACCENT
+    private var themeBackground = DEFAULT_BACKGROUND
+    private var themeSurface = DEFAULT_SURFACE
+    private var themeSurfaceAlt = DEFAULT_SURFACE_ALT
+    private var themeText = DEFAULT_TEXT
+    private var themeTextMuted = DEFAULT_TEXT_MUTED
+    private var primaryButtonArt: Bitmap? = null
+    private var stopButtonArt: Bitmap? = null
     private var totalSeconds = 0
     private var reminderEnabled = true
     private var reminderMinutes = 120
@@ -54,11 +64,18 @@ class FocusService : Service() {
         baseAt = System.currentTimeMillis()
         countDown = intent?.getBooleanExtra(EXTRA_COUNT_DOWN, false) ?: false
         endAt = intent?.getLongExtra(EXTRA_END_AT, 0L) ?: 0L
-        accentColor = parseColor(intent?.getStringExtra(EXTRA_COLOR))
-        iconForeground = parseColor(
+        accentColor = parseColor(intent?.getStringExtra(EXTRA_COLOR), DEFAULT_COLOR)
+        onAccentColor = parseColor(
             intent?.getStringExtra(EXTRA_ICON_FOREGROUND),
             foregroundFor(accentColor),
         )
+        themeBackground = parseColor(intent?.getStringExtra(EXTRA_THEME_BG), DEFAULT_BACKGROUND)
+        themeSurface = parseColor(intent?.getStringExtra(EXTRA_THEME_SURFACE), DEFAULT_SURFACE)
+        themeSurfaceAlt = parseColor(intent?.getStringExtra(EXTRA_THEME_SURFACE_ALT), DEFAULT_SURFACE_ALT)
+        themeText = parseColor(intent?.getStringExtra(EXTRA_THEME_TEXT), DEFAULT_TEXT)
+        themeTextMuted = parseColor(intent?.getStringExtra(EXTRA_THEME_TEXT_MUTED), DEFAULT_TEXT_MUTED)
+        primaryButtonArt = null
+        stopButtonArt = null
         totalSeconds = intent?.getIntExtra(EXTRA_TOTAL, 0) ?: 0
         reminderEnabled = intent?.getBooleanExtra(EXTRA_REMINDER_ENABLED, true) ?: true
         reminderMinutes = intent?.getIntExtra(EXTRA_REMINDER_MINUTES, 120) ?: 120
@@ -114,15 +131,7 @@ class FocusService : Service() {
     }
 
     private fun buildNotification(): Notification {
-        val open = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                putExtra(EXTRA_OPEN_TIMER, true)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val open = openTimerIntent(0)
         val now = System.currentTimeMillis()
         val seconds = when {
             paused && countDown -> pausedRemainingSeconds.coerceAtLeast(0).toLong()
@@ -131,21 +140,38 @@ class FocusService : Service() {
             else -> baseElapsedSeconds + (now - baseAt) / 1000
         }
         val clock = formatDialClock(seconds)
-        val progress = if (countDown && totalSeconds > 0) {
-            ((totalSeconds - seconds).toFloat() / totalSeconds).coerceIn(0f, 1f)
-        } else {
-            (seconds % 60) / 60f
+        val status = when {
+            paused -> "Paused"
+            countDown -> currentTitle.ifBlank { "Focus" }
+            else -> "Tracking"
         }
         val primary = if (paused) actionIntent(ACTION_RESUME_TIMER, 7) else actionIntent(ACTION_PAUSE_TIMER, 4)
         val stop = actionIntent(ACTION_STOP_TIMER, 5)
-        val builder = NotificationCompat.Builder(this, CHANNEL)
+        val primaryIcon = if (paused) R.drawable.ic_notification_resume else R.drawable.ic_notification_pause
+        val full = baseViews(open).apply {
+            setTextViewText(R.id.notification_clock, clock)
+            setTextViewText(R.id.notification_status, status)
+            setTextViewText(R.id.notification_project, projectName)
+            setTextViewText(R.id.notification_primary_label, if (paused) "Resume" else "Pause")
+            setImageViewResource(R.id.notification_primary_icon, primaryIcon)
+            setOnClickPendingIntent(R.id.notification_primary, primary)
+            setOnClickPendingIntent(R.id.notification_stop, stop)
+        }
+        val compact = compactBaseViews(open).apply {
+            setTextViewText(R.id.notification_clock, clock)
+            setTextViewText(R.id.notification_status, "$status · $projectName")
+            setImageViewResource(R.id.notification_primary_icon, primaryIcon)
+            setOnClickPendingIntent(R.id.notification_primary, primary)
+            setOnClickPendingIntent(R.id.notification_stop, stop)
+        }
+        return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_kairos)
-            .setLargeIcon(themedNotificationIcon(progress))
-            .setColor(accentColor)
+            .setColor(themeBackground)
+            .setColorized(true)
+            .setCustomContentView(compact)
+            .setCustomBigContentView(full)
             .setContentTitle(clock)
-            .setContentText(if (paused) "Paused" else null)
-            .setSubText(projectName)
-            .setShortCriticalText(clock)
+            .setContentText(status)
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -154,19 +180,9 @@ class FocusService : Service() {
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .setRequestPromotedOngoing(true)
             .setShowWhen(false)
             .setUsesChronometer(false)
-            .addAction(
-                if (paused) R.drawable.ic_notification_resume else R.drawable.ic_notification_pause,
-                if (paused) "Resume" else "Pause",
-                primary,
-            )
-            .addAction(R.drawable.ic_notification_stop, "Stop", stop)
-        if (countDown && totalSeconds > 0) {
-            builder.setProgress(100, (progress * 100).toInt(), false)
-        }
-        return builder.build()
+            .build()
     }
 
     private fun checkReminder(now: Long) {
@@ -184,32 +200,42 @@ class FocusService : Service() {
     }
 
     private fun postReminder(elapsedSeconds: Long) {
-        val open = PendingIntent.getActivity(
-            this,
-            2,
-            Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                putExtra(EXTRA_OPEN_TIMER, true)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val open = openTimerIntent(2)
         val pause = actionIntent(ACTION_PAUSE_TIMER, 6)
         val stop = actionIntent(ACTION_STOP_TIMER, 3)
         val body = "$projectName has been running for ${formatAge(elapsedSeconds)}. Stop it or keep going?"
+        val full = baseViews(open).apply {
+            setTextViewText(R.id.notification_clock, "Timer still running")
+            setTextViewTextSize(R.id.notification_clock, TypedValue.COMPLEX_UNIT_SP, 19f)
+            setTextViewText(R.id.notification_status, body)
+            setViewVisibility(R.id.notification_project, View.GONE)
+            setTextViewText(R.id.notification_primary_label, "Pause")
+            setImageViewResource(R.id.notification_primary_icon, R.drawable.ic_notification_pause)
+            setTextViewText(R.id.notification_stop_label, "Stop timer")
+            setOnClickPendingIntent(R.id.notification_primary, pause)
+            setOnClickPendingIntent(R.id.notification_stop, stop)
+        }
+        val compact = compactBaseViews(open).apply {
+            setTextViewTextSize(R.id.notification_clock, TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextViewText(R.id.notification_clock, "Timer still running")
+            setTextViewText(R.id.notification_status, body)
+            setImageViewResource(R.id.notification_primary_icon, R.drawable.ic_notification_pause)
+            setOnClickPendingIntent(R.id.notification_primary, pause)
+            setOnClickPendingIntent(R.id.notification_stop, stop)
+        }
         val notification = NotificationCompat.Builder(this, REMINDER_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_kairos)
-            .setLargeIcon(themedNotificationIcon(0f))
-            .setColor(accentColor)
+            .setColor(themeBackground)
+            .setColorized(true)
+            .setCustomContentView(compact)
+            .setCustomBigContentView(full)
             .setContentTitle("Timer still running")
             .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .addAction(R.drawable.ic_notification_pause, "Pause", pause)
-            .addAction(R.drawable.ic_notification_stop, "Stop timer", stop)
             .build()
         getSystemService(NotificationManager::class.java).notify(REMINDER_NOTIFICATION_ID, notification)
     }
@@ -219,6 +245,17 @@ class FocusService : Service() {
             this,
             requestCode,
             Intent(this, FocusActionReceiver::class.java).setAction(action),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    private fun openTimerIntent(requestCode: Int): PendingIntent =
+        PendingIntent.getActivity(
+            this,
+            requestCode,
+            Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra(EXTRA_OPEN_TIMER, true)
+            },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
@@ -233,7 +270,7 @@ class FocusService : Service() {
         }
     }
 
-    private fun parseColor(value: String?, fallback: Int = DEFAULT_COLOR): Int {
+    private fun parseColor(value: String?, fallback: Int): Int {
         if (value.isNullOrBlank()) return fallback
         return runCatching {
             val hex = value.removePrefix("#")
@@ -254,64 +291,109 @@ class FocusService : Service() {
         return if (luminance > 0.62f) Color.BLACK else Color.WHITE
     }
 
-    private fun themedNotificationIcon(progress: Float): Bitmap {
-        val size = 192
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    private fun baseViews(open: PendingIntent): RemoteViews {
+        ensureThemeArt()
+        return RemoteViews(packageName, R.layout.notification_focus).apply {
+            setImageViewBitmap(R.id.notification_primary_bg, primaryButtonArt)
+            setImageViewBitmap(R.id.notification_stop_bg, stopButtonArt)
+            setTextColor(R.id.notification_clock, accentColor)
+            setTextColor(R.id.notification_status, themeTextMuted)
+            setTextColor(R.id.notification_project, themeText)
+            setInt(R.id.notification_primary_icon, "setColorFilter", onAccentColor)
+            setTextColor(R.id.notification_primary_label, onAccentColor)
+            setInt(R.id.notification_stop_icon, "setColorFilter", themeText)
+            setTextColor(R.id.notification_stop_label, themeText)
+            setOnClickPendingIntent(R.id.notification_content, open)
+        }
+    }
+
+    private fun compactBaseViews(open: PendingIntent): RemoteViews {
+        ensureThemeArt()
+        return RemoteViews(packageName, R.layout.notification_focus_compact).apply {
+            setImageViewBitmap(R.id.notification_primary_bg, primaryButtonArt)
+            setImageViewBitmap(R.id.notification_stop_bg, stopButtonArt)
+            setTextColor(R.id.notification_clock, accentColor)
+            setTextColor(R.id.notification_status, themeTextMuted)
+            setInt(R.id.notification_primary_icon, "setColorFilter", onAccentColor)
+            setInt(R.id.notification_stop_icon, "setColorFilter", themeText)
+            setOnClickPendingIntent(R.id.notification_content, open)
+        }
+    }
+
+    private fun ensureThemeArt() {
+        if (primaryButtonArt == null) {
+            primaryButtonArt = buildButtonArt(
+                topColor = accentColor,
+                bottomColor = blend(accentColor, Color.BLACK, 0.24f),
+                strokeColor = 0,
+            )
+        }
+        if (stopButtonArt == null) {
+            stopButtonArt = buildButtonArt(
+                topColor = blend(themeBackground, themeSurface, 0.78f),
+                bottomColor = blend(themeBackground, themeSurfaceAlt, 0.82f),
+                strokeColor = withAlpha(themeText, 0.16f),
+            )
+        }
+    }
+
+    private fun buildButtonArt(
+        topColor: Int,
+        bottomColor: Int,
+        strokeColor: Int,
+    ): Bitmap {
+        val width = 360
+        val height = 96
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val center = size / 2f
-        val shade = Color.rgb(
-            (Color.red(accentColor) * 0.55f).toInt().coerceIn(0, 255),
-            (Color.green(accentColor) * 0.55f).toInt().coerceIn(0, 255),
-            (Color.blue(accentColor) * 0.55f).toInt().coerceIn(0, 255),
-        )
-        canvas.drawCircle(
-            center,
-            center,
-            center,
+        val radius = height / 2f
+        val rect = RectF(0f, 0f, width.toFloat(), height.toFloat())
+        canvas.drawRoundRect(
+            rect,
+            radius,
+            radius,
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = LinearGradient(0f, 0f, size.toFloat(), size.toFloat(), accentColor, shade, Shader.TileMode.CLAMP)
+                shader = LinearGradient(
+                    0f,
+                    0f,
+                    0f,
+                    height.toFloat(),
+                    topColor,
+                    bottomColor,
+                    Shader.TileMode.CLAMP,
+                )
             },
         )
-        canvas.drawCircle(
-            center,
-            size * 0.38f,
-            size * 0.34f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(30, 255, 255, 255) },
-        )
-
-        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = iconForeground
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            alpha = 76
-            strokeWidth = size * 0.045f
+        if (strokeColor != 0) {
+            canvas.drawRoundRect(
+                RectF(1.5f, 1.5f, width - 1.5f, height - 1.5f),
+                radius,
+                radius,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = 3f
+                    color = strokeColor
+                },
+            )
         }
-        val ringBounds = RectF(size * 0.07f, size * 0.07f, size * 0.93f, size * 0.93f)
-        canvas.drawArc(ringBounds, 0f, 360f, false, ringPaint)
-        if (progress > 0f) {
-            ringPaint.alpha = 232
-            canvas.drawArc(ringBounds, -90f, progress.coerceIn(0f, 1f) * 360f, false, ringPaint)
-        }
-
-        val markPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = iconForeground
-            style = Paint.Style.STROKE
-            strokeWidth = size * 0.052f
-            strokeCap = Paint.Cap.ROUND
-        }
-        val cx = center
-        val cy = center + size * 0.035f
-        val radius = size * 0.215f
-        canvas.drawCircle(cx, cy, radius, markPaint)
-        canvas.drawLine(cx, cy, cx + radius * 0.56f, cy - radius * 0.56f, markPaint)
-        canvas.drawCircle(
-            cx,
-            cy,
-            size * 0.035f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = iconForeground; style = Paint.Style.FILL },
-        )
         return bitmap
     }
+
+    private fun blend(colorA: Int, colorB: Int, fraction: Float): Int {
+        val f = fraction.coerceIn(0f, 1f)
+        val r = (Color.red(colorA) + (Color.red(colorB) - Color.red(colorA)) * f).toInt()
+        val g = (Color.green(colorA) + (Color.green(colorB) - Color.green(colorA)) * f).toInt()
+        val b = (Color.blue(colorA) + (Color.blue(colorB) - Color.blue(colorA)) * f).toInt()
+        return Color.rgb(r, g, b)
+    }
+
+    private fun withAlpha(color: Int, alpha: Float): Int =
+        Color.argb(
+            (alpha.coerceIn(0f, 1f) * 255f).toInt(),
+            Color.red(color),
+            Color.green(color),
+            Color.blue(color),
+        )
 
     private fun scheduleCompletion() {
         completionRunnable?.let(handler::removeCallbacks)
@@ -335,20 +417,28 @@ class FocusService : Service() {
 
     private fun postCompletionNotification() {
         ensureChannel()
-        val open = PendingIntent.getActivity(
-            this,
-            1,
-            Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                putExtra(EXTRA_OPEN_TIMER, true)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val open = openTimerIntent(1)
         val phase = currentTitle.substringBefore(" · ").ifBlank { "Focus" }
+        val full = baseViews(open).apply {
+            setTextViewText(R.id.notification_clock, "$phase complete")
+            setTextViewTextSize(R.id.notification_clock, TypedValue.COMPLEX_UNIT_SP, 22f)
+            setTextViewText(R.id.notification_status, "Open Kairos to start your next focus block.")
+            setViewVisibility(R.id.notification_project, View.GONE)
+            setViewVisibility(R.id.notification_actions, View.GONE)
+        }
+        val compact = compactBaseViews(open).apply {
+            setTextViewTextSize(R.id.notification_clock, TypedValue.COMPLEX_UNIT_SP, 17f)
+            setTextViewText(R.id.notification_clock, "$phase complete")
+            setTextViewText(R.id.notification_status, "Open Kairos to start your next focus block.")
+            setViewVisibility(R.id.notification_primary, View.GONE)
+            setViewVisibility(R.id.notification_stop, View.GONE)
+        }
         val notification = NotificationCompat.Builder(this, COMPLETE_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_kairos)
-            .setLargeIcon(themedNotificationIcon(1f))
-            .setColor(accentColor)
+            .setColor(themeBackground)
+            .setColorized(true)
+            .setCustomContentView(compact)
+            .setCustomBigContentView(full)
             .setContentTitle("$phase complete")
             .setContentText("Open Kairos to start your next focus block.")
             .setContentIntent(open)
@@ -409,6 +499,11 @@ class FocusService : Service() {
         private const val EXTRA_COUNT_DOWN = "count_down"
         private const val EXTRA_COLOR = "color"
         private const val EXTRA_ICON_FOREGROUND = "icon_foreground"
+        private const val EXTRA_THEME_BG = "theme_bg"
+        private const val EXTRA_THEME_SURFACE = "theme_surface"
+        private const val EXTRA_THEME_SURFACE_ALT = "theme_surface_alt"
+        private const val EXTRA_THEME_TEXT = "theme_text"
+        private const val EXTRA_THEME_TEXT_MUTED = "theme_text_muted"
         private const val EXTRA_TOTAL = "total"
         private const val EXTRA_PROJECT = "project"
         private const val EXTRA_REMINDER_ENABLED = "reminder_enabled"
@@ -418,7 +513,12 @@ class FocusService : Service() {
         private const val EXTRA_PAUSED = "paused"
         private const val EXTRA_PAUSED_REMAINING = "paused_remaining"
         private val DEFAULT_COLOR = 0xFF5B8CFF.toInt()
-        private val DEFAULT_ICON_FOREGROUND = 0xFFFFFFFF.toInt()
+        private val DEFAULT_ON_ACCENT = 0xFFFFFFFF.toInt()
+        private val DEFAULT_BACKGROUND = 0xFF0B0C10.toInt()
+        private val DEFAULT_SURFACE = 0xFF14161B.toInt()
+        private val DEFAULT_SURFACE_ALT = 0xFF22262E.toInt()
+        private val DEFAULT_TEXT = 0xFFF4F1EA.toInt()
+        private val DEFAULT_TEXT_MUTED = 0xFF9A96A1.toInt()
 
         fun start(
             context: Context,
@@ -436,6 +536,11 @@ class FocusService : Service() {
             paused: Boolean = false,
             pausedRemainingSeconds: Int? = null,
             iconForeground: String? = null,
+            themeBackground: String? = null,
+            themeSurface: String? = null,
+            themeSurfaceAlt: String? = null,
+            themeText: String? = null,
+            themeTextMuted: String? = null,
         ) {
             val intent = Intent(context, FocusService::class.java).apply {
                 putExtra(EXTRA_TITLE, title)
@@ -445,6 +550,11 @@ class FocusService : Service() {
                 putExtra(EXTRA_END_AT, endAt ?: 0L)
                 putExtra(EXTRA_COLOR, color)
                 putExtra(EXTRA_ICON_FOREGROUND, iconForeground)
+                putExtra(EXTRA_THEME_BG, themeBackground)
+                putExtra(EXTRA_THEME_SURFACE, themeSurface)
+                putExtra(EXTRA_THEME_SURFACE_ALT, themeSurfaceAlt)
+                putExtra(EXTRA_THEME_TEXT, themeText)
+                putExtra(EXTRA_THEME_TEXT_MUTED, themeTextMuted)
                 putExtra(EXTRA_TOTAL, totalSeconds)
                 putExtra(EXTRA_REMINDER_ENABLED, reminderEnabled)
                 putExtra(EXTRA_REMINDER_MINUTES, reminderMinutes)

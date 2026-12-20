@@ -52,14 +52,21 @@ class PreviewActivity : ComponentActivity() {
             val notificationTheme = intent.getStringExtra("theme") ?: TimerThemeCatalog.CLASSIC_ID
             val notificationAccent = intent.getStringExtra("accent") ?: TimerThemeCatalog.DEFAULT_ACCENT_HEX
             val palette = TimerThemeCatalog.appPalette(notificationTheme, notificationAccent)
+            fun hex(color: androidx.compose.ui.graphics.Color): String =
+                "#%06X".format(color.toArgb() and 0xFFFFFF)
             FocusService.start(
                 this,
                 title = "Kairos app",
                 elapsedSeconds = 1182,
                 countDown = false,
                 endAt = null,
-                color = "#%06X".format(palette.accent.toArgb() and 0xFFFFFF),
-                iconForeground = "#%06X".format(palette.onAccent.toArgb() and 0xFFFFFF),
+                color = hex(palette.accent),
+                iconForeground = hex(palette.onAccent),
+                themeBackground = hex(palette.bg),
+                themeSurface = hex(palette.surface),
+                themeSurfaceAlt = hex(palette.surfaceAlt),
+                themeText = hex(palette.text),
+                themeTextMuted = hex(palette.textMuted),
             )
         }
         if (previewMode.value == "reminder") {
