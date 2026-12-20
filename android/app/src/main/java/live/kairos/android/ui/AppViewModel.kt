@@ -28,9 +28,10 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.math.abs
 
 private const val THEME_TRIAL_DURATION_MS = 10 * 60 * 1000L
-private const val MESSAGE_AUTO_CLEAR_MS = 2_500L
+private const val MESSAGE_AUTO_CLEAR_MS = 1_500L
 
 enum class AppTab { TIMER, CALENDAR, GOALS, STATS, PROJECTS, YOU }
 
@@ -264,8 +265,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         syncFailures = 0
         markSynced(serverTimer)
-        val mapped = serverTimer?.let { toActiveTimer(it) }
-        if (sameActiveTimer(current.timer, mapped)) return
+        var mapped = serverTimer?.let { toActiveTimer(it) }
+        val currentTimer = current.timer
+        if (
+            mapped != null && currentTimer != null &&
+            !mapped.running && !currentTimer.running &&
+            mapped.serverId == currentTimer.serverId &&
+            abs(mapped.baseElapsedSeconds - currentTimer.baseElapsedSeconds) <= 2
+        ) {
+            mapped = mapped.copy(baseElapsedSeconds = currentTimer.baseElapsedSeconds)
+        }
+        if (sameActiveTimer(currentTimer, mapped)) return
         val previous = current.timer
         _state.update { state ->
             state.copy(
@@ -1263,7 +1273,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val current = snapshot.timer ?: return
         if (current.isLocal) {
             val now = System.currentTimeMillis()
-            val elapsed = current.elapsedSeconds(now)
+            val elapsed = current.elapsedSeconds(minOf(now, snapshot.now))
             val updated = current.copy(baseElapsedSeconds = elapsed, running = false, fetchedAt = now)
             _state.update { it.copy(timer = updated, note = updated.note) }
             updateService()
@@ -1273,7 +1283,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val now = System.currentTimeMillis()
         val previous = current
         val paused = current.copy(
-            baseElapsedSeconds = current.elapsedSeconds(now),
+            baseElapsedSeconds = current.elapsedSeconds(minOf(now, snapshot.now)),
             running = false,
             fetchedAt = now,
         )
@@ -1298,9 +1308,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val response = api?.pauseTimer()?.timer ?: throw ApiException("Kairos returned no timer.")
                 if (version != timerMutation) return@launch
                 markSynced(response)
+                val mapped = toActiveTimer(response)
+                val stable = if (
+                    !mapped.running &&
+                    abs(mapped.baseElapsedSeconds - paused.baseElapsedSeconds) <= 2
+                ) {
+                    mapped.copy(baseElapsedSeconds = paused.baseElapsedSeconds)
+                } else {
+                    mapped
+                }
                 _state.update {
                     it.copy(
-                        timer = toActiveTimer(response),
+                        timer = stable,
                         offline = false,
                         selectedProjectId = if (response.isUnassigned) "" else response.itemId,
                     )
@@ -1362,9 +1381,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val response = api?.resumeTimer()?.timer ?: throw ApiException("Kairos returned no timer.")
                 if (version != timerMutation) return@launch
                 markSynced(response)
+                val mapped = toActiveTimer(response)
+                val stable = if (
+                    mapped.running &&
+                    abs(mapped.baseElapsedSeconds - resumed.baseElapsedSeconds) <= 2
+                ) {
+                    mapped.copy(baseElapsedSeconds = resumed.baseElapsedSeconds)
+                } else {
+                    mapped
+                }
                 _state.update {
                     it.copy(
-                        timer = toActiveTimer(response),
+                        timer = stable,
                         offline = false,
                         selectedProjectId = if (response.isUnassigned) "" else response.itemId,
                     )
@@ -1513,11 +1541,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun pausePomodoro() {
-        val current = _state.value.pomodoro
+        val snapshot = _state.value
+        val current = snapshot.pomodoro
         if (!current.running) return
         val now = System.currentTimeMillis()
-        val focused = current.focusedSeconds + ((now - (current.segmentStartedAtEpochMs ?: now)) / 1000).coerceAtLeast(0)
-        val remaining = current.remainingNow(now)
+        val freezeAt = minOf(now, snapshot.now)
+        val focused = current.focusedSeconds + ((freezeAt - (current.segmentStartedAtEpochMs ?: freezeAt)) / 1000).coerceAtLeast(0)
+        val remaining = current.remainingNow(freezeAt)
         val paused = current.copy(
             running = false,
             remainingSeconds = remaining,

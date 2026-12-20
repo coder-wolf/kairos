@@ -363,7 +363,7 @@ export async function desktopPauseTimer(userId: string) {
   const accumulated = existing.accumulatedSeconds + (now.getTime() - existing.startedAt.getTime()) / 1000;
   const timer = await db.timerState.update({
     where: { id: existing.id },
-    data: { status: "PAUSED", accumulatedSeconds: Math.round(accumulated), startedAt: now },
+    data: { status: "PAUSED", accumulatedSeconds: Math.floor(accumulated), startedAt: now },
     include: { item: true },
   });
   return { timer: snapshot(timer) };

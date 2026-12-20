@@ -84,7 +84,7 @@ export function toTimerSnapshot(
     status: timer.status,
     startedAt: timer.startedAt.toISOString(),
     accumulatedSeconds: timer.accumulatedSeconds,
-    elapsedSeconds: Math.round(timer.accumulatedSeconds + runningSeconds),
+    elapsedSeconds: Math.floor(timer.accumulatedSeconds + runningSeconds),
     description: timer.description,
     source: timer.source,
   };
