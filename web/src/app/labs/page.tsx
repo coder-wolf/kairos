@@ -3,7 +3,7 @@ import { LABS } from "@/lib/labs";
 
 export const metadata = {
   title: "Dashboard labs",
-  description: "Ten new directions for the Kairos dashboard.",
+  description: `${LABS.length} dashboard directions for Kairos.`,
 };
 
 export default function LabsIndexPage() {
@@ -13,13 +13,13 @@ export default function LabsIndexPage() {
         <div>
           <div className="labs-index-kicker">Kairos · Dashboard lab · 2026</div>
           <h1>
-            Twelve ways to see <span>your time.</span>
+            {LABS.length} ways to see <span>your time.</span>
           </h1>
         </div>
         <p className="labs-index-note">
-          Twelve working dashboard directions — different art directions, one shared workspace.
-          Open any one for the full-screen experience, then use the switcher or the <code>[</code> /{" "}
-          <code>]</code> keys to flip between them.
+          {LABS.length} working dashboard directions — different layouts, different art directions,
+          one shared workspace. Open any one for the full-screen experience, then use the switcher or
+          the <code>[</code> /{" "} <code>]</code> keys to flip between them.
         </p>
       </header>
 
