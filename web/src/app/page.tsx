@@ -42,10 +42,10 @@ export const metadata: Metadata = {
       "One-click timers, a drag-and-drop week calendar, goals that roll up across projects, and Pomodoro focus blocks. Free to start.",
     images: [
       {
-        url: "/og-kairos.png?v=20261220",
+        url: "/og-kairos.png?v=20261220-landing",
         width: 1200,
         height: 630,
-        alt: "Kairos dashboard showing time tracked, goals, and projects",
+        alt: "Kairos landing page — Own your hours",
       },
     ],
   },
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     title: "Kairos — Time tracking that respects your focus",
     description:
       "One-click timers, a drag-and-drop week calendar, goals that roll up across projects, and Pomodoro focus blocks. Free to start.",
-    images: ["/og-kairos.png?v=20261220"],
+    images: ["/og-kairos.png?v=20261220-landing"],
   },
 };
 
