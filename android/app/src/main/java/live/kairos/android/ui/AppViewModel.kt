@@ -54,6 +54,7 @@ data class UiState(
     val calendarSessions: List<SessionDto> = emptyList(),
     val statsSessions: List<SessionDto> = emptyList(),
     val statsLoading: Boolean = false,
+    val projectsLoading: Boolean = false,
     val goals: List<GoalDto> = emptyList(),
     val goalsMonth: String = "",
     val goalsLoading: Boolean = false,
@@ -459,6 +460,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     now = System.currentTimeMillis(),
                 )
             }
+            syncMessage?.let(::scheduleMessageAutoClear)
             syncThemeWithPlan(me.plan?.isPro == true)
             if (_state.value.pomodoro.engaged && mappedTimer != null) {
                 setMessage("A timer is running on another device. End the Pomodoro to continue.")
@@ -680,6 +682,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 ),
             )
         }
+        if (message != null) scheduleMessageAutoClear(message) else messageJob?.cancel()
     }
 
     fun dismissMessage() {
@@ -829,13 +832,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         updateService()
     }
 
-    private fun setMessage(value: String) {
-        _state.update { it.copy(message = value) }
+    private fun scheduleMessageAutoClear(value: String) {
         messageJob?.cancel()
         messageJob = viewModelScope.launch {
             delay(MESSAGE_AUTO_CLEAR_MS)
             _state.update { if (it.message == value) it.copy(message = null) else it }
         }
+    }
+
+    private fun setMessage(value: String) {
+        _state.update { it.copy(message = value) }
+        scheduleMessageAutoClear(value)
     }
 
     fun selectTab(tab: AppTab) {
@@ -1041,11 +1048,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshProjects() {
+        if (_state.value.projectsLoading) return
         viewModelScope.launch {
+            _state.update { it.copy(projectsLoading = true) }
             try {
                 reloadItems()
             } catch (_: Exception) {
                 setMessage("Could not load projects.")
+            } finally {
+                _state.update { it.copy(projectsLoading = false) }
             }
         }
     }
@@ -1667,9 +1678,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     segmentStartedAtEpochMs = null,
                     focusedSeconds = 0,
                 ),
-                message = if (nextPhase == PomodoroPhase.FOCUS) "Break complete. Ready to focus again?" else "Focus complete. Take a break.",
             )
         }
+        setMessage(if (nextPhase == PomodoroPhase.FOCUS) "Break complete. Ready to focus again?" else "Focus complete. Take a break.")
         FocusService.stop(context)
         persistFocus()
         saveFocusInBackground(save)
@@ -2582,6 +2593,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             _state.update { it.copy(initialized = true, offline = true, message = message) }
         }
+        scheduleMessageAutoClear(message)
     }
 
     override fun onCleared() {

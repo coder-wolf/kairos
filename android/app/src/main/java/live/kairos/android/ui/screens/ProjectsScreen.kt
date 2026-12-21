@@ -114,131 +114,136 @@ fun ProjectsScreen(
             onOpenChild = { projectStack = projectStack + it },
         )
     } else {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+        PullRefreshContainer(
+            loading = state.projectsLoading,
+            onRefresh = onRefresh,
         ) {
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        KLabel("Workspace")
-                        Text("Projects", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
-                    }
-                    IconButton(onClick = onRefresh, modifier = Modifier.size(38.dp)) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Refresh projects", tint = KairosColors.TextMuted, modifier = Modifier.size(19.dp))
-                    }
-                    TextButton(onClick = {
-                        draft = ProjectDraft(color = PROJECT_COLORS[active.size % PROJECT_COLORS.size])
-                    }) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(3.dp))
-                        Text("New", fontSize = 11.sp)
-                    }
-                }
-            }
-
-            if (actionError != null) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
                 item {
-                    Text(
-                        actionError!!,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(KairosColors.Danger.copy(alpha = 0.12f))
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        fontSize = 10.5.sp,
-                        color = KairosColors.Danger,
-                    )
-                }
-            }
-
-            item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    if (active.isEmpty()) {
-                        EmptyState(
-                            icon = Icons.Outlined.Folder,
-                            title = "No projects yet",
-                            body = "Create your first project and it will appear in the timer, calendar, and stats pickers.",
-                        )
-                    } else {
-                        active.forEachIndexed { index, node ->
-                            if (index > 0) {
-                                HorizontalDivider(color = KairosColors.Line, thickness = 1.dp)
-                            }
-                            ProjectRow(
-                                node = node,
-                                onClick = { projectStack = listOf(node.item.id) },
-                                onEdit = {
-                                    draft = ProjectDraft(
-                                        id = node.item.id,
-                                        name = node.item.name,
-                                        parentId = node.item.parentId ?: "",
-                                        color = node.item.color,
-                                        description = node.item.description.orEmpty(),
-                                    )
-                                },
-                            )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            KLabel("Workspace")
+                            Text("Projects", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
+                        }
+                        IconButton(onClick = onRefresh, modifier = Modifier.size(38.dp)) {
+                            Icon(Icons.Outlined.Refresh, contentDescription = "Refresh projects", tint = KairosColors.TextMuted, modifier = Modifier.size(19.dp))
+                        }
+                        TextButton(onClick = {
+                            draft = ProjectDraft(color = PROJECT_COLORS[active.size % PROJECT_COLORS.size])
+                        }) {
+                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text("New", fontSize = 11.sp)
                         }
                     }
                 }
-            }
 
-            if (archived.isNotEmpty()) {
-                item {
-                    TextButton(onClick = { showArchived = !showArchived }) {
+                if (actionError != null) {
+                    item {
                         Text(
-                            if (showArchived) "Hide archived" else "Show archived (${archived.size})",
-                            fontSize = 11.sp,
+                            actionError!!,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(KairosColors.Danger.copy(alpha = 0.12f))
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            fontSize = 10.5.sp,
+                            color = KairosColors.Danger,
                         )
                     }
                 }
-                if (showArchived) {
-                    item {
-                        SectionCard(modifier = Modifier.fillMaxWidth()) {
-                            archived.forEachIndexed { index, item ->
+
+                item {
+                    SectionCard(modifier = Modifier.fillMaxWidth()) {
+                        if (active.isEmpty()) {
+                            EmptyState(
+                                icon = Icons.Outlined.Folder,
+                                title = "No projects yet",
+                                body = "Create your first project and it will appear in the timer, calendar, and stats pickers.",
+                            )
+                        } else {
+                            active.forEachIndexed { index, node ->
                                 if (index > 0) {
                                     HorizontalDivider(color = KairosColors.Line, thickness = 1.dp)
                                 }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Box(
-                                        Modifier
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(colorFromHex(item.color, KairosColors.TextFaint).copy(alpha = 0.6f)),
-                                    )
-                                    Spacer(Modifier.width(9.dp))
-                                    Text(
-                                        item.name,
-                                        modifier = Modifier.weight(1f),
-                                        fontSize = 12.sp,
-                                        color = KairosColors.TextMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    TextButton(onClick = {
-                                        actionError = null
-                                        onRestore(item.id) { error -> actionError = error }
-                                    }) {
-                                        Text("Restore", fontSize = 10.5.sp)
+                                ProjectRow(
+                                    node = node,
+                                    onClick = { projectStack = listOf(node.item.id) },
+                                    onEdit = {
+                                        draft = ProjectDraft(
+                                            id = node.item.id,
+                                            name = node.item.name,
+                                            parentId = node.item.parentId ?: "",
+                                            color = node.item.color,
+                                            description = node.item.description.orEmpty(),
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (archived.isNotEmpty()) {
+                    item {
+                        TextButton(onClick = { showArchived = !showArchived }) {
+                            Text(
+                                if (showArchived) "Hide archived" else "Show archived (${archived.size})",
+                                fontSize = 11.sp,
+                            )
+                        }
+                    }
+                    if (showArchived) {
+                        item {
+                            SectionCard(modifier = Modifier.fillMaxWidth()) {
+                                archived.forEachIndexed { index, item ->
+                                    if (index > 0) {
+                                        HorizontalDivider(color = KairosColors.Line, thickness = 1.dp)
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(
+                                            Modifier
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(colorFromHex(item.color, KairosColors.TextFaint).copy(alpha = 0.6f)),
+                                        )
+                                        Spacer(Modifier.width(9.dp))
+                                        Text(
+                                            item.name,
+                                            modifier = Modifier.weight(1f),
+                                            fontSize = 12.sp,
+                                            color = KairosColors.TextMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        TextButton(onClick = {
+                                            actionError = null
+                                            onRestore(item.id) { error -> actionError = error }
+                                        }) {
+                                            Text("Restore", fontSize = 10.5.sp)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            item {
-                Text(
-                    "Projects sync with the web workspace. Tap a project for its analytics. Archiving hides it from pickers but keeps it on past time entries.",
-                    fontSize = 9.5.sp,
-                    lineHeight = 14.sp,
-                    color = KairosColors.TextFaint,
-                )
+                item {
+                    Text(
+                        "Projects sync with the web workspace. Tap a project for its analytics. Archiving hides it from pickers but keeps it on past time entries.",
+                        fontSize = 9.5.sp,
+                        lineHeight = 14.sp,
+                        color = KairosColors.TextFaint,
+                    )
+                }
             }
         }
     }

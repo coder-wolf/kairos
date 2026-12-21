@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -634,4 +635,33 @@ fun HeatLegend(compact: Boolean = false) {
             Text("More", fontSize = 9.sp, color = KairosColors.TextFaint)
         }
     }
+}
+
+
+/**
+ * Wraps a vertically scrollable screen in Material 3 pull-to-refresh.
+ * The spinner only appears for pulls initiated by the user, while [loading]
+ * remains the source of truth for when the refresh request has finished.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PullRefreshContainer(
+    loading: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    var requested by remember { mutableStateOf(false) }
+    LaunchedEffect(loading) {
+        if (!loading) requested = false
+    }
+    PullToRefreshBox(
+        isRefreshing = requested && loading,
+        onRefresh = {
+            requested = true
+            onRefresh()
+        },
+        modifier = modifier.fillMaxSize(),
+        content = content,
+    )
 }

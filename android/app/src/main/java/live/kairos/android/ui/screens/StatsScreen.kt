@@ -317,368 +317,373 @@ fun StatsScreen(state: UiState, onLoad: () -> Unit, onOpenYou: () -> Unit) {
     val hourLabels = (0 until 12).map { "${it * 2}" }
     val weeklyLabels = weeklyTotals.map { formatShortDate(it.first) }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+    PullRefreshContainer(
+        loading = state.statsLoading,
+        onRefresh = onLoad,
     ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    KLabel("Stats")
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        "The shape of your $periodNoun",
-                        fontSize = 23.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.9).sp,
-                    )
-                    Text(
-                        "$periodLabel · v${BuildConfig.VERSION_NAME}",
-                        fontSize = 10.sp,
-                        color = KairosColors.TextFaint,
-                    )
-                }
-                SettingsIconButton(onClick = onOpenYou)
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(KairosColors.SurfaceAlt)
-                    .padding(3.dp),
-            ) {
-                PeriodPill("This week", periodKey == "week") { periodKey = "week" }
-                PeriodPill("This month", periodKey == "month") { periodKey = "month" }
-            }
-        }
-
-        if (state.statsLoading && state.statsSessions.isEmpty()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 18.dp, top = 12.dp, end = 18.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = KairosColors.Accent,
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text("Loading your stats…", fontSize = 12.sp, color = KairosColors.TextMuted)
-                    }
-                }
-            }
-        } else if (state.statsSessions.isEmpty()) {
-            item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    EmptyState(
-                        icon = Icons.Outlined.LocalFireDepartment,
-                        title = "No stats yet",
-                        body = "Track a few sessions and your reports will appear here.",
-                    )
-                }
-            }
-        } else {
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatTile(
-                        modifier = Modifier.weight(1f),
-                        label = if (periodKey == "week") "This week" else "This month",
-                        value = formatDuration(total),
-                        sub = deltaLabel,
-                        subColor = deltaColor,
-                    )
-                    StatTile(
-                        modifier = Modifier.weight(1f),
-                        label = "Daily average",
-                        value = formatDuration(dailyAverage),
-                        sub = "over ${days.size} days",
-                    )
-                }
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatTile(
-                        modifier = Modifier.weight(1f),
-                        label = "Active days",
-                        value = "$activeDays/${days.size}",
-                        sub = if (periodSessions.size == 1) "1 session" else "${periodSessions.size} sessions",
-                    )
-                    StatTile(
-                        modifier = Modifier.weight(1f),
-                        label = "Best day",
-                        value = bestDay?.let { formatWeekday(it.day) } ?: "—",
-                        sub = bestDay?.let { formatDuration(it.total) } ?: "Nothing yet",
-                    )
-                }
-            }
-
-            item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        KLabel(if (periodKey == "week") "Weekly report" else "Monthly report")
-                        Spacer(Modifier.weight(1f))
-                        Text(formatDuration(total), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    StackedBars(
-                        bars = bars,
-                        today = today,
-                        showSegmentLabels = days.size <= 10,
-                    )
-                    if (projectTotals.isNotEmpty()) {
-                        Spacer(Modifier.height(10.dp))
-                        ChartLegend(projectTotals)
-                    }
-                }
-            }
-
-            item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        KLabel("Last 8 weeks")
-                        Spacer(Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        KLabel("Stats")
+                        Spacer(Modifier.height(3.dp))
                         Text(
-                            formatDuration(weeklyTotals.sumOf { it.second }),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
+                            "The shape of your $periodNoun",
+                            fontSize = 23.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = (-0.9).sp,
                         )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    MiniBars(
-                        values = weeklyTotals.map { it.second },
-                        labels = weeklyLabels,
-                        color = KairosColors.Accent,
-                        highlightIndex = weeklyTotals.lastIndex,
-                    )
-                }
-            }
-
-            item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        KLabel("Weekday pattern")
-                        Spacer(Modifier.weight(1f))
-                        Text("last 4 weeks", fontSize = 9.sp, color = KairosColors.TextFaint)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    MiniBars(
-                        values = weekdayAverages,
-                        labels = weekdayLabels,
-                        color = KairosColors.Info,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Outlined.Schedule,
-                            contentDescription = null,
-                            tint = KairosColors.TextMuted,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Best window", fontSize = 10.sp, color = KairosColors.TextMuted)
-                        Spacer(Modifier.weight(1f))
-                        Text(bestWindow, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-
-            item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        KLabel("Time of day")
-                        Spacer(Modifier.weight(1f))
-                        Text("last 4 weeks", fontSize = 9.sp, color = KairosColors.TextFaint)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    MiniBars(
-                        values = hourly.toList(),
-                        labels = hourLabels,
-                        color = KairosColors.Warning,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text("Hour of day · 2-hour blocks", fontSize = 8.sp, color = KairosColors.TextFaint)
-                }
-            }
-
-            item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        KLabel("Focus sources")
-                        Spacer(Modifier.weight(1f))
-                        Text("this $periodNoun", fontSize = 9.sp, color = KairosColors.TextFaint)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    SplitBar(sourceParts)
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        LegendDot(KairosColors.Accent, "Timer · ${formatDuration(timerSeconds)}")
-                        LegendDot(KairosColors.Tomato, "Pomodoro · ${formatDuration(pomodoroSeconds)}")
-                    }
-                    if (unassignedSeconds > 0) {
-                        Spacer(Modifier.height(7.dp))
                         Text(
-                            "No project · ${formatDuration(unassignedSeconds)} " +
-                                "(${((unassignedSeconds.toDouble() / total.coerceAtLeast(1)) * 100).roundToInt()}%)",
-                            fontSize = 9.sp,
+                            "$periodLabel · v${BuildConfig.VERSION_NAME}",
+                            fontSize = 10.sp,
                             color = KairosColors.TextFaint,
                         )
                     }
+                    SettingsIconButton(onClick = onOpenYou)
                 }
             }
 
             item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        KLabel("Session lengths")
-                        Spacer(Modifier.weight(1f))
-                        Text("this $periodNoun", fontSize = 9.sp, color = KairosColors.TextFaint)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    MiniBars(
-                        values = lengthBuckets.toList(),
-                        labels = listOf("<15m", "15–30", "30–60", "60m+"),
-                        color = KairosColors.Success,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Average ${formatDuration(avgSession)}", fontSize = 9.5.sp, color = KairosColors.TextMuted)
-                        Spacer(Modifier.weight(1f))
-                        Text("Longest ${formatDuration(longestSession)}", fontSize = 9.5.sp, color = KairosColors.TextMuted)
-                    }
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(KairosColors.SurfaceAlt)
+                        .padding(3.dp),
+                ) {
+                    PeriodPill("This week", periodKey == "week") { periodKey = "week" }
+                    PeriodPill("This month", periodKey == "month") { periodKey = "month" }
                 }
             }
 
-            item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    KLabel("This week vs last")
-                    Spacer(Modifier.height(10.dp))
-                    GroupedBars(
-                        current = thisWeekValues,
-                        previous = lastWeekValues,
-                        labels = weekdayLabels,
-                    )
-                }
-            }
-
-            if (movers.isNotEmpty()) {
+            if (state.statsLoading && state.statsSessions.isEmpty()) {
                 item {
                     SectionCard(modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            KLabel("Biggest changes")
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = KairosColors.Accent,
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text("Loading your stats…", fontSize = 12.sp, color = KairosColors.TextMuted)
+                        }
+                    }
+                }
+            } else if (state.statsSessions.isEmpty()) {
+                item {
+                    SectionCard(modifier = Modifier.fillMaxWidth()) {
+                        EmptyState(
+                            icon = Icons.Outlined.LocalFireDepartment,
+                            title = "No stats yet",
+                            body = "Track a few sessions and your reports will appear here.",
+                        )
+                    }
+                }
+            } else {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        StatTile(
+                            modifier = Modifier.weight(1f),
+                            label = if (periodKey == "week") "This week" else "This month",
+                            value = formatDuration(total),
+                            sub = deltaLabel,
+                            subColor = deltaColor,
+                        )
+                        StatTile(
+                            modifier = Modifier.weight(1f),
+                            label = "Daily average",
+                            value = formatDuration(dailyAverage),
+                            sub = "over ${days.size} days",
+                        )
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        StatTile(
+                            modifier = Modifier.weight(1f),
+                            label = "Active days",
+                            value = "$activeDays/${days.size}",
+                            sub = if (periodSessions.size == 1) "1 session" else "${periodSessions.size} sessions",
+                        )
+                        StatTile(
+                            modifier = Modifier.weight(1f),
+                            label = "Best day",
+                            value = bestDay?.let { formatWeekday(it.day) } ?: "—",
+                            sub = bestDay?.let { formatDuration(it.total) } ?: "Nothing yet",
+                        )
+                    }
+                }
+
+                item {
+                    SectionCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KLabel(if (periodKey == "week") "Weekly report" else "Monthly report")
                             Spacer(Modifier.weight(1f))
-                            Text("vs previous $periodNoun", fontSize = 9.sp, color = KairosColors.TextFaint)
+                            Text(formatDuration(total), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
-                        Spacer(Modifier.height(6.dp))
-                        movers.forEach { (slice, diff) ->
-                            MoverRow(slice.name, slice.color, diff)
+                        Spacer(Modifier.height(10.dp))
+                        StackedBars(
+                            bars = bars,
+                            today = today,
+                            showSegmentLabels = days.size <= 10,
+                        )
+                        if (projectTotals.isNotEmpty()) {
+                            Spacer(Modifier.height(10.dp))
+                            ChartLegend(projectTotals)
                         }
                     }
                 }
-            }
 
-            if (projectWeekdayRows.isNotEmpty()) {
                 item {
                     SectionCard(modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            KLabel("When projects happen")
+                            KLabel("Last 8 weeks")
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                formatDuration(weeklyTotals.sumOf { it.second }),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        MiniBars(
+                            values = weeklyTotals.map { it.second },
+                            labels = weeklyLabels,
+                            color = KairosColors.Accent,
+                            highlightIndex = weeklyTotals.lastIndex,
+                        )
+                    }
+                }
+
+                item {
+                    SectionCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KLabel("Weekday pattern")
                             Spacer(Modifier.weight(1f))
                             Text("last 4 weeks", fontSize = 9.sp, color = KairosColors.TextFaint)
                         }
-                        Spacer(Modifier.height(8.dp))
-                        HeatMatrix(rows = projectWeekdayRows, columnLabels = weekdayLabels)
+                        Spacer(Modifier.height(10.dp))
+                        MiniBars(
+                            values = weekdayAverages,
+                            labels = weekdayLabels,
+                            color = KairosColors.Info,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Outlined.Schedule,
+                                contentDescription = null,
+                                tint = KairosColors.TextMuted,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Best window", fontSize = 10.sp, color = KairosColors.TextMuted)
+                            Spacer(Modifier.weight(1f))
+                            Text(bestWindow, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
-            }
 
-            if (habitLeaderboard.isNotEmpty()) {
                 item {
                     SectionCard(modifier = Modifier.fillMaxWidth()) {
-                        KLabel("Habit streaks")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KLabel("Time of day")
+                            Spacer(Modifier.weight(1f))
+                            Text("last 4 weeks", fontSize = 9.sp, color = KairosColors.TextFaint)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        MiniBars(
+                            values = hourly.toList(),
+                            labels = hourLabels,
+                            color = KairosColors.Warning,
+                        )
                         Spacer(Modifier.height(4.dp))
-                        habitLeaderboard.forEach { goal ->
-                            HabitStreakRow(
-                                name = goal.name,
-                                current = goal.streak.current,
-                                longest = goal.streak.longest,
-                                consistency = goal.streak.consistency,
+                        Text("Hour of day · 2-hour blocks", fontSize = 8.sp, color = KairosColors.TextFaint)
+                    }
+                }
+
+                item {
+                    SectionCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KLabel("Focus sources")
+                            Spacer(Modifier.weight(1f))
+                            Text("this $periodNoun", fontSize = 9.sp, color = KairosColors.TextFaint)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        SplitBar(sourceParts)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            LegendDot(KairosColors.Accent, "Timer · ${formatDuration(timerSeconds)}")
+                            LegendDot(KairosColors.Tomato, "Pomodoro · ${formatDuration(pomodoroSeconds)}")
+                        }
+                        if (unassignedSeconds > 0) {
+                            Spacer(Modifier.height(7.dp))
+                            Text(
+                                "No project · ${formatDuration(unassignedSeconds)} " +
+                                    "(${((unassignedSeconds.toDouble() / total.coerceAtLeast(1)) * 100).roundToInt()}%)",
+                                fontSize = 9.sp,
+                                color = KairosColors.TextFaint,
                             )
                         }
                     }
                 }
-            }
 
-            item {
-                SectionCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        KLabel("Consistency")
-                        Spacer(Modifier.weight(1f))
-                        Text("last 30 days", fontSize = 9.sp, color = KairosColors.TextFaint)
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    ConsistencyGrid(
-                        days = consistencyDays,
-                        values = consistencyValues,
-                        weekStartsOn = weekStartsOn,
-                        today = today,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row {
-                        Text("Current streak $currentStreak", fontSize = 9.sp, color = KairosColors.TextMuted)
-                        Spacer(Modifier.weight(1f))
-                        Text("Longest $longestStreak", fontSize = 9.sp, color = KairosColors.TextMuted)
-                    }
-                }
-            }
-
-            if (projectTotals.isNotEmpty()) {
-                item {
-                    SectionCard(modifier = Modifier.fillMaxWidth()) {
-                        KLabel("Where the $periodNoun went")
-                        Spacer(Modifier.height(10.dp))
-                        projectTotals.take(6).forEachIndexed { index, slice ->
-                            if (index > 0) Spacer(Modifier.height(9.dp))
-                            StatsDistributionRow(slice.name, slice.color, slice.seconds, total)
-                        }
-                    }
-                }
-            }
-
-            if (filteredEntries.isNotEmpty()) {
                 item {
                     SectionCard(modifier = Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            KLabel("Time entries")
+                            KLabel("Session lengths")
                             Spacer(Modifier.weight(1f))
-                            Text("${filteredEntries.size}", fontSize = 9.sp, color = KairosColors.TextFaint)
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChip("All", entryFilter == "all") { entryFilter = "all" }
-                            FilterChip("Timer", entryFilter == "timer") { entryFilter = "timer" }
-                            FilterChip("Pomodoro", entryFilter == "pomodoro") { entryFilter = "pomodoro" }
+                            Text("this $periodNoun", fontSize = 9.sp, color = KairosColors.TextFaint)
                         }
                         Spacer(Modifier.height(10.dp))
-                        entryGroups.entries.forEachIndexed { groupIndex, entry ->
-                            val day = entry.key
-                            val sessions = entry.value
-                            if (groupIndex > 0) Spacer(Modifier.height(12.dp))
+                        MiniBars(
+                            values = lengthBuckets.toList(),
+                            labels = listOf("<15m", "15–30", "30–60", "60m+"),
+                            color = KairosColors.Success,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Average ${formatDuration(avgSession)}", fontSize = 9.5.sp, color = KairosColors.TextMuted)
+                            Spacer(Modifier.weight(1f))
+                            Text("Longest ${formatDuration(longestSession)}", fontSize = 9.5.sp, color = KairosColors.TextMuted)
+                        }
+                    }
+                }
+
+                item {
+                    SectionCard(modifier = Modifier.fillMaxWidth()) {
+                        KLabel("This week vs last")
+                        Spacer(Modifier.height(10.dp))
+                        GroupedBars(
+                            current = thisWeekValues,
+                            previous = lastWeekValues,
+                            labels = weekdayLabels,
+                        )
+                    }
+                }
+
+                if (movers.isNotEmpty()) {
+                    item {
+                        SectionCard(modifier = Modifier.fillMaxWidth()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "${formatWeekday(day)}, ${formatShortDate(day)}",
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
+                                KLabel("Biggest changes")
                                 Spacer(Modifier.weight(1f))
-                                Text(
-                                    formatDuration(sessions.sumOf { it.durationSeconds }),
-                                    fontSize = 9.5.sp,
-                                    color = KairosColors.TextFaint,
-                                )
+                                Text("vs previous $periodNoun", fontSize = 9.sp, color = KairosColors.TextFaint)
                             }
                             Spacer(Modifier.height(6.dp))
-                            sessions.forEach { session -> SessionRow(session, zone) }
+                            movers.forEach { (slice, diff) ->
+                                MoverRow(slice.name, slice.color, diff)
+                            }
+                        }
+                    }
+                }
+
+                if (projectWeekdayRows.isNotEmpty()) {
+                    item {
+                        SectionCard(modifier = Modifier.fillMaxWidth()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                KLabel("When projects happen")
+                                Spacer(Modifier.weight(1f))
+                                Text("last 4 weeks", fontSize = 9.sp, color = KairosColors.TextFaint)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            HeatMatrix(rows = projectWeekdayRows, columnLabels = weekdayLabels)
+                        }
+                    }
+                }
+
+                if (habitLeaderboard.isNotEmpty()) {
+                    item {
+                        SectionCard(modifier = Modifier.fillMaxWidth()) {
+                            KLabel("Habit streaks")
+                            Spacer(Modifier.height(4.dp))
+                            habitLeaderboard.forEach { goal ->
+                                HabitStreakRow(
+                                    name = goal.name,
+                                    current = goal.streak.current,
+                                    longest = goal.streak.longest,
+                                    consistency = goal.streak.consistency,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    SectionCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KLabel("Consistency")
+                            Spacer(Modifier.weight(1f))
+                            Text("last 30 days", fontSize = 9.sp, color = KairosColors.TextFaint)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        ConsistencyGrid(
+                            days = consistencyDays,
+                            values = consistencyValues,
+                            weekStartsOn = weekStartsOn,
+                            today = today,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row {
+                            Text("Current streak $currentStreak", fontSize = 9.sp, color = KairosColors.TextMuted)
+                            Spacer(Modifier.weight(1f))
+                            Text("Longest $longestStreak", fontSize = 9.sp, color = KairosColors.TextMuted)
+                        }
+                    }
+                }
+
+                if (projectTotals.isNotEmpty()) {
+                    item {
+                        SectionCard(modifier = Modifier.fillMaxWidth()) {
+                            KLabel("Where the $periodNoun went")
+                            Spacer(Modifier.height(10.dp))
+                            projectTotals.take(6).forEachIndexed { index, slice ->
+                                if (index > 0) Spacer(Modifier.height(9.dp))
+                                StatsDistributionRow(slice.name, slice.color, slice.seconds, total)
+                            }
+                        }
+                    }
+                }
+
+                if (filteredEntries.isNotEmpty()) {
+                    item {
+                        SectionCard(modifier = Modifier.fillMaxWidth()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                KLabel("Time entries")
+                                Spacer(Modifier.weight(1f))
+                                Text("${filteredEntries.size}", fontSize = 9.sp, color = KairosColors.TextFaint)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FilterChip("All", entryFilter == "all") { entryFilter = "all" }
+                                FilterChip("Timer", entryFilter == "timer") { entryFilter = "timer" }
+                                FilterChip("Pomodoro", entryFilter == "pomodoro") { entryFilter = "pomodoro" }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            entryGroups.entries.forEachIndexed { groupIndex, entry ->
+                                val day = entry.key
+                                val sessions = entry.value
+                                if (groupIndex > 0) Spacer(Modifier.height(12.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        "${formatWeekday(day)}, ${formatShortDate(day)}",
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Spacer(Modifier.weight(1f))
+                                    Text(
+                                        formatDuration(sessions.sumOf { it.durationSeconds }),
+                                        fontSize = 9.5.sp,
+                                        color = KairosColors.TextFaint,
+                                    )
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                sessions.forEach { session -> SessionRow(session, zone) }
+                            }
                         }
                     }
                 }

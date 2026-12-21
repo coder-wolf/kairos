@@ -86,104 +86,108 @@ fun GoalsScreen(
     val bestStreak = state.goals.maxOfOrNull { it.streak.current } ?: 0
     val onTrack = state.goals.count { it.progress.status == "on_track" || it.progress.status == "completed" || it.progress.status == "exceeded" }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 18.dp, top = 14.dp, end = 18.dp, bottom = 28.dp),
+    PullRefreshContainer(
+        loading = state.goalsLoading,
+        onRefresh = onRefresh,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                KLabel("Habits")
-                Spacer(Modifier.height(4.dp))
-                Text("Show up, gently.", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
-            }
-            IconButton(onClick = onRefresh, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Outlined.Refresh, contentDescription = "Refresh habits", tint = KairosColors.TextMuted, modifier = Modifier.size(18.dp))
-            }
-            Button(
-                onClick = {
-                    editingGoal = null
-                    showEditor = true
-                },
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                modifier = Modifier.height(38.dp),
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(17.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Add", fontSize = 11.sp)
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-
-        if (state.goals.any { it.isHabit && it.status != "PAUSED" }) {
-            HabitStreaksCard(
-                state = state,
-                onRefresh = onRefresh,
-                onOpenGoal = onOpenGoal,
-                expanded = state.habitStreaksExpanded,
-                onExpandedChange = onHabitStreaksExpandedChange,
-            )
-            Spacer(Modifier.height(18.dp))
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatPill("Today", "$doneToday/${state.goals.size}", KairosColors.Success, Modifier.weight(1f))
-            StatPill("Best streak", "$bestStreak", KairosColors.Warning, Modifier.weight(1f))
-            StatPill("On track", "$onTrack", KairosColors.Accent, Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(18.dp))
-
-        if (visible.isEmpty()) {
-            SectionCard(modifier = Modifier.fillMaxWidth()) {
-                if (state.goalsLoading) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 22.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = KairosColors.Accent)
-                        Spacer(Modifier.width(9.dp))
-                        Text("Loading habits…", fontSize = 11.sp, color = KairosColors.TextMuted)
-                    }
-                } else {
-                    EmptyState(
-                        Icons.Outlined.LocalFireDepartment,
-                        "No habits yet",
-                        "Create a habit from a project and it will appear here.",
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 18.dp, top = 14.dp, end = 18.dp, bottom = 28.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    KLabel("Habits")
+                    Spacer(Modifier.height(4.dp))
+                    Text("Show up, gently.", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.8).sp)
+                }
+                IconButton(onClick = onRefresh, modifier = Modifier.size(36.dp)) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = "Refresh habits", tint = KairosColors.TextMuted, modifier = Modifier.size(18.dp))
+                }
+                Button(
+                    onClick = {
                         editingGoal = null
                         showEditor = true
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Add your first habit")
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    TextButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
-                        Text("Refresh habits", fontSize = 10.5.sp)
-                    }
+                    },
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                    modifier = Modifier.height(38.dp),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Add", fontSize = 11.sp)
                 }
             }
-        } else {
-            visible.forEach { goal ->
-                GoalCard(goal, state, onClick = { onOpenGoal(goal.id) })
-                Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
+
+            if (state.goals.any { it.isHabit && it.status != "PAUSED" }) {
+                HabitStreaksCard(
+                    state = state,
+                    onRefresh = onRefresh,
+                    onOpenGoal = onOpenGoal,
+                    expanded = state.habitStreaksExpanded,
+                    onExpandedChange = onHabitStreaksExpandedChange,
+                )
+                Spacer(Modifier.height(18.dp))
             }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatPill("Today", "$doneToday/${state.goals.size}", KairosColors.Success, Modifier.weight(1f))
+                StatPill("Best streak", "$bestStreak", KairosColors.Warning, Modifier.weight(1f))
+                StatPill("On track", "$onTrack", KairosColors.Accent, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(18.dp))
+
+            if (visible.isEmpty()) {
+                SectionCard(modifier = Modifier.fillMaxWidth()) {
+                    if (state.goalsLoading) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 22.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = KairosColors.Accent)
+                            Spacer(Modifier.width(9.dp))
+                            Text("Loading habits…", fontSize = 11.sp, color = KairosColors.TextMuted)
+                        }
+                    } else {
+                        EmptyState(
+                            Icons.Outlined.LocalFireDepartment,
+                            "No habits yet",
+                            "Create a habit from a project and it will appear here.",
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Button(onClick = {
+                            editingGoal = null
+                            showEditor = true
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Add your first habit")
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        TextButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
+                            Text("Refresh habits", fontSize = 10.5.sp)
+                        }
+                    }
+                }
+            } else {
+                visible.forEach { goal ->
+                    GoalCard(goal, state, onClick = { onOpenGoal(goal.id) })
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Every habit is a time-based target. Daily and weekly habits show their cadence; longer habits show their pace.",
+                fontSize = 9.5.sp,
+                lineHeight = 14.sp,
+                color = KairosColors.TextFaint,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            )
         }
-
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "Every habit is a time-based target. Daily and weekly habits show their cadence; longer habits show their pace.",
-            fontSize = 9.5.sp,
-            lineHeight = 14.sp,
-            color = KairosColors.TextFaint,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-        )
     }
-
     if (showEditor) {
         GoalEditorSheet(
             goal = editingGoal,
