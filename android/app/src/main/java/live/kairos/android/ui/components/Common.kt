@@ -1,5 +1,6 @@
 package live.kairos.android.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Coffee
 import androidx.compose.material.icons.outlined.Folder
@@ -23,6 +25,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -32,6 +35,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -230,71 +235,273 @@ fun ProjectPicker(
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var triggerWidth by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
     val selected = projects.firstOrNull { it.item.id == value } ?: projects.firstOrNull()
-    Box(modifier) {
+    val selectedIsNone = selected == null || selected.item.id.isEmpty()
+    val selectedColor = if (selectedIsNone) {
+        KairosColors.TextMuted
+    } else {
+        colorFromHex(selected?.item?.color, KairosColors.Accent)
+    }
+    val triggerShape = RoundedCornerShape(16.dp)
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        label = "project-picker-chevron",
+    )
+
+    Box(
+        modifier.onGloballyPositioned { coordinates ->
+            triggerWidth = with(density) { coordinates.size.width.toDp() }
+        },
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(KairosColors.SurfaceAlt)
-                .border(1.dp, KairosColors.Line, RoundedCornerShape(14.dp))
-                .clickable { expanded = true }
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .clip(triggerShape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            KairosColors.SurfaceRaised,
+                            KairosColors.SurfaceAlt.copy(alpha = 0.92f),
+                        ),
+                    ),
+                )
+                .border(
+                    width = 1.dp,
+                    color = if (expanded) KairosColors.Accent.copy(alpha = 0.55f) else KairosColors.LineStrong,
+                    shape = triggerShape,
+                )
+                .clickable(onClickLabel = "Choose project") { expanded = true }
+                .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                Icons.Outlined.Folder,
-                contentDescription = null,
-                tint = KairosColors.TextMuted,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Box(Modifier.size(7.dp).clip(CircleShape).background(colorFromHex(selected?.item?.color, KairosColors.TextFaint)))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                selected?.display ?: "No project",
-                modifier = Modifier.weight(1f),
-                fontSize = 12.5.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Icon(
-                Icons.Outlined.KeyboardArrowDown,
-                contentDescription = null,
-                tint = KairosColors.TextMuted,
-                modifier = Modifier.size(20.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(selectedColor.copy(alpha = 0.15f))
+                    .border(1.dp, selectedColor.copy(alpha = 0.34f), RoundedCornerShape(11.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (selectedIsNone) {
+                    Icon(
+                        Icons.Outlined.Folder,
+                        contentDescription = null,
+                        tint = KairosColors.TextMuted,
+                        modifier = Modifier.size(17.dp),
+                    )
+                } else {
+                    Box(
+                        Modifier
+                            .size(11.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(selectedColor),
+                    )
+                }
+            }
+            Spacer(Modifier.width(9.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (selectedIsNone) "No project" else selected?.label ?: "No project",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.1).sp,
+                    color = KairosColors.Text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(if (selectedIsNone) KairosColors.TextFaint else selectedColor),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        if ((selected?.depth ?: 0) > 0) "Sub-project · tap to switch" else "Tap to switch project",
+                        fontSize = 8.8.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = KairosColors.TextFaint,
+                        letterSpacing = 0.25.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(Modifier.width(6.dp))
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(KairosColors.Surface.copy(alpha = 0.72f))
+                    .border(1.dp, KairosColors.Line, RoundedCornerShape(9.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Outlined.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = if (expanded) KairosColors.Accent else KairosColors.TextMuted,
+                    modifier = Modifier.size(18.dp).rotate(chevronRotation),
+                )
+            }
         }
+
+        val menuShape = RoundedCornerShape(16.dp)
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             modifier = Modifier
-                .background(KairosColors.SurfaceRaised)
-                .heightIn(max = 360.dp),
+                .width(triggerWidth.coerceAtLeast(250.dp))
+                .clip(menuShape)
+                .background(KairosColors.SurfaceRaised, menuShape)
+                .border(1.dp, KairosColors.LineStrong, menuShape)
+                .heightIn(max = 380.dp),
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "SWITCH PROJECT",
+                    fontSize = 8.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.05.sp,
+                    color = KairosColors.TextFaint,
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "${projects.count { it.item.id.isNotEmpty() }} available",
+                    fontSize = 8.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = KairosColors.TextFaint,
+                )
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 10.dp),
+                thickness = 1.dp,
+                color = KairosColors.Line,
+            )
+            Spacer(Modifier.height(5.dp))
             projects.forEach { project ->
-                DropdownMenuItem(
-                    text = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (project.item.id.isEmpty()) KairosColors.TextFaint
-                                        else colorFromHex(project.item.color),
-                                    ),
-                            )
-                            Spacer(Modifier.width(9.dp))
-                            Text(project.display, fontSize = 12.5.sp, maxLines = 1)
-                        }
-                    },
+                val isSelected = selected?.item?.id == project.item.id
+                ProjectPickerMenuItem(
+                    project = project,
+                    selected = isSelected,
                     onClick = {
                         expanded = false
                         onSelect(project.item.id)
                     },
                 )
             }
+            Spacer(Modifier.height(5.dp))
+        }
+    }
+}
+
+@Composable
+private fun ProjectPickerMenuItem(
+    project: ProjectOption,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val noProject = project.item.id.isEmpty()
+    val color = if (noProject) KairosColors.TextMuted else colorFromHex(project.item.color, KairosColors.Accent)
+    val shape = RoundedCornerShape(11.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 6.dp, vertical = 1.dp)
+            .clip(shape)
+            .background(if (selected) KairosColors.AccentSoft.copy(alpha = 0.85f) else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (project.depth > 0) {
+            Spacer(Modifier.width((project.depth * 11).dp))
+            Box(
+                Modifier
+                    .width(2.dp)
+                    .height(18.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(KairosColors.LineStrong),
+            )
+            Spacer(Modifier.width(7.dp))
+        }
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(color.copy(alpha = if (selected) 0.22f else 0.12f))
+                .border(
+                    1.dp,
+                    color.copy(alpha = if (selected) 0.5f else 0.22f),
+                    RoundedCornerShape(10.dp),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (noProject) {
+                Icon(
+                    Icons.Outlined.Folder,
+                    contentDescription = null,
+                    tint = KairosColors.TextMuted,
+                    modifier = Modifier.size(15.dp),
+                )
+            } else {
+                Box(
+                    Modifier
+                        .size(10.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(color),
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                project.label,
+                fontSize = 12.5.sp,
+                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                letterSpacing = (-0.1).sp,
+                color = KairosColors.Text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                when {
+                    noProject -> "Track without a project"
+                    project.depth > 0 -> "Sub-project"
+                    else -> "Project"
+                },
+                fontSize = 8.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = KairosColors.TextFaint,
+                maxLines = 1,
+            )
+        }
+        if (selected) {
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(KairosColors.Accent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Outlined.Check,
+                    contentDescription = "Selected",
+                    tint = KairosColors.Bg,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
+        } else {
+            Spacer(Modifier.width(22.dp))
         }
     }
 }

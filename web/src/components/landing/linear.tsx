@@ -289,7 +289,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
               <span className="rounded-full bg-[#8b7cf6]/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#c1b7ff]">
                 New
               </span>
-              Android 1.4.35 · pull-to-refresh & short banners
+              Android 1.4.36 · refreshed project picker
               <ArrowRight className="h-3 w-3" aria-hidden />
             </Link>
 
