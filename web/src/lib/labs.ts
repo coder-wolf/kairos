@@ -182,6 +182,15 @@ export const LABS: LabDef[] = [
     accent: "#3fae4d",
     paper: "#f7f9f9",
   },
+  {
+    slug: "pixelquest",
+    name: "Pixel Quest",
+    index: "69",
+    tagline: "16-bit RPG · pixel overworld",
+    note: "A hand-drawn pixel-art quest world with a hero HUD, inventory, side quests, weekly route and live timer.",
+    accent: "#ffd166",
+    paper: "#14132b",
+  },
 ];
 
 export const LAB_SECTIONS = [

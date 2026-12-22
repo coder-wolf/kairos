@@ -437,9 +437,9 @@ export function ThemeShell({
     );
   }
 
-  if (["noir", "fieldnotes", "dayline", "werkstatt", "planner", "timecheck"].includes(slug)) {
+  if (["noir", "fieldnotes", "dayline", "werkstatt", "planner", "timecheck", "pixelquest"].includes(slug)) {
     const names: Record<string, string> = {
-      noir: "Case File No. 51", fieldnotes: "Field Notes", dayline: "Dayline", werkstatt: "Werkstatt", planner: "Planner", timecheck: "TimeCheck",
+      noir: "Case File No. 51", fieldnotes: "Field Notes", dayline: "Dayline", werkstatt: "Werkstatt", planner: "Planner", timecheck: "TimeCheck", pixelquest: "Pixel Quest",
     };
     return (
       <div className={`gn gn-${slug}`}>

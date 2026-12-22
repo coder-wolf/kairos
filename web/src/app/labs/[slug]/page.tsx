@@ -18,6 +18,7 @@ import { Noir2 } from "@/components/labs/RedoA";
 import { Fieldnotes, Dayline, Werkstatt, Planner } from "@/components/labs/NewMix";
 import Pulse from "@/components/labs/Pulse";
 import Timecheck from "@/components/labs/Timecheck";
+import PixelQuest from "@/components/labs/PixelQuest";
 
 const VIEWS: Record<string, React.ComponentType> = {
   aperture: Aperture,
@@ -38,6 +39,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   werkstatt: Werkstatt,
   planner: Planner,
   timecheck: Timecheck,
+  pixelquest: PixelQuest,
 };
 
 export function generateStaticParams() {
