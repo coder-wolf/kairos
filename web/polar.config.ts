@@ -16,5 +16,10 @@ export default defineConfig({
         fixed().amount(usd(60)),
       )
       .recurring('yearly'),
+    linknest_pro: product('LinkNest Pro')
+      .prices(
+        fixed().amount(usd(2)),
+      )
+      .recurring('monthly'),
   }),
 })
