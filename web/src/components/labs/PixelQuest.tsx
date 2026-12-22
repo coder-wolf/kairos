@@ -316,6 +316,7 @@ export default function PixelQuest() {
         </nav>
         <div className="pq-hud">
           <span className="pq-hud-chip"><i className="pq-coin" />1,240</span>
+          <span className="pq-hud-chip">LV 12</span>
           <span className="pq-hud-chip pq-hud-hearts" aria-label="Three hearts">♥♥♥</span>
           <Link href={`${BASE}/settings`} className="pq-avatar">AR</Link>
         </div>
@@ -326,26 +327,24 @@ export default function PixelQuest() {
         <div className="pq-ticker-track">
           <span>WEEK 51 · DEC 14–20</span><i />
           <span>{D.today} TODAY</span><i />
-          <span>8 SESSIONS</span><i />
           <span>42h 45m WEEK</span><i />
-          <span>100% DIRECTED</span><i />
           <span>9 DAY STREAK</span><i />
           <span>6/10 QUESTS ON PACE</span><i />
           <span>NEXT REWARD 3h 15m</span><i />
-          <span>WEATHER: CLEAR SKIES</span><i />
-          <span>SYNC CRYSTAL CHARGED</span>
+          <span>SYNC OK</span>
         </div>
         <span className="pq-ticker-end">PRESS START</span>
       </div>
 
       <main className="pq-main">
-        <aside className="pq-col pq-col--left">
-          <section className="pq-panel pq-player">
+        {/* Top HUD band */}
+        <section className="pq-topband">
+          <section className="pq-panel pq-player pq-player--wide">
             <div className="pq-panel-h">
               <b><i className="pq-pip is-gold" />PLAYER 1</b>
               <span className="pq-chip">LV 12</span>
             </div>
-            <div className="pq-hero-row">
+            <div className="pq-player-body">
               <div className="pq-portrait" aria-hidden>
                 <svg viewBox="0 0 32 32" shapeRendering="crispEdges">
                   <rect width="32" height="32" fill="#2c2758" />
@@ -364,90 +363,96 @@ export default function PixelQuest() {
                   <rect x="24" y="12" width="3" height="3" fill="#ffe9a6" />
                 </svg>
               </div>
-              <div className="pq-hero-id">
-                <b>Alex Rivera</b>
-                <span>Time Mage · Guild of Focus</span>
-                <div className="pq-hero-tags">
-                  <em>PRO</em><em>RANK A</em><em>FOCUS +</em>
+              <div className="pq-player-center">
+                <div className="pq-hero-id">
+                  <b>Alex Rivera</b>
+                  <span>Time Mage · Guild of Focus</span>
+                  <div className="pq-hero-tags">
+                    <em>PRO</em><em>RANK A</em><em>FOCUS +</em>
+                  </div>
+                </div>
+                <div className="pq-bars">
+                  <div className="pq-bar-row">
+                    <span>HP</span>
+                    <div className="pq-bar pq-bar--hp"><i style={{ width: "82%" }} /></div>
+                    <b>{D.today} / 1h</b>
+                  </div>
+                  <div className="pq-bar-row">
+                    <span>MP</span>
+                    <div className="pq-bar pq-bar--mp"><i style={{ width: "100%" }} /></div>
+                    <b>{D.streak} day streak</b>
+                  </div>
+                  <div className="pq-bar-row">
+                    <span>XP</span>
+                    <div className="pq-bar pq-bar--xp"><i style={{ width: "96%" }} /></div>
+                    <b>42h 45m</b>
+                  </div>
+                </div>
+              </div>
+              <div className="pq-charms">
+                <span className="pq-charms-label">ACTIVE CHARMS</span>
+                <div className="pq-charms-row">
+                  <div>
+                    <span className="pq-charm is-flame" aria-hidden><i /><i /><i /></span>
+                    <b>Streak</b><em>x{D.streak}</em>
+                  </div>
+                  <div>
+                    <span className="pq-charm is-star" aria-hidden><i /></span>
+                    <b>Directed</b><em>100%</em>
+                  </div>
+                  <div>
+                    <span className="pq-charm is-shield" aria-hidden><i /></span>
+                    <b>On track</b><em>6/10</em>
+                  </div>
                 </div>
               </div>
             </div>
+          </section>
 
-            <div className="pq-bars">
-              <div className="pq-bar-row">
-                <span>HP</span>
-                <div className="pq-bar pq-bar--hp"><i style={{ width: "82%" }} /></div>
-                <b>{D.today} / 1h</b>
-              </div>
-              <div className="pq-bar-row">
-                <span>MP</span>
-                <div className="pq-bar pq-bar--mp"><i style={{ width: "100%" }} /></div>
-                <b>{D.streak} day streak</b>
-              </div>
-              <div className="pq-bar-row">
-                <span>XP</span>
-                <div className="pq-bar pq-bar--xp"><i style={{ width: "96%" }} /></div>
-                <b>42h 45m</b>
-              </div>
+          <section className="pq-panel pq-timer-panel">
+            <div className="pq-panel-h">
+              <b><i className="pq-pip is-green" />LIVE TIMER</b>
+              <span className="pq-chip pq-chip--green">AUTO-SAVE</span>
             </div>
-
-            <div className="pq-charms">
-              <span className="pq-charms-label">ACTIVE CHARMS</span>
-              <div className="pq-charms-row">
-                <div>
-                  <span className="pq-charm is-flame" aria-hidden><i /><i /><i /></span>
-                  <b>Streak</b><em>x{D.streak}</em>
-                </div>
-                <div>
-                  <span className="pq-charm is-star" aria-hidden><i /></span>
-                  <b>Directed</b><em>100%</em>
-                </div>
-                <div>
-                  <span className="pq-charm is-shield" aria-hidden><i /></span>
-                  <b>On track</b><em>6/10</em>
-                </div>
-              </div>
-            </div>
-
-            <div className="pq-timer">
+            <div className="pq-timer pq-timer--panel">
               <div className="pq-timer-top">
                 <span className="pq-live"><i />NOW TRACKING</span>
                 <span className="pq-timer-proj"><i style={{ background: "#ff9f43" }} />{D.project}</span>
               </div>
               <div className="pq-clock">{t.clock}</div>
+              <div className="pq-timer-progress"><i /></div>
+              <div className="pq-timer-meta">Started 15:00 · 26% of 2h · target 17:00</div>
               <div className="pq-btns">
                 <button className="is-primary" type="button" onClick={t.toggle}>
-                  {t.running ? <Pause size={10} /> : <Play size={10} />}
+                  {t.running ? <Pause size={11} /> : <Play size={11} />}
                   {t.running ? "PAUSE" : "RESUME"}
                 </button>
-                <button type="button" onClick={t.stop}><Square size={8} /> STOP</button>
+                <button type="button" onClick={t.stop}><Square size={9} /> STOP</button>
               </div>
             </div>
           </section>
 
-          <section className="pq-panel pq-log">
+          <section className="pq-panel pq-save">
             <div className="pq-panel-h">
-              <b><i className="pq-pip is-teal" />TODAY&apos;S QUEST LOG</b>
-              <Link href={`${BASE}/calendar`}>MAP →</Link>
+              <b><i className="pq-pip is-gold" />SAVE FILE</b>
+              <span className="pq-chip">SLOT 01</span>
             </div>
-            <div className="pq-log-list">
-              {schedule.map((s) => (
-                <div className={`pq-log-row ${s.live ? "is-live" : ""}`} key={s.start + s.name}>
-                  <span className="pq-log-time">{s.start}</span>
-                  <span className="pq-log-flag" style={{ background: s.color }} />
-                  <span className="pq-log-name">{s.name}</span>
-                  <span className="pq-log-end">{s.live ? "NOW" : s.end}</span>
-                </div>
-              ))}
+            <div className="pq-save-grid">
+              <div><em>TODAY</em><b>{D.today}</b></div>
+              <div><em>WEEK</em><b>42h 45m</b></div>
+              <div><em>STREAK</em><b>9 days</b></div>
+              <div><em>DIRECTED</em><b>100%</b></div>
+              <div><em>SESSIONS</em><b>8</b></div>
+              <div><em>GOALS</em><b>6/10</b></div>
+              <div><em>AVG DAY</em><b>6h 06m</b></div>
+              <div><em>BEST DAY</em><b>Thu 8.1h</b></div>
             </div>
-            <div className="pq-log-foot">
-              <span>49m explored today</span>
-              <span className="pq-gold">+73% vs yesterday</span>
-            </div>
+            <div className="pq-save-foot"><span className="pq-blink">●</span> AUTO-SAVED · SYNC CRYSTAL CHARGED</div>
           </section>
-        </aside>
+        </section>
 
-        <section className="pq-col pq-col--center">
+        {/* Middle band — overworld + quest log */}
+        <section className="pq-midband">
           <section className="pq-panel pq-world-panel">
             <div className="pq-panel-h">
               <b><i className="pq-pip is-coral" />OVERWORLD · MOSSFELL</b>
@@ -456,6 +461,56 @@ export default function PixelQuest() {
             <PixelWorld clock={t.clock} />
           </section>
 
+          <div className="pq-midright">
+            <section className="pq-panel pq-log">
+              <div className="pq-panel-h">
+                <b><i className="pq-pip is-teal" />TODAY&apos;S QUEST LOG</b>
+                <Link href={`${BASE}/calendar`}>MAP →</Link>
+              </div>
+              <div className="pq-log-list">
+                {schedule.map((s) => (
+                  <div className={`pq-log-row ${s.live ? "is-live" : ""}`} key={s.start + s.name}>
+                    <span className="pq-log-time">{s.start}</span>
+                    <span className="pq-log-flag" style={{ background: s.color }} />
+                    <span className="pq-log-name">
+                      <b>{s.name}</b>
+                      <em>{s.project}</em>
+                    </span>
+                    <span className="pq-log-end">{s.live ? "NOW" : s.end}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="pq-log-foot">
+                <span>49m explored today · 82% of 1h</span>
+                <span className="pq-gold">+73% vs yesterday</span>
+              </div>
+            </section>
+
+            <section className="pq-panel pq-bounties">
+              <div className="pq-panel-h">
+                <b><i className="pq-pip is-orange" />TODAY&apos;S BOUNTIES</b>
+                <span className="pq-chip">3/5</span>
+              </div>
+              <div className="pq-bounty-list">
+                {[
+                  { name: "Track 1 hour", pct: 82, reward: "+200 XP", color: "#ef6a5b" },
+                  { name: "Log 5 sessions", pct: 100, reward: "+150 XP", color: "#7bd389" },
+                  { name: "2 focus blocks", pct: 40, reward: "+300 XP", color: "#ffd166" },
+                ].map((b) => (
+                  <div className="pq-bounty-row" key={b.name}>
+                    <span className="pq-bounty-name">{b.name}</span>
+                    <span className="pq-bounty-bar"><i style={{ width: `${b.pct}%`, background: b.color }} /></span>
+                    <em>{b.pct}%</em>
+                    <span className="pq-bounty-xp">{b.reward}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        </section>
+
+        {/* Bottom command deck */}
+        <section className="pq-botband">
           <section className="pq-panel pq-week">
             <div className="pq-panel-h">
               <b><i className="pq-pip is-violet" />WEEKLY ROUTE · 42H 45M</b>
@@ -485,15 +540,12 @@ export default function PixelQuest() {
               })}
             </div>
             <div className="pq-week-foot">
-              <span>7/7 days explored</span>
-              <span>6/10 quests on pace</span>
+              <span>7/7 days</span>
               <span>Avg 6h 06m</span>
-              <span className="pq-gold">Best: Thu · 8h 06m</span>
+              <span className="pq-gold">Best: Thu 8h 06m</span>
             </div>
           </section>
-        </section>
 
-        <aside className="pq-col pq-col--right">
           <section className="pq-panel pq-inventory">
             <div className="pq-panel-h">
               <b><i className="pq-pip is-orange" />INVENTORY · PROJECTS</b>
@@ -533,22 +585,28 @@ export default function PixelQuest() {
             <div className="pq-quest-foot"><span>5 active · 6/10 on track</span><span>Best streak x9</span></div>
           </section>
 
-          <section className="pq-panel pq-save">
+          <section className="pq-panel pq-achievements">
             <div className="pq-panel-h">
-              <b><i className="pq-pip is-gold" />SAVE FILE</b>
-              <span className="pq-chip">SLOT 01</span>
+              <b><i className="pq-pip is-gold" />TROPHIES · 4/12</b>
+              <Link href={`${BASE}/analytics`}>ALL →</Link>
             </div>
-            <div className="pq-save-grid">
-              <div><em>TODAY</em><b>{D.today}</b></div>
-              <div><em>WEEK</em><b>42h 45m</b></div>
-              <div><em>STREAK</em><b>{D.streak} days</b></div>
-              <div><em>DIRECTED</em><b>100%</b></div>
-              <div><em>SESSIONS</em><b>8</b></div>
-              <div><em>GOALS</em><b>6/10</b></div>
+            <div className="pq-trophies">
+              {[
+                { icon: "medal", name: "Early Bird", sub: "5 mornings" },
+                { icon: "flame", name: "Hot Streak", sub: "x9 days" },
+                { icon: "crown", name: "42h Week", sub: "Rank A" },
+                { icon: "star", name: "Laser Focus", sub: "100%" },
+              ].map((t) => (
+                <div className="pq-trophy" key={t.name}>
+                  <span className={`pq-trophy-ic is-${t.icon}`} aria-hidden><i /><i /><i /></span>
+                  <b>{t.name}</b>
+                  <em>{t.sub}</em>
+                </div>
+              ))}
             </div>
-            <div className="pq-save-foot"><span className="pq-blink">●</span> AUTO-SAVED · SYNC CRYSTAL CHARGED</div>
+            <div className="pq-trophy-foot"><span>4 of 12 unlocked</span><span className="pq-gold">Next: 50h week</span></div>
           </section>
-        </aside>
+        </section>
       </main>
       <LabSwitcher />
     </div>

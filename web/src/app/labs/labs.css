@@ -14103,3 +14103,293 @@
   .pq-col { display: contents; }
   .pq-inventory, .pq-quests, .pq-save { min-height: 250px; }
 }
+
+/* ==========================================================================
+   Pixel Quest v2 — band layout, minigame density, readable pixel type
+   ========================================================================== */
+.pq-top { height: 54px; }
+.pq-ticker { height: 26px; font-size: 7px; gap: 9px; padding: 0 14px; }
+.pq-ticker-track { gap: 8px; }
+.pq-ticker-track i { width: 5px; height: 5px; }
+.pq-ticker-star, .pq-ticker-end { font-size: 7px; }
+.pq-nav a { font-size: 7px; padding: 6px 6px; }
+.pq-hud-chip { font-size: 7px; height: 27px; padding: 0 7px; }
+
+.pq-main {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pq-topband {
+  height: 152px;
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1.5fr 0.82fr 1.08fr;
+  gap: 10px;
+  min-height: 0;
+}
+.pq-midband {
+  flex: 1.35;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.pq-midright {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pq-botband {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.24fr 0.95fr 0.95fr 0.82fr;
+  gap: 10px;
+}
+.pq-topband > .pq-panel,
+.pq-midband > .pq-panel,
+.pq-botband > .pq-panel,
+.pq-midright > .pq-panel { height: auto; min-height: 0; }
+.pq-midright > .pq-log { flex: 1.36; }
+.pq-midright > .pq-bounties { flex: 0.74; }
+
+.pq-panel-h { padding: 8px 10px 7px; }
+.pq-panel-h b { font-size: 8px; }
+.pq-panel-h a, .pq-chip { font-size: 6.6px; padding: 3px 5px; }
+
+/* Top band — player, live timer, save file */
+.pq-player-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  overflow: hidden;
+}
+.pq-player--wide .pq-portrait { width: 60px; height: 60px; padding: 3px; margin: 0; }
+.pq-player-center { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+.pq-player-center .pq-hero-id > b { font-size: 12px; }
+.pq-player-center .pq-hero-id > span { font-size: 9px; margin-top: 2px; }
+.pq-player-center .pq-hero-tags { margin-top: 4px; gap: 4px; }
+.pq-player-center .pq-hero-tags em { font-size: 6.4px; padding: 2px 4px; }
+.pq-player--wide .pq-bars { padding: 0; margin-top: 0; gap: 4px; }
+.pq-player--wide .pq-bar-row { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 6px; }
+.pq-player--wide .pq-bar-row > span { font-size: 7.5px; }
+.pq-player--wide .pq-bar-row > b { font-size: 6.8px; }
+.pq-player--wide .pq-bar { height: 10px; }
+.pq-player--wide .pq-charms { flex: none; min-height: 0; padding: 0; gap: 5px; justify-content: center; overflow: hidden; }
+.pq-player--wide .pq-charms-label { font-size: 6.8px; }
+.pq-player--wide .pq-charms-row { gap: 5px; }
+.pq-player--wide .pq-charms-row > div { padding: 5px 2px 4px; gap: 2px; }
+.pq-player--wide .pq-charms-row b { font-size: 6.4px; }
+.pq-player--wide .pq-charms-row em { font-size: 8.4px; }
+.pq-charm { width: 18px; height: 18px; }
+
+.pq-timer-panel { display: flex; }
+.pq-timer--panel {
+  flex: 1;
+  min-height: 0;
+  margin-top: 0;
+  padding: 8px 10px 9px;
+  background: transparent;
+  border-top: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+.pq-timer--panel .pq-timer-top { gap: 5px; }
+.pq-timer--panel .pq-live { font-size: 6.6px; }
+.pq-timer--panel .pq-timer-proj { font-size: 7.8px; }
+.pq-timer--panel .pq-clock { margin-top: 6px; font-size: 21px; text-shadow: 0 3px 0 #6f4515; }
+.pq-timer-progress {
+  height: 8px;
+  margin-top: 6px;
+  flex-shrink: 0;
+  background: #121027;
+  border: 2px solid var(--pq-dark);
+  box-shadow: inset 0 0 0 1px #2d2a5f;
+  overflow: hidden;
+}
+.pq-timer-progress i { display: block; width: 26%; height: 100%; background: repeating-linear-gradient(90deg, var(--pq-gold) 0 5px, transparent 5px 7px); }
+.pq-timer-meta { margin-top: 4px; font-size: 6.8px; line-height: 1.3; color: var(--pq-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pq-timer--panel .pq-btns { margin-top: 7px; gap: 5px; }
+.pq-timer--panel .pq-btns button { height: 27px; font-size: 7px; flex: 1; padding: 0 5px; }
+
+.pq-topband .pq-save-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: 1fr 1fr;
+  padding: 6px 8px 4px;
+  gap: 5px;
+}
+.pq-topband .pq-save-grid > div { padding: 4px 5px; }
+.pq-topband .pq-save-grid em { font-size: 6px; }
+.pq-topband .pq-save-grid b { font-size: 7.8px; margin-top: 3px; }
+.pq-topband .pq-save-foot { padding: 4px 8px 5px; font-size: 6.4px; }
+
+/* Middle band — world + quest log / bounties */
+.pq-world-panel { min-height: 0; }
+.pq-world-chip { font-size: 6.8px; padding: 4px 6px; }
+.pq-world-banner b { font-size: 8px; max-width: 330px; }
+.pq-world-banner em { font-size: 9px; max-width: 330px; }
+.pq-banner-tag { font-size: 7.6px; }
+.pq-world-combo { font-size: 7px; gap: 7px; padding: 7px 9px; }
+.pq-world-combo b { font-size: 10px; }
+
+.pq-log-list { padding: 3px 11px 2px; }
+.pq-log-row { grid-template-columns: 36px 8px minmax(0, 1fr) auto; gap: 7px; padding: 2.5px 6px 2.5px 0; }
+.pq-log-time { font-size: 7px; }
+.pq-log-flag { width: 8px; height: 8px; }
+.pq-log-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pq-log-name b { font-size: 10px; font-weight: 700; color: var(--pq-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pq-log-name em { font-style: normal; font-size: 8.4px; color: var(--pq-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pq-log-end { font-size: 6.8px; }
+.pq-log-foot { padding: 5px 11px 6px; font-size: 7.8px; }
+
+.pq-bounty-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 3px;
+  padding: 4px 10px 6px;
+}
+.pq-bounty-row { display: grid; grid-template-columns: minmax(0, 1fr) 92px 28px 48px; gap: 6px; align-items: center; }
+.pq-bounty-name { font-size: 9.4px; font-weight: 600; color: var(--pq-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pq-bounty-bar { height: 7px; border: 1px solid var(--pq-dark); background: #121027; overflow: hidden; display: block; }
+.pq-bounty-bar i { display: block; height: 100%; }
+.pq-bounty-row em { font-style: normal; font-family: var(--pq-pixel); font-size: 6.2px; color: var(--pq-muted); text-align: right; }
+.pq-bounty-xp { font-family: var(--pq-pixel); font-size: 6px; color: var(--pq-gold); text-align: right; white-space: nowrap; }
+
+/* Bottom band — week, inventory, side quests, trophies */
+.pq-guild { padding: 6px 9px 5px; }
+.pq-guild-head { font-size: 6.2px; gap: 6px; }
+.pq-guild-head b { font-size: 7.6px; }
+.pq-guild-head em { font-size: 6.4px; }
+.pq-guild-bar { height: 8px; margin-top: 4px; }
+.pq-days { padding: 7px 8px 5px; gap: 5px; }
+.pq-day { padding: 6px 2px 4px; }
+.pq-day-name { font-size: 6.8px; }
+.pq-day-icon { margin: 5px 0 4px; }
+.pq-day > b { font-size: 8.6px; }
+.pq-day-track { width: 9px; margin-top: 5px; min-height: 12px; }
+.pq-day > em { font-size: 5.8px; margin-top: 4px; }
+.pq-week-foot { font-size: 6.8px; padding: 5px 9px 6px; }
+
+.pq-inv-list { padding: 5px 10px 6px; }
+.pq-item { width: 28px; height: 28px; }
+.pq-inv-top b { font-size: 10px; }
+.pq-inv-top span { font-size: 7px; }
+.pq-inv-bar { height: 7px; margin-top: 4px; }
+.pq-inv-foot { font-size: 6.8px; padding: 5px 10px 6px; }
+
+.pq-quest-list { padding: 4px 10px 3px; }
+.pq-quest-row { grid-template-columns: 16px minmax(0, 1fr) auto 24px; gap: 7px; }
+.pq-check { width: 16px; height: 16px; }
+.pq-check.is-done::after { left: 4px; top: 1px; width: 4px; height: 8px; }
+.pq-quest-name { font-size: 10px; }
+.pq-quest-dots i { width: 5px; height: 5px; }
+.pq-quest-streak { font-size: 7px; }
+.pq-quest-foot { font-size: 6.8px; padding: 5px 10px 6px; }
+
+.pq-trophies {
+  flex: 1;
+  min-height: 0;
+  padding: 7px 9px 5px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+}
+.pq-trophy {
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 3px;
+  background: var(--pq-panel-2);
+  border: 2px solid var(--pq-dark);
+  box-shadow: inset 0 0 0 2px #312d63, 0 2px 0 var(--pq-dark);
+}
+.pq-trophy-ic { width: 22px; height: 22px; position: relative; display: block; flex-shrink: 0; }
+.pq-trophy-ic i { position: absolute; display: block; }
+.pq-trophy-ic.is-medal i:nth-child(1) { left: 5px; top: 0; width: 12px; height: 6px; background: #4ecdc4; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.pq-trophy-ic.is-medal i:nth-child(2) { left: 4px; top: 6px; width: 14px; height: 15px; background: var(--pq-gold); clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+.pq-trophy-ic.is-medal i:nth-child(3) { left: 9px; top: 11px; width: 4px; height: 5px; background: #a8761a; }
+.pq-trophy-ic.is-flame i:nth-child(1) { left: 3px; bottom: 1px; width: 16px; height: 7px; background: #c6493f; }
+.pq-trophy-ic.is-flame i:nth-child(2) { left: 6px; bottom: 7px; width: 10px; height: 8px; background: var(--pq-coral); }
+.pq-trophy-ic.is-flame i:nth-child(3) { left: 9px; bottom: 14px; width: 4px; height: 6px; background: var(--pq-gold); }
+.pq-trophy-ic.is-crown i:nth-child(1) { left: 3px; top: 8px; width: 16px; height: 10px; background: var(--pq-gold); clip-path: polygon(0 0, 25% 45%, 50% 0, 75% 45%, 100% 0, 100% 100%, 0 100%); }
+.pq-trophy-ic.is-crown i:nth-child(2) { left: 6px; top: 11px; width: 3px; height: 3px; background: #b04c3c; }
+.pq-trophy-ic.is-crown i:nth-child(3) { left: 13px; top: 11px; width: 3px; height: 3px; background: #3aa0a0; }
+.pq-trophy-ic.is-star i:nth-child(1) { inset: 1px; background: var(--pq-violet); clip-path: polygon(50% 0, 63% 34%, 100% 38%, 72% 62%, 82% 100%, 50% 79%, 18% 100%, 28% 62%, 0 38%, 37% 34%); }
+.pq-trophy-ic.is-star i:nth-child(2), .pq-trophy-ic.is-star i:nth-child(3) { display: none; }
+.pq-trophy b { max-width: 100%; font-size: 9px; font-weight: 700; color: var(--pq-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.pq-trophy em { font-style: normal; font-size: 7.5px; color: var(--pq-muted); white-space: nowrap; }
+.pq-trophy-foot { flex-shrink: 0; display: flex; justify-content: space-between; gap: 6px; padding: 4px 9px 5px; background: var(--pq-panel-2); border-top: 2px solid var(--pq-dark); font-family: var(--pq-pixel); font-size: 6px; color: var(--pq-muted); white-space: nowrap; overflow: hidden; }
+
+/* Responsive — stack bands */
+@media (max-width: 1240px) {
+  .pq-nav a { font-size: 6.2px; padding: 6px 4px; }
+  .pq-topband { grid-template-columns: 1.35fr 0.82fr 1.05fr; }
+  .pq-botband { grid-template-columns: 1.15fr 0.92fr 0.92fr 0.82fr; }
+  .pq-player-body { grid-template-columns: 54px minmax(0, 1.1fr) minmax(0, 0.95fr); gap: 8px; padding: 7px 8px; }
+  .pq-player--wide .pq-portrait { width: 52px; height: 52px; }
+  .pq-trophy b { font-size: 8px; }
+  .pq-week-foot span:nth-child(2) { display: none; }
+  .pq-day > em { font-size: 5.2px; }
+}
+@media (max-width: 1060px) {
+  .pq { height: auto; min-height: 100vh; overflow: visible; padding-bottom: 80px; }
+  .pq-ticker { display: none; }
+  .pq-nav { display: none; }
+  .pq-main { display: flex; flex-direction: column; padding: 10px 12px 0; }
+  .pq-topband, .pq-midband, .pq-botband { display: flex; flex-direction: column; height: auto; }
+  .pq-topband > .pq-panel, .pq-midband > .pq-panel, .pq-botband > .pq-panel { min-height: 0; }
+  .pq-player--wide { min-height: 166px; }
+  .pq-timer-panel { min-height: 158px; }
+  .pq-topband .pq-save { min-height: 172px; }
+  .pq-world-panel { min-height: 360px; }
+  .pq-midright { display: flex; flex-direction: column; }
+  .pq-midright > .pq-log { min-height: 230px; }
+  .pq-midright > .pq-bounties { min-height: 112px; }
+  .pq-botband > .pq-week { min-height: 300px; }
+  .pq-botband > .pq-inventory, .pq-botband > .pq-quests { min-height: 270px; }
+  .pq-botband > .pq-achievements { min-height: 290px; }
+  .pq-world-banner b, .pq-world-banner em { max-width: 220px; }
+}
+@media (max-width: 680px) {
+  .pq-player-body { grid-template-columns: 54px minmax(0, 1fr); }
+  .pq-player--wide .pq-charms { display: none; }
+  .pq-world-banner b, .pq-world-banner em { max-width: 150px; }
+  .pq-world-chip--tl { display: none; }
+  .pq-hud-hearts { display: none; }
+  .pq-ticker { display: none; }
+}
+
+/* Pixel Quest v2 tuning */
+.pq-midright > .pq-log { flex: 1.43; }
+.pq-midright > .pq-bounties { flex: 0.67; }
+.pq-log-row { padding-top: 2px; padding-bottom: 2px; }
+.pq-panel-h b { font-size: 8.4px; }
+.pq-log-foot, .pq-inv-foot, .pq-quest-foot, .pq-week-foot, .pq-trophy-foot { font-size: 7.1px; }
+
+/* Pixel Quest v2 — fit all quest rows + readable save labels */
+.pq-log-name { gap: 1px; }
+.pq-log-name b { line-height: 1.15; }
+.pq-log-name em { line-height: 1.15; }
+.pq-topband .pq-save-grid em { font-size: 6.4px; }
+.pq-topband .pq-save-grid b { font-size: 8.3px; }
