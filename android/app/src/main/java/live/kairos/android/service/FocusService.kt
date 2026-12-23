@@ -1,5 +1,6 @@
 package live.kairos.android.service
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -16,9 +17,11 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -27,6 +30,34 @@ import androidx.core.content.ContextCompat
 import live.kairos.android.MainActivity
 import live.kairos.android.R
 import live.kairos.android.data.formatDialClock
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+@Serializable
+private data class FocusSnapshot(
+    val title: String,
+    val project: String,
+    val elapsedSeconds: Long,
+    val remainderMs: Long,
+    val countDown: Boolean,
+    val endAt: Long,
+    val accentColor: Int,
+    val onAccentColor: Int,
+    val themeBackground: Int,
+    val themeSurface: Int,
+    val themeSurfaceAlt: Int,
+    val themeText: Int,
+    val themeTextMuted: Int,
+    val totalSeconds: Int,
+    val reminderEnabled: Boolean,
+    val reminderMinutes: Int,
+    val reminderRepeatMinutes: Int,
+    val sessionKey: String,
+    val paused: Boolean,
+    val pausedRemainingSeconds: Int,
+    val baseAtWallMs: Long,
+)
 
 class FocusService : Service() {
     private val handler = Handler(Looper.getMainLooper())
@@ -57,10 +88,71 @@ class FocusService : Service() {
     private var sessionKey = ""
     private var paused = false
     private var pausedRemainingSeconds = -1
+    private var hasSession = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val heartbeat = intent == null || intent.action == ACTION_HEARTBEAT
+        if (heartbeat) {
+            if (!hasSession) {
+                val snapshot = readSnapshot(this)
+                if (snapshot == null) {
+                    hasSession = false
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                applySnapshot(snapshot)
+                hasSession = true
+            }
+        } else {
+            applyIntent(intent)
+            hasSession = true
+            saveSnapshot()
+        }
+
+        refreshSession()
+        return START_STICKY
+    }
+
+    private fun refreshSession() {
+        ensureChannel()
+        startForeground(NOTIFICATION_ID, buildNotification())
+        postLiveTimerNotification()
+        scheduleWatchdog(if (paused) PAUSED_WATCHDOG_MS else WATCHDOG_INTERVAL_MS)
+        if (paused) {
+            stopTicker()
+            completionRunnable?.let(handler::removeCallbacks)
+            completionRunnable = null
+        } else {
+            startTicker()
+            scheduleCompletion()
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+        ensureChannel()
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Keep the focus session alive if the task is swiped away and the OEM
+        // would otherwise freeze the service; the watchdog revives it shortly.
+        if (hasSession) scheduleWatchdog(1_000L)
+        super.onTaskRemoved(rootIntent)
+    }
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        completionRunnable?.let(handler::removeCallbacks)
+        completionRunnable = null
+        stopTicker()
+        getSystemService(NotificationManager::class.java)?.cancel(LIVE_NOTIFICATION_ID)
+        super.onDestroy()
+    }
+
+    private fun applyIntent(intent: Intent?) {
         currentTitle = intent?.getStringExtra(EXTRA_TITLE) ?: "Focus running"
         projectName = intent?.getStringExtra(EXTRA_PROJECT) ?: currentTitle
         baseElapsedSeconds = intent?.getLongExtra(EXTRA_ELAPSED, 0L) ?: 0L
@@ -89,32 +181,65 @@ class FocusService : Service() {
         sessionKey = intent?.getStringExtra(EXTRA_SESSION_KEY) ?: ""
         paused = intent?.getBooleanExtra(EXTRA_PAUSED, false) ?: false
         pausedRemainingSeconds = intent?.getIntExtra(EXTRA_PAUSED_REMAINING, -1) ?: -1
-
-        ensureChannel()
-        startForeground(NOTIFICATION_ID, buildNotification())
-        postLiveTimerNotification()
-        if (paused) {
-            stopTicker()
-            completionRunnable?.let(handler::removeCallbacks)
-            completionRunnable = null
-        } else {
-            startTicker()
-            scheduleCompletion()
-        }
-        return START_STICKY
     }
 
-    override fun onCreate() {
-        super.onCreate()
-        ensureChannel()
+    private fun applySnapshot(snapshot: FocusSnapshot) {
+        currentTitle = snapshot.title
+        projectName = snapshot.project
+        baseElapsedSeconds = snapshot.elapsedSeconds
+        baseRemainderMs = snapshot.remainderMs
+        baseAt = snapshot.baseAtWallMs
+        countDown = snapshot.countDown
+        endAt = snapshot.endAt
+        accentColor = snapshot.accentColor
+        onAccentColor = snapshot.onAccentColor
+        themeBackground = snapshot.themeBackground
+        themeSurface = snapshot.themeSurface
+        themeSurfaceAlt = snapshot.themeSurfaceAlt
+        themeText = snapshot.themeText
+        themeTextMuted = snapshot.themeTextMuted
+        primaryButtonArt = null
+        stopButtonArt = null
+        compactPrimaryArt = null
+        compactStopArt = null
+        totalSeconds = snapshot.totalSeconds
+        reminderEnabled = snapshot.reminderEnabled
+        reminderMinutes = snapshot.reminderMinutes
+        reminderRepeatMinutes = snapshot.reminderRepeatMinutes
+        sessionKey = snapshot.sessionKey
+        paused = snapshot.paused
+        pausedRemainingSeconds = snapshot.pausedRemainingSeconds
     }
 
-    override fun onDestroy() {
-        completionRunnable?.let(handler::removeCallbacks)
-        completionRunnable = null
-        stopTicker()
-        getSystemService(NotificationManager::class.java)?.cancel(LIVE_NOTIFICATION_ID)
-        super.onDestroy()
+    private fun saveSnapshot() {
+        val snapshot = FocusSnapshot(
+            title = currentTitle,
+            project = projectName,
+            elapsedSeconds = baseElapsedSeconds,
+            remainderMs = baseRemainderMs,
+            countDown = countDown,
+            endAt = endAt,
+            accentColor = accentColor,
+            onAccentColor = onAccentColor,
+            themeBackground = themeBackground,
+            themeSurface = themeSurface,
+            themeSurfaceAlt = themeSurfaceAlt,
+            themeText = themeText,
+            themeTextMuted = themeTextMuted,
+            totalSeconds = totalSeconds,
+            reminderEnabled = reminderEnabled,
+            reminderMinutes = reminderMinutes,
+            reminderRepeatMinutes = reminderRepeatMinutes,
+            sessionKey = sessionKey,
+            paused = paused,
+            pausedRemainingSeconds = pausedRemainingSeconds,
+            baseAtWallMs = baseAt,
+        )
+        writeSnapshot(this, snapshot)
+    }
+
+    private fun scheduleWatchdog(delayMs: Long) {
+        scheduleWatchdog(this, delayMs)
     }
 
     private fun startTicker() {
@@ -461,12 +586,19 @@ class FocusService : Service() {
         if (!countDown || endAt <= 0L) return
         val delay = endAt - System.currentTimeMillis()
         if (delay <= 0L) {
+            hasSession = false
+            clearSnapshot(this)
+            cancelWatchdog(this)
             postCompletionNotification()
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return
         }
         val runnable = Runnable {
             stopTicker()
+            hasSession = false
+            clearSnapshot(this)
+            cancelWatchdog(this)
             postCompletionNotification()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -554,6 +686,7 @@ class FocusService : Service() {
         const val ACTION_PAUSE_TIMER = "live.kairos.android.action.PAUSE_TIMER"
         const val ACTION_RESUME_TIMER = "live.kairos.android.action.RESUME_TIMER"
         const val ACTION_STOP_TIMER = "live.kairos.android.action.STOP_TIMER"
+        const val ACTION_HEARTBEAT = "live.kairos.android.action.FOCUS_HEARTBEAT"
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_ELAPSED = "elapsed"
         private const val EXTRA_REMAINDER_MS = "elapsed_remainder_ms"
@@ -581,6 +714,91 @@ class FocusService : Service() {
         private val DEFAULT_SURFACE_ALT = 0xFF22262E.toInt()
         private val DEFAULT_TEXT = 0xFFF4F1EA.toInt()
         private val DEFAULT_TEXT_MUTED = 0xFF9A96A1.toInt()
+        @Volatile
+        private var instance: FocusService? = null
+        private const val SERVICE_PREFS = "kairos_focus_service"
+        private const val SNAPSHOT_KEY = "active_snapshot"
+        private const val WATCHDOG_REQUEST_CODE = 9201
+        private const val WATCHDOG_INTERVAL_MS = 30_000L
+        private const val PAUSED_WATCHDOG_MS = 120_000L
+        private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+        private fun readSnapshot(context: Context): FocusSnapshot? {
+            val raw = context.getSharedPreferences(SERVICE_PREFS, MODE_PRIVATE)
+                .getString(SNAPSHOT_KEY, null) ?: return null
+            return runCatching { json.decodeFromString<FocusSnapshot>(raw) }.getOrNull()
+        }
+
+        private fun writeSnapshot(context: Context, snapshot: FocusSnapshot) {
+            context.getSharedPreferences(SERVICE_PREFS, MODE_PRIVATE)
+                .edit()
+                .putString(SNAPSHOT_KEY, json.encodeToString(snapshot))
+                .commit()
+        }
+
+        private fun clearSnapshot(context: Context) {
+            context.getSharedPreferences(SERVICE_PREFS, MODE_PRIVATE)
+                .edit()
+                .remove(SNAPSHOT_KEY)
+                .commit()
+        }
+
+        fun hasSavedSession(context: Context): Boolean = readSnapshot(context) != null
+
+        fun heartbeat(context: Context) {
+            if (!hasSavedSession(context)) return
+            val active = instance
+            if (active != null) {
+                // The process is alive even if an OEM froze the background service.
+                // Refresh the notification directly without a background FGS start.
+                if (!active.hasSession) {
+                    val snapshot = readSnapshot(context)
+                    if (snapshot != null) {
+                        active.applySnapshot(snapshot)
+                        active.hasSession = true
+                    }
+                }
+                if (active.hasSession) active.refreshSession()
+                return
+            }
+            val intent = Intent(context, FocusService::class.java).setAction(ACTION_HEARTBEAT)
+            if (runCatching { ContextCompat.startForegroundService(context, intent) }.isFailure) {
+                runCatching { context.startService(intent) }
+            }
+        }
+
+        fun scheduleWatchdog(context: Context, delayMs: Long) {
+            val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+            val pendingIntent = watchdogPendingIntent(context)
+            val triggerAt = SystemClock.elapsedRealtime() + delayMs.coerceAtLeast(1_000L)
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                        triggerAt,
+                        pendingIntent,
+                    )
+                } else {
+                    alarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pendingIntent)
+                }
+            }
+        }
+
+        fun cancelWatchdog(context: Context) {
+            val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+            val pendingIntent = watchdogPendingIntent(context)
+            alarmManager.cancel(pendingIntent)
+            pendingIntent.cancel()
+        }
+
+        private fun watchdogPendingIntent(context: Context): PendingIntent =
+            PendingIntent.getBroadcast(
+                context,
+                WATCHDOG_REQUEST_CODE,
+                Intent(context, FocusWatchdogReceiver::class.java)
+                    .setAction(FocusWatchdogReceiver.ACTION_WATCHDOG),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
         fun start(
             context: Context,
@@ -631,8 +849,11 @@ class FocusService : Service() {
         }
 
         fun stop(context: Context) {
+            clearSnapshot(context)
+            cancelWatchdog(context)
             context.stopService(Intent(context, FocusService::class.java))
             context.getSystemService(NotificationManager::class.java)?.apply {
+                cancel(NOTIFICATION_ID)
                 cancel(REMINDER_NOTIFICATION_ID)
                 cancel(LIVE_NOTIFICATION_ID)
             }

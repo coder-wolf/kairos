@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -74,9 +75,11 @@ fun SettingsScreen(
     val context = LocalContext.current
     var notificationsOn by remember { mutableStateOf(notificationsEnabled(context)) }
     var liveUpdatesOn by remember { mutableStateOf(liveUpdatesAllowed(context)) }
+    var ignoringBattery by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
     LifecycleResumeEffect(Unit) {
         notificationsOn = notificationsEnabled(context)
         liveUpdatesOn = liveUpdatesAllowed(context)
+        ignoringBattery = isIgnoringBatteryOptimizations(context)
         onPauseOrDispose { }
     }
 
@@ -472,6 +475,40 @@ fun SettingsScreen(
                     Icon(Icons.Outlined.Notifications, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Open notification settings")
+                }
+            }
+        }
+
+        item {
+            SectionCard(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    KLabel("Background timer")
+                    Spacer(Modifier.weight(1f))
+                    StatusChip(
+                        if (ignoringBattery) "Unrestricted" else "Optimized",
+                        if (ignoringBattery) KairosColors.Success else KairosColors.Warning,
+                    )
+                }
+                Spacer(Modifier.height(7.dp))
+                Text(
+                    if (ignoringBattery) {
+                        "Kairos can keep the timer service and its notification alive while the app is in the background or the phone is dozing."
+                    } else {
+                        "Some phones hibernate optimized apps and freeze or hide the timer notification. Allow unrestricted background use so the running timer and its notification stay available."
+                    },
+                    fontSize = 10.5.sp,
+                    lineHeight = 15.sp,
+                    color = KairosColors.TextMuted,
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = { openBatteryOptimizationSettingsForTimer(context) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(13.dp),
+                ) {
+                    Icon(Icons.Outlined.Timer, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (ignoringBattery) "Open battery settings" else "Keep timer alive in background")
                 }
             }
         }
@@ -913,6 +950,26 @@ private fun parseHexColor(hex: String): Color {
 private fun openGooglePlaySubscriptions(context: Context) {
     val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/account/subscriptions"))
     runCatching { context.startActivity(intent) }
+}
+
+private fun isIgnoringBatteryOptimizations(context: Context): Boolean =
+    runCatching {
+        context.getSystemService(PowerManager::class.java)
+            ?.isIgnoringBatteryOptimizations(context.packageName) == true
+    }.getOrDefault(false)
+
+private fun openBatteryOptimizationSettingsForTimer(context: Context) {
+    if (!isIgnoringBatteryOptimizations(context)) {
+        val request = Intent(
+            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            android.net.Uri.parse("package:${context.packageName}"),
+        ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        if (runCatching { context.startActivity(request) }.isSuccess) return
+    }
+    val settings = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(settings) }
 }
 
 private fun notificationsEnabled(context: Context): Boolean =

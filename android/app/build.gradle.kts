@@ -21,8 +21,8 @@ android {
         applicationId = "live.kairos.android"
         minSdk = 26
         targetSdk = 37
-        versionCode = 63
-        versionName = "1.4.37"
+        versionCode = 64
+        versionName = "1.4.38"
         vectorDrawables { useSupportLibrary = true }
     }
 
