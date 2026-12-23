@@ -435,13 +435,19 @@ export function TimerStudio({ items, initialMode }: { items: ItemOption[]; initi
     setMode("pomodoro");
   }, [initialMode, pomodoro.status]);
   const isPomodoro = mode === "pomodoro";
+  const hasPomodoroSettings = isPomodoro && pomodoro.isPro;
   const color = isPomodoro
     ? phaseColor(pomodoro.phase)
     : timer.timer?.itemColor ?? "var(--primary)";
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-5">
-      <section className="card relative flex flex-1 flex-col overflow-hidden">
+    <div className={cn("flex min-h-full flex-col gap-5", hasPomodoroSettings ? "h-auto" : "h-full")}>
+      <section
+        className={cn(
+          "card relative flex flex-col overflow-hidden",
+          hasPomodoroSettings ? "shrink-0" : "flex-1",
+        )}
+      >
         <div
           className="pointer-events-none absolute inset-x-0 top-0 h-1"
           style={{ background: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 18%, var(--surface)))` }}
