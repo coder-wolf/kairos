@@ -273,6 +273,16 @@ body {
     border-radius: var(--radius-2xl);
   }
 
+  .timer-clock {
+    font-family: var(--font-mono);
+    font-size: clamp(3.05rem, 6.7vw, 6.75rem);
+    font-weight: 700;
+    line-height: 0.88;
+    letter-spacing: -0.075em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
   .field {
     width: 100%;
     border-radius: 0.75rem;
