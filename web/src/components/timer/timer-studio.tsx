@@ -154,7 +154,7 @@ function TimerContent({ items }: { items: ItemOption[] }) {
           tone={active ? (timer?.status === "RUNNING" ? "success" : "warning") : "muted"}
         />
         <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-2">
-          {active ? "Recording focus" : "One clock at a time"}
+          {active ? (timer?.status === "RUNNING" ? "Recording focus" : "Paused session") : "One clock at a time"}
         </span>
       </div>
 
