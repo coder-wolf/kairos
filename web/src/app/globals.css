@@ -587,7 +587,44 @@ body {
 }
 
 
-/* Invoice printing: only the invoice document should appear on paper/PDF. */
+/* Invoice document follows the active app theme on screen. */
+.invoice-document {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+
+.invoice-document .text-neutral-900,
+.invoice-document .text-neutral-700 {
+  color: var(--text) !important;
+}
+
+.invoice-document .text-neutral-600,
+.invoice-document .text-neutral-500 {
+  color: var(--muted) !important;
+}
+
+.invoice-document .border-neutral-200 {
+  border-color: var(--border) !important;
+}
+
+.invoice-document .border-neutral-900 {
+  border-color: var(--primary) !important;
+}
+
+.invoice-document .bg-neutral-50 {
+  background: var(--surface-2) !important;
+}
+
+.invoice-document .bg-neutral-900 {
+  background: var(--primary) !important;
+}
+
+.invoice-document .text-white {
+  color: var(--primary-contrast) !important;
+}
+
+/* Invoice printing: only the standard invoice document should appear on paper/PDF. */
 @media print {
   @page {
     margin: 14mm;
@@ -597,6 +634,15 @@ body {
   body {
     background: #ffffff !important;
     color: #111827 !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .invoice-document,
+  .invoice-document * {
+    visibility: visible !important;
   }
 
   aside,
@@ -612,6 +658,7 @@ body {
 
   main {
     padding: 0 !important;
+    margin: 0 !important;
     max-width: none !important;
   }
 
@@ -621,30 +668,45 @@ body {
   }
 
   .invoice-document {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
     background: #ffffff !important;
     color: #111827 !important;
     border: 0 !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
 
-  .invoice-document .text-text {
+  .invoice-document .text-neutral-900,
+  .invoice-document .text-neutral-700 {
     color: #111827 !important;
   }
 
-  .invoice-document .text-muted,
-  .invoice-document .text-muted-2 {
+  .invoice-document .text-neutral-600,
+  .invoice-document .text-neutral-500 {
     color: #4b5563 !important;
   }
 
-  .invoice-document .border-border,
-  .invoice-document .border-border\/70 {
+  .invoice-document .border-neutral-200 {
     border-color: #e5e7eb !important;
   }
 
-  .invoice-document .bg-surface,
-  .invoice-document .bg-surface-2\/40 {
-    background: #ffffff !important;
+  .invoice-document .border-neutral-900 {
+    border-color: #111827 !important;
+  }
+
+  .invoice-document .bg-neutral-50 {
+    background: #f9fafb !important;
+  }
+
+  .invoice-document .bg-neutral-900 {
+    background: #111827 !important;
+  }
+
+  .invoice-document .text-white {
+    color: #ffffff !important;
   }
 }
