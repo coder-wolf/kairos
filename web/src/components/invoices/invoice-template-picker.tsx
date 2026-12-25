@@ -190,20 +190,14 @@ export function InvoiceTemplatePicker({
 }) {
   const router = useRouter();
   const [pending, startTransition] = React.useTransition();
-  const [selected, setSelected] = React.useState(normalizeInvoiceTemplate(template));
-
-  React.useEffect(() => {
-    setSelected(normalizeInvoiceTemplate(template));
-  }, [template]);
+  const selected = normalizeInvoiceTemplate(template);
 
   const choose = (next: InvoiceTemplate) => {
     if (next === selected) return;
-    setSelected(next);
     startTransition(async () => {
       const result = await updateInvoiceTemplate(invoiceId, next);
       if (!result.ok) {
         toast.error(result.error);
-        setSelected(normalizeInvoiceTemplate(template));
         return;
       }
       const label = INVOICE_TEMPLATES.find((entry) => entry.value === next)?.label ?? "Classic";
