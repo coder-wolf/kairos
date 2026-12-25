@@ -391,6 +391,15 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                 />
               </div>
             </div>
+            <div className="border-t border-border p-3">
+              <Link
+                href={`/billable?item=${item.id}`}
+                className="flex items-center justify-between rounded-xl bg-surface-2 px-3 py-2.5 text-[11px] font-semibold transition-colors hover:bg-surface-3"
+              >
+                Open billable report
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </section>
 
           <section className="card overflow-hidden">

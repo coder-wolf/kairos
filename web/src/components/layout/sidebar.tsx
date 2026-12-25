@@ -9,6 +9,7 @@ import {
   ChevronDown,
   CreditCard,
   ClockPlus,
+  DollarSign,
   Download,
   FolderPlus,
   History,
@@ -114,6 +115,7 @@ export function SidebarContent({
 
   const insights = [
     { href: "/analytics", label: "Analytics", icon: BarChart3 },
+    { href: "/billable", label: "Billable Hours", icon: DollarSign },
     { href: "/history", label: "Time History", icon: History },
   ];
 

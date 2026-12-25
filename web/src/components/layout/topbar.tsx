@@ -17,6 +17,7 @@ function pageTitle(pathname: string) {
   if (pathname.startsWith("/workspace")) return "Projects";
   if (pathname.startsWith("/goals")) return "Goals & Habits";
   if (pathname.startsWith("/analytics")) return "Analytics";
+  if (pathname.startsWith("/billable")) return "Billable Hours";
   if (pathname.startsWith("/history")) return "Time History";
   if (pathname.startsWith("/timer")) return "Timer";
   if (pathname.startsWith("/calendar")) return "Calendar";

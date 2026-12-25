@@ -77,6 +77,7 @@ Time distribution, daily/weekly/monthly trends, weekday rhythm, time-of-day patt
 - Live billable amount and a one-off billable toggle on the running timer
 - Billable toggle and rate override on manual entries
 - Project billing rollups, internal vs billable split, history filter/column, and billable analytics
+- Dedicated Billable Hours report with period/project filters, project value breakdown, and paginated entries
 
 ### Goals, habits, and streaks
 - Independent goals on any item at any depth
