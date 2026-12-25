@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
 import type { UserSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { CURRENCIES, centsToDollarInput, dollarsToCents } from "@/lib/billing-rates";
 import { applyTheme } from "@/lib/theme";
 
 function useSaver() {
@@ -88,24 +87,12 @@ export function WorkspaceForm({ user }: { user: UserSummary }) {
   const { pending, save } = useSaver();
   const [name, setName] = React.useState(user.workspace.name);
   const [icon, setIcon] = React.useState(user.workspace.icon ?? "🌿");
-  const [currency, setCurrency] = React.useState(user.workspace.currency);
-  const [defaultRate, setDefaultRate] = React.useState(
-    centsToDollarInput(user.workspace.defaultHourlyRateCents),
-  );
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        const defaultHourlyRateCents = dollarsToCents(defaultRate);
-        if (defaultRate.trim() && defaultHourlyRateCents === null) {
-          toast.error("Enter a valid default hourly rate.");
-          return;
-        }
-        save(
-          () => updateWorkspace({ name, icon, currency, defaultHourlyRateCents }),
-          "Workspace updated",
-        );
+        save(() => updateWorkspace({ name, icon }), "Workspace updated");
       }}
       className="space-y-4"
     >
@@ -120,31 +107,6 @@ export function WorkspaceForm({ user }: { user: UserSummary }) {
         </Field>
         <Field label="Workspace name">
           <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={48} required />
-        </Field>
-      </div>
-      <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-        <Field label="Currency" hint="Used for all billable amounts in this workspace.">
-          <Select value={currency} onChange={(event) => setCurrency(event.target.value)}>
-            {CURRENCIES.map((entry) => (
-              <option key={entry.code} value={entry.code}>
-                {entry.code} · {entry.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field
-          label="Default hourly rate"
-          hint="Fallback when a project and its parents don't set a rate. Leave blank for none."
-        >
-          <Input
-            type="number"
-            inputMode="decimal"
-            min="0"
-            step="0.01"
-            value={defaultRate}
-            onChange={(event) => setDefaultRate(event.target.value)}
-            placeholder="0.00"
-          />
         </Field>
       </div>
       <div className="flex justify-end">

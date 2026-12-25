@@ -586,3 +586,65 @@ body {
   display: none;
 }
 
+
+/* Invoice printing: only the invoice document should appear on paper/PDF. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  aside,
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  [class*="lg:pl-["] {
+    padding-left: 0 !important;
+  }
+
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+
+  .animate-fade-in {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  .invoice-document {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .invoice-document .text-text {
+    color: #111827 !important;
+  }
+
+  .invoice-document .text-muted,
+  .invoice-document .text-muted-2 {
+    color: #4b5563 !important;
+  }
+
+  .invoice-document .border-border,
+  .invoice-document .border-border\/70 {
+    border-color: #e5e7eb !important;
+  }
+
+  .invoice-document .bg-surface,
+  .invoice-document .bg-surface-2\/40 {
+    background: #ffffff !important;
+  }
+}

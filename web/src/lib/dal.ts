@@ -181,6 +181,7 @@ export function toSessionRows(sessions: Array<{
   billable?: boolean;
   hourlyRateCents?: number | null;
   billableAmountCents?: number | null;
+  invoiceId?: string | null;
 }>, items: Item[]): SessionRow[] {
   return sessions.map((session) => ({
     id: session.id,
@@ -198,5 +199,6 @@ export function toSessionRows(sessions: Array<{
     billable: Boolean(session.billable),
     hourlyRateCents: session.hourlyRateCents ?? null,
     billableAmountCents: session.billableAmountCents ?? 0,
+    invoiceId: session.invoiceId ?? null,
   }));
 }

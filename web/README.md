@@ -70,7 +70,7 @@ Time distribution, daily/weekly/monthly trends, weekday rhythm, time-of-day patt
 - Edit or delete any entry, with totals and goals recalculated immediately
 
 ### Billable hours
-- Workspace currency and an optional default hourly rate
+- Workspace currency and optional default hourly rate, managed directly on the Billable Hours page
 - Per-project billable / non-billable mode and hourly rate
 - Child projects inherit billing mode and rate from the nearest parent unless overridden
 - Every session snapshots its billable flag, rate, and amount so later rate changes never rewrite history
@@ -78,6 +78,7 @@ Time distribution, daily/weekly/monthly trends, weekday rhythm, time-of-day patt
 - Billable toggle and rate override on manual entries
 - Project billing rollups, internal vs billable split, history filter/column, and billable analytics
 - Dedicated Billable Hours report with period/project filters, project value breakdown, and paginated entries
+- Invoice generation from uninvoiced billable time with editable line items, templates, accent colors, logo, tax, discounts, notes, terms, status tracking, and print/PDF export
 
 ### Goals, habits, and streaks
 - Independent goals on any item at any depth

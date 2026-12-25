@@ -20,6 +20,7 @@ import {
   Network,
   Pause,
   Play,
+  ReceiptText,
   Settings,
   Sparkles,
   Square,
@@ -116,6 +117,7 @@ export function SidebarContent({
   const insights = [
     { href: "/analytics", label: "Analytics", icon: BarChart3 },
     { href: "/billable", label: "Billable Hours", icon: DollarSign },
+    { href: "/invoices", label: "Invoices", icon: ReceiptText },
     { href: "/history", label: "Time History", icon: History },
   ];
 

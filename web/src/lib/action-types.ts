@@ -71,3 +71,53 @@ export type PreferencesInput = {
   timerReminderMinutes?: number;
   timerReminderRepeatMinutes?: number;
 };
+
+export type InvoiceInput = {
+  itemId?: string | null;
+  from: string;
+  to: string;
+  clientName: string;
+  clientEmail?: string;
+  clientAddress?: string;
+  clientPhone?: string;
+  issueDate: string;
+  dueDate: string;
+  notes?: string;
+};
+
+export type InvoiceItemInput = {
+  description: string;
+  projectName?: string | null;
+  workDate?: string | null;
+  quantity: number;
+  hourlyRateCents: number;
+};
+
+export type InvoiceCustomizationInput = {
+  id: string;
+  number: string;
+  template: string;
+  accentColor: string;
+  logo?: string | null;
+  businessName: string;
+  businessEmail?: string | null;
+  businessAddress?: string | null;
+  businessPhone?: string | null;
+  businessWebsite?: string | null;
+  businessTaxId?: string | null;
+  clientName: string;
+  clientEmail?: string | null;
+  clientAddress?: string | null;
+  clientPhone?: string | null;
+  currency: string;
+  issueDate: string;
+  dueDate: string;
+  notes?: string | null;
+  terms?: string | null;
+  footer?: string | null;
+  discountLabel?: string | null;
+  discountCents: number;
+  taxLabel?: string | null;
+  taxRateBps: number;
+  items: InvoiceItemInput[];
+};

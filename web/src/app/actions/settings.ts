@@ -95,6 +95,35 @@ export async function updateWorkspace(input: WorkspaceInput): Promise<ActionResu
   return { ok: true };
 }
 
+export async function updateBillingDefaults(input: {
+  currency: string;
+  defaultHourlyRateCents: number | null;
+}): Promise<ActionResult> {
+  const { user } = await requireWorkspace();
+  if (!isSupportedCurrency(input.currency)) {
+    return { ok: false, error: "Choose a supported currency." };
+  }
+  if (
+    input.defaultHourlyRateCents !== null &&
+    (!Number.isInteger(input.defaultHourlyRateCents) ||
+      input.defaultHourlyRateCents < 0 ||
+      input.defaultHourlyRateCents > MAX_HOURLY_RATE_CENTS)
+  ) {
+    return { ok: false, error: "Enter a valid default hourly rate." };
+  }
+
+  await db.workspace.update({
+    where: { id: user.workspace!.id },
+    data: {
+      currency: input.currency,
+      defaultHourlyRateCents: input.defaultHourlyRateCents,
+    },
+  });
+
+  revalidateApp();
+  return { ok: true, message: "Pricing updated" };
+}
+
 export async function updatePreferences(input: PreferencesInput): Promise<ActionResult> {
   const { user } = await requireWorkspace();
 

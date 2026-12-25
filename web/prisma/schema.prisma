@@ -29,6 +29,7 @@ model User {
 
   workspace    Workspace?
   timeSessions TimeSession[]
+  invoices     Invoice[]
   timer        TimerState?
   billing        BillingAccount?
   authTokens     AuthToken[]
@@ -100,6 +101,7 @@ model Workspace {
   items        Item[]
   goals        Goal[]
   timeSessions TimeSession[]
+  invoices     Invoice[]
 }
 
 enum ItemType {
@@ -235,16 +237,19 @@ model TimeSession {
   billable            Boolean       @default(false)
   hourlyRateCents     Int?
   billableAmountCents Int?
+  invoiceId           String?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   item      Item      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  invoice   Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
 
   @@index([userId, startTime])
   @@index([workspaceId, itemId, startTime])
   @@index([workspaceId, startTime])
+  @@index([workspaceId, invoiceId])
 }
 
 enum TimerStatus {
@@ -269,4 +274,73 @@ model TimerState {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PAID
+}
+
+model Invoice {
+  id              String        @id @default(cuid())
+  userId          String
+  workspaceId     String
+  number          String
+  status          InvoiceStatus @default(DRAFT)
+  template        String        @default("classic")
+  accentColor     String        @default("#f97316")
+  logo            String?
+  businessName    String
+  businessEmail   String?
+  businessAddress String?
+  businessPhone   String?
+  businessWebsite String?
+  businessTaxId   String?
+  clientName      String
+  clientEmail     String?
+  clientAddress   String?
+  clientPhone     String?
+  currency        String        @default("USD")
+  issueDate       DateTime
+  dueDate         DateTime
+  notes           String?
+  terms           String?
+  footer          String?
+  discountLabel   String?
+  discountCents   Int           @default(0)
+  taxLabel        String?
+  taxRateBps      Int           @default(0)
+  taxCents        Int           @default(0)
+  subtotalCents   Int           @default(0)
+  totalCents      Int           @default(0)
+  sentAt          DateTime?
+  paidAt          DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  items     InvoiceItem[]
+  sessions  TimeSession[]
+
+  @@unique([workspaceId, number])
+  @@index([workspaceId, status])
+  @@index([workspaceId, issueDate])
+}
+
+model InvoiceItem {
+  id              String    @id @default(cuid())
+  invoiceId       String
+  sortOrder       Int       @default(0)
+  workDate        String?
+  description     String
+  projectName     String?
+  quantity        Float
+  hourlyRateCents Int
+  amountCents     Int
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
 }

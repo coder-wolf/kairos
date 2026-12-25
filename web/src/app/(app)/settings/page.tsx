@@ -78,7 +78,7 @@ export default async function SettingsPage() {
           <Section
             icon={<Building2 className="h-3.5 w-3.5" />}
             title="Workspace"
-            description="One personal workspace holds your items, goals, sessions, analytics, and billing defaults."
+            description="One personal workspace holds your items, goals, sessions, and analytics."
           >
             <WorkspaceForm user={user} />
           </Section>

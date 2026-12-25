@@ -129,6 +129,7 @@ export function TodaySchedule({
       billable: timer.billable,
       hourlyRateCents: timer.hourlyRateCents,
       billableAmountCents: calculateBillableAmount(Math.round(elapsed), timer.hourlyRateCents, timer.billable),
+      invoiceId: null,
     };
   }, [isToday, timer, elapsed]);
 

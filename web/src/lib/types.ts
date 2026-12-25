@@ -83,6 +83,7 @@ export type SessionRow = {
   billable: boolean;
   hourlyRateCents: number | null;
   billableAmountCents: number;
+  invoiceId: string | null;
 };
 
 export type AreaNode = {

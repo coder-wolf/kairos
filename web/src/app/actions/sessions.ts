@@ -121,6 +121,12 @@ export async function updateSession(input: SessionInput): Promise<ActionResult> 
     where: { id: input.id, workspaceId: workspace.id },
   });
   if (!existing) return { ok: false, error: "Entry not found." };
+  if (existing.invoiceId) {
+    return {
+      ok: false,
+      error: "This entry is attached to an invoice. Delete the invoice to release it before editing.",
+    };
+  }
 
   const item =
     input.itemId === UNASSIGNED_ITEM_ID
@@ -230,6 +236,12 @@ export async function deleteSession(id: string): Promise<ActionResult> {
     where: { id, workspaceId: workspace.id },
   });
   if (!existing) return { ok: false, error: "Entry not found." };
+  if (existing.invoiceId) {
+    return {
+      ok: false,
+      error: "This entry is attached to an invoice. Delete the invoice to release it first.",
+    };
+  }
 
   await db.timeSession.delete({ where: { id } });
   revalidateApp();

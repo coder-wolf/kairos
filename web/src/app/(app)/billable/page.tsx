@@ -7,10 +7,10 @@ import {
   DollarSign,
   Layers,
   ReceiptText,
-  Settings,
   TrendingUp,
 } from "lucide-react";
 import { BillableControls } from "@/components/billable/billable-controls";
+import { BillingPricingForm } from "@/components/billable/billing-pricing-form";
 import { SessionTable } from "@/components/sessions/session-table";
 import { Badge } from "@/components/ui/badge";
 import { totalSeconds } from "@/lib/analytics";
@@ -106,6 +106,12 @@ export default async function BillablePage({
   const billableShare = totalTrackedSeconds > 0 ? billableSeconds / totalTrackedSeconds : 0;
   const effectiveRateCents =
     billableSeconds > 0 ? Math.round(billableCents / (billableSeconds / 3600)) : null;
+  const uninvoicedBillableCents = billableSessions
+    .filter((session) => !session.invoiceId)
+    .reduce((acc, session) => {
+      const overlap = overlapSeconds(session.startTime, session.endTime, range.start, range.end);
+      return acc + calculateBillableAmount(overlap, session.hourlyRateCents, true);
+    }, 0);
 
   const byItem = new Map<string, { seconds: number; cents: number; entryCount: number }>();
   for (const session of billableSessions) {
@@ -187,6 +193,11 @@ export default async function BillablePage({
     selectedItem ? ` · ${selectedItem.name}` : ""
   }`;
   const setupNeeded = billableProjectCount === 0 && billableSessions.length === 0;
+  const invoiceParams = new URLSearchParams();
+  if (selectedItem) invoiceParams.set("item", selectedItem.id);
+  invoiceParams.set("from", toDateKey(range.start, tz));
+  invoiceParams.set("to", toDateKey(new Date(range.end.getTime() - 1), tz));
+  const invoiceCreateUrl = `/invoices/new?${invoiceParams.toString()}`;
 
   const stats = [
     {
@@ -249,16 +260,16 @@ export default async function BillablePage({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/settings"
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-[11px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
-          >
-            <Settings className="h-3.5 w-3.5" /> Billing settings
-          </Link>
-          <Link
             href="/history?billable=1"
             className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-[11px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
           >
             Open in history <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
+          <Link
+            href={invoiceCreateUrl}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-[11px] font-bold text-primary-contrast transition-colors hover:bg-primary-hover"
+          >
+            <ReceiptText className="h-3.5 w-3.5" /> Generate invoice
           </Link>
         </div>
       </header>
@@ -278,7 +289,7 @@ export default async function BillablePage({
           <div>
             <p className="text-[12px] font-bold">No billable projects yet</p>
             <p className="mt-0.5 text-[11px] leading-5 text-muted">
-              Mark a project billable in its Edit details dialog, or set a workspace default hourly rate in Settings.
+              Mark a project billable in its Edit details dialog, or set the default hourly rate in the Pricing card below.
             </p>
           </div>
           <Link
@@ -409,20 +420,14 @@ export default async function BillablePage({
         <div className="space-y-5">
           <section className="card overflow-hidden">
             <div className="border-b border-border px-5 py-4">
-              <h2 className="text-sm font-bold tracking-tight">Billing defaults</h2>
-              <p className="text-[11px] text-muted">Used when a project inherits its billing rules.</p>
+              <h2 className="text-sm font-bold tracking-tight">Pricing</h2>
+              <p className="text-[11px] text-muted">Set workspace billing defaults right here on the billable page.</p>
             </div>
-            <dl className="divide-y divide-border text-[12px]">
-              <div className="flex items-center justify-between px-5 py-3">
-                <dt className="text-muted">Currency</dt>
-                <dd className="font-semibold">{user.workspace.currency}</dd>
-              </div>
-              <div className="flex items-center justify-between px-5 py-3">
-                <dt className="text-muted">Default rate</dt>
-                <dd className="font-semibold">
-                  {formatHourlyRate(user.workspace.defaultHourlyRateCents, user.workspace.currency)}
-                </dd>
-              </div>
+            <BillingPricingForm
+              currency={user.workspace.currency}
+              defaultHourlyRateCents={user.workspace.defaultHourlyRateCents}
+            />
+            <dl className="divide-y divide-border border-t border-border text-[12px]">
               <div className="flex items-center justify-between px-5 py-3">
                 <dt className="text-muted">Billable projects</dt>
                 <dd className="font-semibold">{billableProjectCount}</dd>
@@ -431,17 +436,23 @@ export default async function BillablePage({
                 <dt className="text-muted">Billable entries</dt>
                 <dd className="font-semibold">{billableSessions.length}</dd>
               </div>
+              <div className="flex items-center justify-between px-5 py-3">
+                <dt className="text-muted">Uninvoiced value</dt>
+                <dd className="font-semibold text-success">
+                  {formatMoney(uninvoicedBillableCents, user.workspace.currency)}
+                </dd>
+              </div>
             </dl>
             <div className="border-t border-border p-4">
               <p className="text-[10.5px] leading-5 text-muted">
-                Each entry keeps its own rate snapshot, so changing a project rate later never rewrites past
-                billable amounts.
+                Each entry keeps its own rate snapshot, so changing a price later never rewrites past billable
+                amounts.
               </p>
               <Link
-                href="/settings"
+                href="/workspace"
                 className="mt-3 flex h-9 items-center justify-between rounded-xl bg-surface-2 px-3 text-[11px] font-semibold transition-colors hover:bg-surface-3"
               >
-                Edit workspace defaults
+                Manage project rates
                 <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>

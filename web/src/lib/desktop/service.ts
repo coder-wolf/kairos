@@ -661,6 +661,9 @@ export async function desktopUpdateSession(
 ) {
   const existing = await db.timeSession.findFirst({ where: { id, workspaceId } });
   if (!existing) return fail("That entry no longer exists.", 404);
+  if (existing.invoiceId) {
+    return fail("This entry is attached to an invoice. Delete the invoice to release it first.", 409);
+  }
   if (input.billable !== undefined && typeof input.billable !== "boolean") {
     return fail("Choose a valid billing option.");
   }
@@ -705,7 +708,11 @@ export async function desktopUpdateSession(
 }
 
 export async function desktopDeleteSession(workspaceId: string, id: string) {
-  const deleted = await db.timeSession.deleteMany({ where: { id, workspaceId } });
-  if (deleted.count === 0) return fail("That entry no longer exists.", 404);
+  const existing = await db.timeSession.findFirst({ where: { id, workspaceId } });
+  if (!existing) return fail("That entry no longer exists.", 404);
+  if (existing.invoiceId) {
+    return fail("This entry is attached to an invoice. Delete the invoice to release it first.", 409);
+  }
+  await db.timeSession.delete({ where: { id } });
   return { ok: true };
 }

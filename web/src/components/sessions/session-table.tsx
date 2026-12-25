@@ -151,6 +151,14 @@ export function SessionTable({
                           >
                             {formatMoney(session.billableAmountCents, currency)}
                           </span>
+                          {session.invoiceId ? (
+                            <Link
+                              href={`/invoices/${session.invoiceId}`}
+                              className="mt-0.5 block text-[9px] font-semibold text-primary hover:underline"
+                            >
+                              Invoiced
+                            </Link>
+                          ) : null}
                         </>
                       ) : (
                         <span className="text-[10px] text-muted-2">Non-billable</span>
