@@ -258,7 +258,7 @@ export default async function InvoiceDetailPage({
                   </span>
                 </div>
               ) : null}
-              <div className="flex items-center justify-between border-t-2 border-neutral-900 pt-2.5 text-[16px] font-extrabold text-neutral-900">
+              <div className="flex items-center justify-between pt-2 text-[16px] font-extrabold text-neutral-900">
                 <span>Total</span>
                 <span className="tabular-nums">{formatMoney(invoice.totalCents, currency)}</span>
               </div>
