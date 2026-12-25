@@ -288,7 +288,7 @@ model Invoice {
   workspaceId     String
   number          String
   status          InvoiceStatus @default(DRAFT)
-  template        String        @default("standard")
+  template        String        @default("classic")
   accentColor     String        @default("#111827")
   projectName     String?
   logo            String?

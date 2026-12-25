@@ -587,41 +587,35 @@ body {
 }
 
 
-/* Invoice document follows the active app theme on screen. */
-.invoice-document {
-  background: var(--surface) !important;
-  color: var(--text) !important;
-  border-color: var(--border) !important;
+/* Invoice typography: LaTeX-style serif layout. */
+.invoice-document.invoice-latex {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-feature-settings: "kern" 1, "liga" 1;
 }
 
-.invoice-document .text-neutral-900,
-.invoice-document .text-neutral-700 {
-  color: var(--text) !important;
+/* A4 invoice sheet preview: screen UI mirrors the printable page size. */
+.invoice-sheet {
+  width: 210mm;
+  max-width: 100%;
+  min-height: 297mm;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 14mm;
+  box-sizing: border-box;
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid #e5e7eb;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.16),
+    0 28px 70px -28px rgba(0, 0, 0, 0.45);
 }
 
-.invoice-document .text-neutral-600,
-.invoice-document .text-neutral-500 {
-  color: var(--muted) !important;
-}
-
-.invoice-document .border-neutral-200 {
-  border-color: var(--border) !important;
-}
-
-.invoice-document .border-neutral-900 {
-  border-color: var(--primary) !important;
-}
-
-.invoice-document .bg-neutral-50 {
-  background: var(--surface-2) !important;
-}
-
-.invoice-document .bg-neutral-900 {
-  background: var(--primary) !important;
-}
-
-.invoice-document .text-white {
-  color: var(--primary-contrast) !important;
+@media (max-width: 840px) {
+  .invoice-sheet {
+    width: 100%;
+    min-height: auto;
+    padding: 24px 18px;
+  }
 }
 
 /* Invoice printing: only the standard invoice document should appear on paper/PDF. */
@@ -670,7 +664,10 @@ body {
   .invoice-document {
     width: 100% !important;
     max-width: none !important;
+    min-height: 0 !important;
     margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
     background: #ffffff !important;
     color: #111827 !important;
     border: 0 !important;
@@ -678,6 +675,20 @@ body {
     box-shadow: none !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+
+  .invoice-document table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+  }
+
+  .invoice-document [class~="sm:table-cell"] {
+    display: table-cell !important;
+  }
+
+  .invoice-document [class~="sm:hidden"] {
+    display: none !important;
   }
 
   .invoice-document .text-neutral-900,

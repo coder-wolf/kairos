@@ -17,6 +17,7 @@ import { getAncestorPath, getSubtreeIds } from "@/lib/items";
 import { overlapSeconds, startOfDayKey, toDateKey } from "@/lib/time";
 import { addDaysToKey } from "@/lib/time";
 import { trimIcon } from "@/lib/utils";
+import { INVOICE_TEMPLATE_VALUES } from "@/lib/invoice-templates";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
@@ -50,6 +51,7 @@ const createInvoiceSchema = z.object({
 const customizationSchema = z.object({
   id: z.string().min(1),
   number: z.string().trim().min(1, "Invoice numbers can't be empty.").max(48),
+  template: z.string().refine((value) => INVOICE_TEMPLATE_VALUES.includes(value as never), "Choose a valid invoice template."),
   projectName: optionalText(240),
   logo: optionalText(32),
   businessName: z.string().trim().max(160),
@@ -218,7 +220,7 @@ export async function createInvoice(input: InvoiceInput): Promise<ActionResult> 
           userId: user.id,
           workspaceId: workspace.id,
           number,
-          template: "standard",
+          template: "classic",
           accentColor: "#111827",
           projectName: selectedItem?.name ?? null,
           logo: lastInvoice?.logo ?? null,
@@ -319,7 +321,7 @@ export async function saveInvoice(input: InvoiceCustomizationInput): Promise<Act
       where: { id: existing.id },
       data: {
         number: data.number,
-        template: "standard",
+        template: data.template,
         accentColor: "#111827",
         projectName: cleanText(data.projectName, 240),
         logo: trimIcon(data.logo),
@@ -358,6 +360,22 @@ export async function saveInvoice(input: InvoiceCustomizationInput): Promise<Act
 
   revalidateApp();
   return { ok: true, id: existing.id, message: "Invoice saved" };
+}
+
+export async function updateInvoiceTemplate(id: string, template: string): Promise<ActionResult> {
+  const { workspace } = await requireWorkspace();
+  if (!INVOICE_TEMPLATE_VALUES.includes(template as never)) {
+    return { ok: false, error: "Choose a valid invoice template." };
+  }
+  const invoice = await db.invoice.findFirst({
+    where: { id, workspaceId: workspace.id },
+    select: { id: true },
+  });
+  if (!invoice) return { ok: false, error: "Invoice not found." };
+
+  await db.invoice.update({ where: { id: invoice.id }, data: { template } });
+  revalidateApp();
+  return { ok: true, id: invoice.id };
 }
 
 export async function updateInvoiceStatus(

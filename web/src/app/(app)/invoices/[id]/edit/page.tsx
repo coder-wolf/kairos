@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { InvoiceEditor } from "@/components/invoices/invoice-editor";
 import { getAppContext } from "@/lib/dal";
 import { db } from "@/lib/db";
+import { normalizeInvoiceTemplate } from "@/lib/invoice-templates";
 
 export const metadata: Metadata = { title: "Customize Invoice" };
 
@@ -25,6 +26,7 @@ export default async function EditInvoicePage({
         invoice={{
           id: invoice.id,
           number: invoice.number,
+          template: normalizeInvoiceTemplate(invoice.template),
           projectName: invoice.projectName,
           logo: invoice.logo,
           businessName:

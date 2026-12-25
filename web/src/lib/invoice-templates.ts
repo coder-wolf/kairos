@@ -1,0 +1,42 @@
+export const INVOICE_TEMPLATES = [
+  {
+    value: "classic",
+    label: "Classic",
+    description: "Traditional serif invoice with a centered title and booktabs rules.",
+  },
+  {
+    value: "letterhead",
+    label: "Letterhead",
+    description: "Formal letterhead layout with a centered business header and double rule.",
+  },
+  {
+    value: "modern",
+    label: "Modern",
+    description: "Contemporary invoice with a structured header band.",
+  },
+  {
+    value: "detailed",
+    label: "Detailed",
+    description: "Itemized time layout with separate date and project columns.",
+  },
+  {
+    value: "compact",
+    label: "Compact",
+    description: "Dense, space-efficient layout for shorter invoices.",
+  },
+] as const;
+
+export type InvoiceTemplate = (typeof INVOICE_TEMPLATES)[number]["value"];
+
+export const INVOICE_TEMPLATE_VALUES = INVOICE_TEMPLATES.map((template) => template.value) as InvoiceTemplate[];
+
+export function normalizeInvoiceTemplate(value: string | null | undefined): InvoiceTemplate {
+  return INVOICE_TEMPLATE_VALUES.includes(value as InvoiceTemplate)
+    ? (value as InvoiceTemplate)
+    : "classic";
+}
+
+export function invoiceTemplateLabel(value: string | null | undefined) {
+  const normalized = normalizeInvoiceTemplate(value);
+  return INVOICE_TEMPLATES.find((template) => template.value === normalized)?.label ?? "Classic";
+}

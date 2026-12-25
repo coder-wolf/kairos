@@ -97,6 +97,7 @@ export type InvoiceItemInput = {
 export type InvoiceCustomizationInput = {
   id: string;
   number: string;
+  template: string;
   projectName?: string | null;
   logo?: string | null;
   businessName: string;

@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 type EditorInvoice = {
   id: string;
   number: string;
+  template: string;
   projectName: string | null;
   logo: string | null;
   businessName: string;
@@ -83,9 +84,11 @@ function parseQuantity(value: string) {
 }
 
 const cellInput =
-  "w-full rounded-md border border-transparent bg-transparent px-1.5 py-1 text-[11px] text-text outline-none transition-colors placeholder:text-muted-2 hover:border-border focus:border-primary focus:bg-surface/60";
+  "w-full rounded-md border border-neutral-200 bg-neutral-50/50 px-2 py-1 text-[11px] text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 hover:bg-neutral-50 focus:border-neutral-900 focus:bg-white focus:ring-2 focus:ring-neutral-900/10";
 const metaInput =
-  "mt-0.5 h-7 w-full rounded-md border border-transparent bg-transparent px-1.5 text-[11px] font-semibold text-text outline-none transition-colors hover:border-border focus:border-primary focus:bg-surface/60";
+  "mt-0.5 h-8 w-full rounded-md border border-neutral-200 bg-neutral-50/50 px-2 text-[11px] font-semibold text-neutral-900 outline-none transition-colors hover:bg-neutral-50 focus:border-neutral-900 focus:bg-white focus:ring-2 focus:ring-neutral-900/10";
+const titleInput =
+  "w-full rounded-md border border-neutral-200 bg-neutral-50/50 px-2 py-1 text-[15px] font-bold tracking-[-0.01em] text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 hover:bg-neutral-50 focus:border-neutral-900 focus:bg-white focus:ring-2 focus:ring-neutral-900/10";
 
 function MetaField({
   label,
@@ -224,6 +227,11 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
 
+  const guardLeave = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!dirty) return;
+    if (!window.confirm("Discard unsaved invoice changes?")) event.preventDefault();
+  };
+
   const updateItem = (key: string, patch: Partial<EditorItem>) => {
     setItems((current) => current.map((item) => (item.key === key ? { ...item, ...patch } : item)));
   };
@@ -313,6 +321,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
       const result = await saveInvoice({
         id: invoice.id,
         number,
+        template: invoice.template,
         projectName: projectName.trim() || null,
         logo: logo.trim() || null,
         businessName,
@@ -355,35 +364,41 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      <header className="no-print flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
+      <header className="no-print sticky top-16 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface/95 px-4 py-3 shadow-(--shadow-card) backdrop-blur-xl">
+        <div className="flex min-w-0 items-center gap-3">
           <Link
             href={`/invoices/${invoice.id}`}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-primary"
+            onClick={guardLeave}
+            aria-label="Back to invoice"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-border bg-surface text-muted transition-colors hover:bg-surface-2 hover:text-text"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to invoice
+            <ArrowLeft className="h-4 w-4" />
           </Link>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <h1 className="text-[28px] font-extrabold leading-tight tracking-[-0.04em] md:text-[34px]">
-              Edit invoice<span className="text-primary">.</span>
-            </h1>
-            <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[10px] font-bold text-muted">
-              {number || "No number"}
-            </span>
-            {dirty ? (
-              <span className="rounded-full bg-warning-soft px-2.5 py-0.5 text-[10px] font-bold text-warning">
-                Unsaved changes
-              </span>
-            ) : null}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="truncate text-[13px] font-bold tracking-tight">
+                Edit invoice <span className="font-semibold text-muted">{number || "—"}</span>
+              </p>
+              {dirty ? (
+                <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-warning">
+                  Unsaved changes
+                </span>
+              ) : (
+                <span className="rounded-full bg-success-soft px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-success">
+                  Saved
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 hidden truncate text-[10.5px] text-muted sm:block">
+              Click any field on the invoice to edit. Totals update live.
+            </p>
           </div>
-          <p className="mt-1 max-w-xl text-sm leading-6 text-muted">
-            Edit directly on the invoice. Everything updates live; save when you&apos;re ready.
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <Link
             href={`/invoices/${invoice.id}`}
-            className="inline-flex h-10 items-center rounded-xl px-3 text-[12px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
+            onClick={guardLeave}
+            className="inline-flex h-9 items-center rounded-xl px-3 text-[12px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
           >
             Cancel
           </Link>
@@ -399,8 +414,8 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
         </p>
       ) : null}
 
-      <article className="invoice-document overflow-hidden rounded-2xl border border-neutral-200 bg-white text-neutral-900 shadow-(--shadow-card)">
-        <div className="px-5 pb-8 pt-7 sm:px-10 sm:pt-10">
+      <article className="invoice-document invoice-latex invoice-sheet mx-auto w-[210mm] max-w-full min-h-[297mm] bg-white p-[14mm] text-neutral-900 border border-neutral-200 shadow-xl max-[840px]:min-h-0 max-[840px]:px-[18px] max-[840px]:py-[24px]">
+        <div>
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 flex-1 items-start gap-3">
               <input
@@ -409,7 +424,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                 onChange={(event) => setLogo(event.target.value)}
                 maxLength={12}
                 placeholder="Logo"
-                className="h-10 w-10 shrink-0 rounded-md border border-border bg-transparent text-center text-[14px] font-bold text-text outline-none placeholder:text-[10px] placeholder:font-medium placeholder:text-muted-2 focus:border-primary"
+                className="h-11 w-11 shrink-0 rounded-md border border-neutral-200 bg-neutral-50/50 text-center text-[14px] font-bold text-neutral-900 outline-none transition-colors placeholder:text-[9px] placeholder:font-medium placeholder:text-neutral-400 hover:bg-neutral-50 focus:border-neutral-900 focus:bg-white focus:ring-2 focus:ring-neutral-900/10"
               />
               <div className="min-w-0 flex-1">
                 <input
@@ -418,7 +433,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                   onChange={(event) => setBusinessName(event.target.value)}
                   maxLength={160}
                   placeholder="Your business name"
-                  className="w-full rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-[15px] font-bold tracking-[-0.01em] text-neutral-900 outline-none placeholder:text-neutral-500 hover:border-border focus:border-primary focus:bg-surface/60"
+                  className={titleInput}
                 />
                 <div className="mt-1 grid gap-1 sm:grid-cols-2">
                   <input
@@ -476,7 +491,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                 onChange={(event) => setNumber(event.target.value)}
                 maxLength={48}
                 required
-                className="mt-0.5 w-full rounded-md border border-transparent bg-transparent px-1.5 py-1 text-[12px] font-semibold text-neutral-900 outline-none hover:border-border focus:border-primary focus:bg-surface/60 sm:text-right"
+                className="mt-0.5 h-8 w-full rounded-md border border-neutral-200 bg-neutral-50/50 px-2 text-[12px] font-semibold text-neutral-900 outline-none transition-colors hover:bg-neutral-50 focus:border-neutral-900 focus:bg-white focus:ring-2 focus:ring-neutral-900/10 sm:text-right"
               />
             </div>
           </div>
@@ -493,7 +508,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                     maxLength={160}
                     placeholder="Client name"
                     required
-                    className="w-full rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-[15px] font-bold tracking-[-0.01em] text-neutral-900 outline-none placeholder:text-neutral-500 hover:border-border focus:border-primary focus:bg-surface/60"
+                    className={titleInput}
                   />
                   <input
                     aria-label="Client email"
@@ -588,7 +603,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
               </thead>
               <tbody>
                 {items.map((item, index) => (
-                  <tr key={item.key} className="border-b border-neutral-200 align-top last:border-b-0">
+                  <tr key={item.key} className="border-b border-neutral-200 align-top transition-colors last:border-b-0 hover:bg-neutral-50/40">
                     <td className="px-1 py-2.5">
                       <input
                         aria-label={`Description line ${index + 1}`}
@@ -650,7 +665,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                         <button
                           type="button"
                           onClick={() => duplicateItem(item)}
-                          className="grid h-6 w-6 place-items-center rounded-md text-muted-2 hover:bg-surface-2 hover:text-text"
+                          className="grid h-6 w-6 place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
                           aria-label={`Duplicate line ${index + 1}`}
                           title="Duplicate line"
                         >
@@ -660,7 +675,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                           type="button"
                           onClick={() => moveItem(index, -1)}
                           disabled={index === 0}
-                          className="grid h-6 w-6 place-items-center rounded-md text-muted-2 hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-30"
+                          className="grid h-6 w-6 place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 disabled:pointer-events-none disabled:opacity-30"
                           aria-label={`Move line ${index + 1} up`}
                         >
                           <ArrowUp className="h-3 w-3" />
@@ -669,7 +684,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                           type="button"
                           onClick={() => moveItem(index, 1)}
                           disabled={index === items.length - 1}
-                          className="grid h-6 w-6 place-items-center rounded-md text-muted-2 hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-30"
+                          className="grid h-6 w-6 place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 disabled:pointer-events-none disabled:opacity-30"
                           aria-label={`Move line ${index + 1} down`}
                         >
                           <ArrowDown className="h-3 w-3" />
@@ -677,7 +692,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                         <button
                           type="button"
                           onClick={() => removeItem(item.key)}
-                          className="grid h-6 w-6 place-items-center rounded-md text-danger/80 hover:bg-danger-soft hover:text-danger"
+                          className="grid h-6 w-6 place-items-center rounded-md text-neutral-400 hover:bg-red-50 hover:text-red-600"
                           aria-label={`Remove line ${index + 1}`}
                         >
                           <Trash2 className="h-3 w-3" />
@@ -690,9 +705,13 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                   <tr>
                     <td colSpan={5} className="px-2 py-6 text-center">
                       <p className="text-[11px] text-neutral-500">No line items yet.</p>
-                      <Button type="button" variant="outline" size="sm" onClick={addItem} className="mt-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={addItem}
+                        className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-300 bg-neutral-50/50 px-3 text-[10.5px] font-semibold text-neutral-700 transition-colors hover:bg-neutral-50"
+                      >
                         <Plus className="h-3.5 w-3.5" /> Add line
-                      </Button>
+                      </button>
                     </td>
                   </tr>
                 ) : null}
@@ -704,7 +723,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
             <button
               type="button"
               onClick={addItem}
-              className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg border border-dashed border-border px-3 text-[10.5px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-neutral-300 bg-neutral-50/40 text-[10.5px] font-semibold text-neutral-600 transition-colors hover:border-neutral-400 hover:bg-neutral-50 hover:text-neutral-900"
             >
               <Plus className="h-3.5 w-3.5" /> Add line
             </button>
@@ -815,7 +834,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
               onChange={(event) => setFooter(event.target.value)}
               placeholder="Footer line (optional)"
               maxLength={600}
-              className="w-full rounded-md border border-transparent bg-transparent px-1.5 py-1 text-center text-[10px] font-medium text-neutral-500 outline-none placeholder:text-neutral-500 hover:border-border focus:border-primary focus:bg-surface/60"
+              className="w-full rounded-md border border-neutral-200 bg-neutral-50/50 px-2 py-1.5 text-center text-[10px] font-medium text-neutral-600 outline-none transition-colors placeholder:text-neutral-400 hover:bg-neutral-50 focus:border-neutral-900 focus:bg-white focus:ring-2 focus:ring-neutral-900/10"
             />
           </div>
         </div>
@@ -824,6 +843,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/invoices/${invoice.id}`}
+          onClick={guardLeave}
           className="inline-flex h-10 items-center rounded-xl px-3 text-[12px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
         >
           Cancel

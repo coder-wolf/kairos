@@ -32,6 +32,7 @@ export function NewInvoiceForm({
 }) {
   const router = useRouter();
   const [pending, startTransition] = React.useTransition();
+  const submittingRef = React.useRef(false);
   const itemOptions = React.useMemo(() => flattenItemOptions(items, true), [items]);
   const initialItem = defaultItemId ? itemOptions.find((item) => item.id === defaultItemId) : null;
 
@@ -52,26 +53,32 @@ export function NewInvoiceForm({
     event.preventDefault();
     setError(null);
     startTransition(async () => {
-      const result = await createInvoice({
-        itemId: itemId || null,
-        from,
-        to,
-        businessName,
-        clientName,
-        clientEmail: clientEmail || undefined,
-        clientPhone: clientPhone || undefined,
-        clientAddress: clientAddress || undefined,
-        issueDate,
-        dueDate,
-        notes: notes || undefined,
-      });
-      if (!result.ok) {
-        setError(result.error);
-        return;
+      if (submittingRef.current) return;
+      submittingRef.current = true;
+      try {
+        const result = await createInvoice({
+          itemId: itemId || null,
+          from,
+          to,
+          businessName,
+          clientName,
+          clientEmail: clientEmail || undefined,
+          clientPhone: clientPhone || undefined,
+          clientAddress: clientAddress || undefined,
+          issueDate,
+          dueDate,
+          notes: notes || undefined,
+        });
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        toast.success("Invoice generated — customize anything on the next screen");
+        router.push(`/invoices/${result.id}`);
+        router.refresh();
+      } finally {
+        submittingRef.current = false;
       }
-      toast.success("Invoice generated — customize anything on the next screen");
-      router.push(`/invoices/${result.id}`);
-      router.refresh();
     });
   };
 
