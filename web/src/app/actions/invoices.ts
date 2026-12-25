@@ -225,7 +225,10 @@ export async function createInvoice(input: InvoiceInput): Promise<ActionResult> 
           businessName:
             data.businessName !== undefined
               ? (cleanText(data.businessName, 160) ?? "")
-              : (lastInvoice?.businessName ?? ""),
+              : lastInvoice?.businessName &&
+                  lastInvoice.businessName.trim().toLowerCase() !== workspace.name.trim().toLowerCase()
+                ? lastInvoice.businessName
+                : "",
           businessEmail: lastInvoice?.businessEmail ?? null,
           businessAddress: lastInvoice?.businessAddress ?? null,
           businessPhone: lastInvoice?.businessPhone ?? null,

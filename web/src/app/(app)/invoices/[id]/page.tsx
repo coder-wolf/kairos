@@ -90,8 +90,12 @@ export default async function InvoiceDetailPage({
   const todayKey = toDateKey(new Date(), user.timezone);
   const overdue =
     invoice.status !== "PAID" && invoice.dueDate.toISOString().slice(0, 10) < todayKey;
+  const visibleBusinessName =
+    invoice.businessName.trim().toLowerCase() === user.workspace.name.trim().toLowerCase()
+      ? ""
+      : invoice.businessName;
   const hasBusinessDetails = Boolean(
-    invoice.businessName ||
+    visibleBusinessName ||
       invoice.businessEmail ||
       invoice.businessPhone ||
       invoice.businessWebsite ||
@@ -141,7 +145,7 @@ export default async function InvoiceDetailPage({
             ) : null}
             {hasBusinessDetails ? (
               <ContactBlock
-                name={invoice.businessName}
+                name={visibleBusinessName}
                 email={invoice.businessEmail}
                 phone={invoice.businessPhone}
                 website={invoice.businessWebsite}

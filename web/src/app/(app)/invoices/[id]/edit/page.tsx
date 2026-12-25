@@ -27,7 +27,10 @@ export default async function EditInvoicePage({
           number: invoice.number,
           projectName: invoice.projectName,
           logo: invoice.logo,
-          businessName: invoice.businessName,
+          businessName:
+            invoice.businessName.trim().toLowerCase() === user.workspace.name.trim().toLowerCase()
+              ? ""
+              : invoice.businessName,
           businessEmail: invoice.businessEmail,
           businessAddress: invoice.businessAddress,
           businessPhone: invoice.businessPhone,

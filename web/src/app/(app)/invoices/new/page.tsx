@@ -35,6 +35,11 @@ export default async function NewInvoicePage({
     orderBy: { createdAt: "desc" },
     select: { businessName: true },
   });
+  const inheritedBusinessName =
+    lastInvoice?.businessName &&
+    lastInvoice.businessName.trim().toLowerCase() !== user.workspace.name.trim().toLowerCase()
+      ? lastInvoice.businessName
+      : "";
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 animate-fade-in">
@@ -62,7 +67,7 @@ export default async function NewInvoicePage({
         defaultTo={defaultTo}
         todayKey={todayKey}
         defaultDueDate={addDaysToKey(todayKey, 14)}
-        defaultBusinessName={lastInvoice?.businessName ?? ""}
+        defaultBusinessName={inheritedBusinessName}
         currency={user.workspace.currency}
       />
     </div>
