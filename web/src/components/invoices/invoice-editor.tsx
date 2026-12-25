@@ -22,7 +22,6 @@ import {
   dollarsToCents,
   formatMoney,
 } from "@/lib/billing-rates";
-import { cn } from "@/lib/utils";
 
 type EditorInvoice = {
   id: string;
