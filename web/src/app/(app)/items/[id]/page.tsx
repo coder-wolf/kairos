@@ -93,9 +93,10 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
     }),
   ]);
 
+  const subtreeSessions = sessions.filter((session) => subtree.has(session.itemId));
   const totalsWeek = aggregateByItem(items, sessions, { start: week.start, end: week.end });
   const totals30 = aggregateByItem(items, sessions, { start: range30.start, end: range30.end });
-  const todaySeconds = totalSeconds(sessions, today.start, today.end);
+  const todaySeconds = totalSeconds(subtreeSessions, today.start, today.end);
   const weekSeconds = totalsWeek.get(item.id) ?? 0;
   const allTimeSeconds = allTime._sum.durationSeconds ?? 0;
 
@@ -136,7 +137,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   ].filter((entry) => entry.value > 0);
 
   const distributionTotal = distribution.reduce((acc, entry) => acc + entry.value, 0);
-  const trend = buildTrend(sessions, range30, tz, user.weekStartsOn);
+  const trend = buildTrend(subtreeSessions, range30, tz, user.weekStartsOn);
   const recentRows = toSessionRows(recent, items);
   const itemOptions = toItemOptions(items);
 
