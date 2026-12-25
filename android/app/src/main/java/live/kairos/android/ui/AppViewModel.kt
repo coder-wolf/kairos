@@ -77,6 +77,8 @@ data class UiState(
     val themeTrialEndsAt: Long? = null,
     /** Head start dialled in before the timer is started. */
     val pendingElapsedSeconds: Long = 0,
+    /** Billable choice before a timer starts; active timers keep their own snapshot. */
+    val pendingBillable: Boolean? = null,
 ) {
     val zone: ZoneId get() = zoneOf(me?.user)
     val isPro: Boolean get() = me?.plan?.isPro == true
@@ -116,6 +118,8 @@ data class UiState(
             (if (pomodoro.engaged && pomodoro.phase == PomodoroPhase.FOCUS) 1 else 0)
     val hasFocus: Boolean get() = timer != null || pomodoro.engaged
     val selectedGoal: GoalDto? get() = goals.firstOrNull { it.id == selectedGoalId }
+    val billable: Boolean
+        get() = timer?.billable ?: pendingBillable ?: effectiveItemBillable(items, selectedProjectId)
 }
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
@@ -286,6 +290,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 timer = mapped,
                 selectedProjectId = if (mapped != null) mapped.itemId else state.selectedProjectId,
                 note = if (mapped != null) mapped.note else state.note,
+                pendingBillable = if (mapped != null) null else state.pendingBillable,
                 lastSynced = System.currentTimeMillis(),
             )
         }
@@ -315,6 +320,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             a.startedAt == b.startedAt &&
             a.note == b.note &&
             a.isLocal == b.isLocal &&
+            a.billable == b.billable &&
             (a.running || a.baseElapsedSeconds == b.baseElapsedSeconds)
     }
 
@@ -454,6 +460,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     selectedDate = selectedDate,
                     selectedProjectId = mappedTimer?.itemId ?: it.selectedProjectId,
                     note = mappedTimer?.note ?: it.note,
+                    pendingBillable = if (mappedTimer != null) null else it.pendingBillable,
                     lastSynced = System.currentTimeMillis(),
                     message = syncMessage,
                     loading = false,
@@ -899,14 +906,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectProject(id: String) {
-        _state.update { it.copy(selectedProjectId = id) }
+        _state.update { it.copy(selectedProjectId = id, pendingBillable = null) }
         val snapshot = _state.value
         val current = snapshot.timer ?: return
         val project = snapshot.projects.firstOrNull { it.item.id == id }
+        val projectBillable = effectiveItemBillable(snapshot.items, id)
         val updated = current.copy(
             itemId = id,
             itemName = project?.item?.name ?: "No project",
             itemColor = project?.item?.color,
+            billable = projectBillable,
         )
         if (current.isLocal || snapshot.offline || timerPending || api == null) {
             ensureBaseline(current)
@@ -955,6 +964,76 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     setMessage(error.message ?: "Could not change the project.")
                 } else {
                     offlineTimerMessage("project saved on this phone")
+                    persistFocus()
+                }
+            } finally {
+                timerCallInFlight -= 1
+            }
+        }
+    }
+
+    fun toggleBillable() {
+        val snapshot = _state.value
+        val current = snapshot.timer
+        if (current == null) {
+            _state.update { it.copy(pendingBillable = !it.billable) }
+            persistFocus()
+            return
+        }
+        val next = !current.billable
+        val updated = current.copy(billable = next)
+        if (current.isLocal || snapshot.offline || timerPending || api == null) {
+            ensureBaseline(current)
+            if (!current.isLocal) timerPending = true
+            _state.update {
+                it.copy(
+                    timer = updated,
+                    offline = snapshot.offline || api == null,
+                )
+            }
+            updateService()
+            persistFocus()
+            if (snapshot.offline || api == null) {
+                offlineTimerMessage("billable setting saved on this phone")
+            }
+            return
+        }
+        val client = api ?: return
+        val previous = current
+        ensureBaseline(current)
+        timerPending = true
+        val version = ++timerMutation
+        _state.update { it.copy(timer = updated) }
+        updateService()
+        persistFocus()
+        timerCallInFlight += 1
+        viewModelScope.launch {
+            try {
+                val response = client.updateTimer(billable = next).timer
+                    ?: throw ApiException("Kairos returned no timer.")
+                if (version != timerMutation) return@launch
+                markSynced(response)
+                _state.update {
+                    it.copy(
+                        timer = toActiveTimer(response),
+                        offline = false,
+                    )
+                }
+                persistFocus()
+                persistCache()
+                updateService()
+            } catch (error: Throwable) {
+                if (version != timerMutation) return@launch
+                if (error is ApiException && error.status == 401) {
+                    clearSession("This phone was disconnected.")
+                } else if (error is ApiException && isRejected(error)) {
+                    timerPending = false
+                    _state.update { it.copy(timer = previous) }
+                    persistFocus()
+                    updateService()
+                    setMessage(error.message ?: "Could not update billing.")
+                } else {
+                    offlineTimerMessage("billable setting saved on this phone")
                     persistFocus()
                 }
             } finally {
@@ -1210,6 +1289,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             fetchedAt = now,
             note = current.note,
             isLocal = true,
+            billable = current.billable,
         )
         timerPending = true
         _state.update {
@@ -1218,6 +1298,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 offline = true,
                 timerMode = FocusMode.STOPWATCH,
                 pendingElapsedSeconds = 0,
+                pendingBillable = null,
             )
         }
         setMessage("Offline — timer started on this phone. It will sync when you reconnect.")
@@ -1246,6 +1327,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     itemId = current.selectedProjectId.ifEmpty { null },
                     description = current.note,
                     elapsedSeconds = current.pendingElapsedSeconds,
+                    billable = current.billable,
                 ).timer ?: throw ApiException("Kairos returned no timer.")
                 if (version != timerMutation) return@launch
                 markSynced(response)
@@ -1256,6 +1338,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         note = response.description ?: it.note,
                         timerMode = FocusMode.STOPWATCH,
                         pendingElapsedSeconds = 0,
+                        pendingBillable = null,
                         offline = false,
                         message = null,
                     )
@@ -1499,7 +1582,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             source = "TIMER",
         )
         appendLocalSession(session)
-        _state.update { it.copy(timer = null, note = it.note) }
+        _state.update { it.copy(timer = null, note = it.note, pendingBillable = null) }
         FocusService.stop(context)
         queueSession(
             PendingSession(
@@ -1509,6 +1592,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 description = current.note,
                 baselineTimerId = if (isLocal) null else current.serverId,
                 durationSeconds = duration,
+                billable = current.billable,
             ),
             markOffline = wasOffline,
         )
@@ -2211,7 +2295,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (item.baselineTimerId != null) {
                     val current = client.timer().timer
                     if (current != null && current.id == item.baselineTimerId) {
-                        client.updateTimer(itemId = item.itemId ?: "", description = item.description)
+                        client.updateTimer(
+                            itemId = item.itemId ?: "",
+                            description = item.description,
+                            billable = item.billable,
+                        )
                         item.durationSeconds?.let { client.updateElapsed(it.coerceIn(1, 86_400)) }
                         client.stopTimer()
                     } else {
@@ -2224,7 +2312,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     if (item.pomodoro) {
                         client.savePomodoro(item.itemId, start, end, item.description)
                     } else {
-                        client.createSession(item.itemId, start, end, item.description)
+                        client.createSession(item.itemId, start, end, item.description, item.billable)
                     }
                 }
                 pending.removeAt(0)
@@ -2253,12 +2341,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (latest != null) conflict = true
                 val elapsed = local.elapsedSeconds(System.currentTimeMillis()).coerceIn(0, 86_400)
                 var response = try {
-                    client.startTimer(local.itemId.ifBlank { null }, local.note, elapsed)
+                    client.startTimer(local.itemId.ifBlank { null }, local.note, elapsed, local.billable)
                 } catch (error: ApiException) {
                     if (error.status == 401) throw error
                     if (isConnectivityError(error)) throw error
                     conflict = true
-                    client.startTimer(null, local.note, elapsed)
+                    client.startTimer(null, local.note, elapsed, local.billable)
                 }
                 var result = response.timer
                 if (!local.running) {
@@ -2280,7 +2368,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             } else if (latest != null && latest.id == local.serverId) {
                 val elapsed = local.elapsedSeconds(System.currentTimeMillis()).coerceIn(0, 86_400)
                 try {
-                    var updated = client.updateTimer(itemId = local.itemId, description = local.note).timer
+                    var updated = client.updateTimer(
+                        itemId = local.itemId,
+                        description = local.note,
+                        billable = local.billable,
+                    ).timer
                     updated = client.updateElapsed(elapsed).timer ?: updated
                     if (updated != null && updated.isRunning != local.running) {
                         updated = if (local.running) {
@@ -2451,6 +2543,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         fetchedAt = System.currentTimeMillis(),
         note = dto.description ?: "",
         isLocal = false,
+        billable = dto.billable,
     )
 
     private fun buildProjects(items: List<ItemDto>): List<ProjectOption> {
@@ -2483,6 +2576,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 selectedProjectId = local.timer?.itemId ?: it.selectedProjectId,
                 pomodoro = local.pomodoro,
                 timerMode = if (local.pomodoro.engaged) FocusMode.POMODORO else it.timerMode,
+                pendingBillable = local.pendingBillable,
                 pendingCount = store.readPendingSessions().size,
             )
         }
@@ -2497,6 +2591,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 baselineTimerId = baselineTimerId,
                 baselineKnown = baselineKnown,
                 timerPending = timerPending,
+                pendingBillable = current.pendingBillable,
             ),
         )
     }
@@ -2543,6 +2638,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 selectedProjectId = local?.timer?.itemId ?: it.selectedProjectId,
                 pomodoro = local?.pomodoro ?: it.pomodoro,
                 timerMode = if (local?.pomodoro?.engaged == true) FocusMode.POMODORO else it.timerMode,
+                pendingBillable = local?.pendingBillable ?: it.pendingBillable,
                 pendingCount = store.readPendingSessions().size,
                 loading = true,
                 now = System.currentTimeMillis(),

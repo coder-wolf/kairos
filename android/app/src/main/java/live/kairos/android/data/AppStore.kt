@@ -27,6 +27,7 @@ data class PendingSession(
     /** Set when this is a timer that existed on the server and was stopped offline. */
     val baselineTimerId: String? = null,
     val durationSeconds: Long? = null,
+    val billable: Boolean? = null,
 )
 
 @Serializable
@@ -36,6 +37,7 @@ data class LocalFocus(
     val baselineTimerId: String? = null,
     val baselineKnown: Boolean = false,
     val timerPending: Boolean = false,
+    val pendingBillable: Boolean? = null,
 )
 
 class AppStore(context: Context) {

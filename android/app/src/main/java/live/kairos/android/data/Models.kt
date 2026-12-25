@@ -46,6 +46,8 @@ data class ItemDto(
     val icon: String? = null,
     val color: String? = null,
     val isSystem: Boolean = false,
+    val billable: Boolean? = null,
+    val hourlyRateCents: Int? = null,
     val archivedAt: String? = null,
     val sortOrder: Int = 0,
 )
@@ -85,6 +87,8 @@ data class TimerDto(
     val elapsedSeconds: Long = 0,
     val description: String? = null,
     val source: String = "TIMER",
+    val billable: Boolean = false,
+    val hourlyRateCents: Int? = null,
 ) {
     val isRunning: Boolean get() = status == "RUNNING"
 }
@@ -185,10 +189,18 @@ data class ExchangeResponse(
 data class ExchangeRequest(val code: String, val verifier: String)
 
 @Serializable
-data class StartTimerRequest(val itemId: String?, val description: String)
+data class StartTimerRequest(
+    val itemId: String?,
+    val description: String,
+    val billable: Boolean? = null,
+)
 
 @Serializable
-data class UpdateTimerRequest(val itemId: String? = null, val description: String? = null)
+data class UpdateTimerRequest(
+    val itemId: String? = null,
+    val description: String? = null,
+    val billable: Boolean? = null,
+)
 
 @Serializable
 data class SessionRequest(
@@ -196,6 +208,7 @@ data class SessionRequest(
     val startTime: String,
     val endTime: String,
     val description: String,
+    val billable: Boolean? = null,
 )
 
 @Serializable
@@ -235,6 +248,19 @@ data class ProjectOption(
     val display: String get() = if (depth == 0) label else "   ".repeat(depth) + "· " + label
 }
 
+fun effectiveItemBillable(items: List<ItemDto>, itemId: String?): Boolean {
+    if (itemId.isNullOrBlank()) return false
+    val byId = items.associateBy { it.id }
+    var current = byId[itemId]
+    var guard = 0
+    while (current != null && guard < 100) {
+        current.billable?.let { return it }
+        current = current.parentId?.let(byId::get)
+        guard++
+    }
+    return false
+}
+
 enum class FocusMode { STOPWATCH, POMODORO }
 
 enum class PomodoroPhase { FOCUS, SHORT_BREAK, LONG_BREAK }
@@ -260,6 +286,7 @@ data class ActiveTimer(
     val isLocal: Boolean = false,
     /** Sub-second remainder kept across pause/resume so seconds stay accurate. */
     val elapsedRemainderMs: Long = 0,
+    val billable: Boolean = false,
 ) {
     fun elapsedMilliseconds(now: Long = System.currentTimeMillis()): Long {
         val live = if (running) (now - fetchedAt).coerceAtLeast(0) else 0

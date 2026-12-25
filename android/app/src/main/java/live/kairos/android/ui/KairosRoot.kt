@@ -166,6 +166,7 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
                             onPomodoroProject = viewModel::setPomodoroProject,
                             onSetPomodoroDuration = viewModel::setPomodoroDuration,
                             onSetElapsed = viewModel::adjustTimerElapsed,
+                            onToggleBillable = viewModel::toggleBillable,
                             onUpgrade = viewModel::showPaywall,
                             onSync = viewModel::refresh,
                         )
@@ -189,6 +190,7 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
                             onPomodoroProject = viewModel::setPomodoroProject,
                             onSetPomodoroDuration = viewModel::setPomodoroDuration,
                             onSetElapsed = viewModel::adjustTimerElapsed,
+                            onToggleBillable = viewModel::toggleBillable,
                             onUpgrade = viewModel::showPaywall,
                             onSync = viewModel::refresh,
                         )
@@ -268,6 +270,7 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
                 onEndPomodoro = viewModel::endPomodoro,
                 onPomodoroProject = viewModel::setPomodoroProject,
                 onSetPomodoroDuration = viewModel::setPomodoroDuration,
+                onToggleBillable = viewModel::toggleBillable,
                 onUpgrade = viewModel::showPaywall,
             )
         }

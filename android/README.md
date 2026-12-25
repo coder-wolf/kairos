@@ -32,7 +32,7 @@ The release build ignores `devToken` and uses the browser handoff.
 
 Built locally:
 
-- `dist/Kairos-Android-1.4.38.aab` — release Android App Bundle for Play upload (current `versionName`)
+- `dist/Kairos-Android-1.4.39.aab` — release Android App Bundle for Play upload (current `versionName`)
 - Older `dist/Kairos-Android-1.0.0.*` files are historical preview artifacts signed with the retired preview key
 
 Releases are signed with the Play **upload key** in `keystore/` (`kairos-upload.jks`, signing config `upload`) for Google Play App Signing — Google holds the app-signing key. The old `kairos-preview` key is retired for releases. See [docs/PLAY_STORE.md](docs/PLAY_STORE.md) for the full publishing checklist, including Play Billing setup.
@@ -48,6 +48,7 @@ adb install dist/Kairos-Android-1.0.0.apk
 
 - Focus surface: no-scroll stopwatch + Pomodoro dials, mutually exclusive, with an immersive full-screen mode
 - Server-backed stopwatch with full offline timer operations, persisted local sessions, and reconnect reconciliation
+- Billable toggle on the timer surface, with per-entry snapshots and offline sync
 - Timer theme picker: Classic colored with a curated accent palette is free; styled themes are Pro with a 10-minute free preview that reverts to Classic colored
 - Three-day calendar on phones, seven-day on tablets/landscape
 - Timeline session editing, manual entry, drag-to-move, and drag-to-resize

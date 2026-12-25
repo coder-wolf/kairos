@@ -49,6 +49,7 @@ fun TimerScreen(
     onPomodoroProject: (String) -> Unit,
     onSetPomodoroDuration: (Int) -> Unit,
     onSetElapsed: (Long) -> Unit,
+    onToggleBillable: () -> Unit,
     onUpgrade: () -> Unit,
     onSync: () -> Unit = {},
     palette: TimerPalette = TimerPalettes.CobaltCalm,
@@ -180,18 +181,25 @@ fun TimerScreen(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         onTap = { editingElapsed = true },
                     )
-                    TextButton(
-                        onClick = { editingElapsed = true },
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                        colors = ButtonDefaults.textButtonColors(contentColor = palette.accent),
-                    ) {
-                        Icon(
-                            Icons.Outlined.Edit,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
+                    Box(Modifier.fillMaxWidth()) {
+                        TextButton(
+                            onClick = { editingElapsed = true },
+                            modifier = Modifier.align(Alignment.Center),
+                            colors = ButtonDefaults.textButtonColors(contentColor = palette.accent),
+                        ) {
+                            Icon(
+                                Icons.Outlined.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text("Edit time", fontSize = 10.sp)
+                        }
+                        BillableToggleChip(
+                            billable = state.billable,
+                            onClick = onToggleBillable,
+                            modifier = Modifier.align(Alignment.CenterEnd),
                         )
-                        Spacer(Modifier.width(4.dp))
-                        Text("Edit time", fontSize = 10.sp)
                     }
                 }
                 if (isPomodoro) {

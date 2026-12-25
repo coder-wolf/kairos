@@ -59,6 +59,7 @@ fun FocusFullScreen(
     onEndPomodoro: () -> Unit,
     onPomodoroProject: (String) -> Unit,
     onSetPomodoroDuration: (Int) -> Unit,
+    onToggleBillable: () -> Unit,
     onUpgrade: () -> Unit,
 ) {
     ImmersiveSystemBars()
@@ -85,6 +86,7 @@ fun FocusFullScreen(
             onPomodoroProject = onPomodoroProject,
             onSetPomodoroDuration = onSetPomodoroDuration,
             onSetElapsed = onSetElapsed,
+            onToggleBillable = onToggleBillable,
             onUpgrade = onUpgrade,
             fullScreen = true,
             onExitFullScreen = onClose,
@@ -307,6 +309,14 @@ fun FocusFullScreen(
                     }
                 }
             } else {
+                Box(Modifier.fillMaxWidth()) {
+                    BillableToggleChip(
+                        billable = state.billable,
+                        onClick = onToggleBillable,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
                 ProjectPicker(projects = state.projects, value = state.selectedProjectId, onSelect = onTimerProject)
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

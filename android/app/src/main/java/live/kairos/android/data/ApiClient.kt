@@ -121,20 +121,22 @@ class ApiClient(
         request("PATCH", "api/desktop/v1/preferences", body = body)
     }
 
-    suspend fun startTimer(itemId: String?, description: String, elapsedSeconds: Long = 0): TimerResponse =
+    suspend fun startTimer(
+        itemId: String?,
+        description: String,
+        elapsedSeconds: Long = 0,
+        billable: Boolean? = null,
+    ): TimerResponse =
         decode(
             request(
                 "POST",
                 "api/desktop/v1/timer/start",
-                body = if (elapsedSeconds > 0) {
-                    buildJsonObject {
-                        put("itemId", itemId)
-                        put("description", description)
-                        put("elapsedSeconds", elapsedSeconds)
-                    }.toString()
-                } else {
-                    json.encodeToString(StartTimerRequest(itemId, description))
-                },
+                body = buildJsonObject {
+                    put("itemId", itemId)
+                    put("description", description)
+                    if (elapsedSeconds > 0) put("elapsedSeconds", elapsedSeconds)
+                    if (billable != null) put("billable", billable)
+                }.toString(),
             ),
         )
 
@@ -142,10 +144,15 @@ class ApiClient(
     suspend fun resumeTimer(): TimerResponse = decode(request("POST", "api/desktop/v1/timer/resume"))
     suspend fun stopTimer(): TimerResponse = decode(request("POST", "api/desktop/v1/timer/stop"))
 
-    suspend fun updateTimer(itemId: String? = null, description: String? = null): TimerResponse {
+    suspend fun updateTimer(
+        itemId: String? = null,
+        description: String? = null,
+        billable: Boolean? = null,
+    ): TimerResponse {
         val body = buildJsonObject {
             if (itemId != null) put("itemId", itemId)
             if (description != null) put("description", description)
+            if (billable != null) put("billable", billable)
         }.toString()
         return decode(request("PATCH", "api/desktop/v1/timer", body = body))
     }
@@ -164,13 +171,30 @@ class ApiClient(
             ),
         )
 
-    suspend fun createSession(itemId: String?, start: Instant, end: Instant, description: String): SimpleOk {
-        val body = json.encodeToString(SessionRequest(itemId, start.toString(), end.toString(), description))
+    suspend fun createSession(
+        itemId: String?,
+        start: Instant,
+        end: Instant,
+        description: String,
+        billable: Boolean? = null,
+    ): SimpleOk {
+        val body = json.encodeToString(
+            SessionRequest(itemId, start.toString(), end.toString(), description, billable),
+        )
         return decode(request("POST", "api/desktop/v1/sessions", body = body))
     }
 
-    suspend fun updateSession(id: String, itemId: String?, start: Instant, end: Instant, description: String): SimpleOk {
-        val body = json.encodeToString(SessionRequest(itemId, start.toString(), end.toString(), description))
+    suspend fun updateSession(
+        id: String,
+        itemId: String?,
+        start: Instant,
+        end: Instant,
+        description: String,
+        billable: Boolean? = null,
+    ): SimpleOk {
+        val body = json.encodeToString(
+            SessionRequest(itemId, start.toString(), end.toString(), description, billable),
+        )
         return decode(request("PATCH", "api/desktop/v1/sessions/$id", body = body))
     }
 

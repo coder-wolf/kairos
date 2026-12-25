@@ -665,3 +665,38 @@ fun PullRefreshContainer(
         content = content,
     )
 }
+
+
+@Composable
+fun BillableToggleChip(
+    billable: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(if (billable) KairosColors.Accent else KairosColors.SurfaceAlt)
+            .border(1.dp, if (billable) KairosColors.Accent else KairosColors.Line, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(11.dp)
+                .border(1.6.dp, if (billable) KairosColors.Bg else KairosColors.TextMuted)
+                .padding(2.dp)
+                .background(if (billable) KairosColors.Bg else Color.Transparent),
+        )
+        Spacer(Modifier.width(5.dp))
+        Text(
+            "BILLABLE",
+            fontSize = 8.5.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp,
+            color = if (billable) KairosColors.Bg else KairosColors.TextMuted,
+        )
+    }
+}

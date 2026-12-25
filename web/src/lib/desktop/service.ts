@@ -343,6 +343,7 @@ export async function desktopStartTimer(
   itemId?: string | null,
   description?: string,
   elapsedSeconds = 0,
+  billable?: boolean,
 ) {
   const item = itemId
     ? await db.item.findFirst({
@@ -350,6 +351,9 @@ export async function desktopStartTimer(
       })
     : await ensureUnassignedItem(workspaceId);
   if (!item) return fail("That project is archived or no longer exists.");
+  if (billable !== undefined && typeof billable !== "boolean") {
+    return fail("Choose a valid billing option.");
+  }
 
   const offset = Math.round(elapsedSeconds);
   if (!Number.isFinite(offset) || offset < 0 || offset > 24 * 3600) {
@@ -368,7 +372,7 @@ export async function desktopStartTimer(
   const now = new Date();
   const startedAt = new Date(now.getTime() - offset * 1000);
   const billingContext = await getBillingContext(workspaceId);
-  const billing = resolveSessionBilling(billingContext, item.id, 3600);
+  const billing = resolveSessionBilling(billingContext, item.id, 3600, { billable });
   const timer = await db.timerState.create({
     data: {
       userId,
@@ -426,10 +430,13 @@ export async function desktopStopTimer(userId: string) {
 export async function desktopUpdateTimer(
   userId: string,
   workspaceId: string,
-  input: { itemId?: string | null; description?: string; elapsedSeconds?: number },
+  input: { itemId?: string | null; description?: string; elapsedSeconds?: number; billable?: boolean },
 ) {
   const existing = await getTimer(userId);
   if (!existing) return fail("There is no active timer.", 404);
+  if (input.billable !== undefined && typeof input.billable !== "boolean") {
+    return fail("Choose a valid billing option.");
+  }
 
   let itemId = existing.itemId;
   if (input.itemId !== undefined) {
@@ -442,10 +449,19 @@ export async function desktopUpdateTimer(
     itemId = item.id;
   }
 
+  const itemChanged = itemId !== existing.itemId;
   const billingUpdate: { billable?: boolean; hourlyRateCents?: number | null } = {};
-  if (itemId !== existing.itemId || existing.billable === null || existing.hourlyRateCents === null) {
+  if (
+    itemChanged ||
+    existing.billable === null ||
+    existing.hourlyRateCents === null ||
+    input.billable !== undefined
+  ) {
     const billingContext = await getBillingContext(workspaceId);
-    const billing = resolveSessionBilling(billingContext, itemId, 3600);
+    const billing = resolveSessionBilling(billingContext, itemId, 3600, {
+      billable: input.billable ?? existing.billable ?? undefined,
+      hourlyRateCents: itemChanged ? undefined : (existing.hourlyRateCents ?? undefined),
+    });
     billingUpdate.billable = billing.billable;
     billingUpdate.hourlyRateCents = billing.hourlyRateCents;
   }

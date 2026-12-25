@@ -1080,6 +1080,7 @@ fun RetroTimerScreen(
     onPomodoroProject: (String) -> Unit,
     onSetPomodoroDuration: (Int) -> Unit,
     onSetElapsed: (Long) -> Unit,
+    onToggleBillable: () -> Unit,
     onUpgrade: () -> Unit,
     fullScreen: Boolean = false,
     onExitFullScreen: () -> Unit = {},
@@ -1269,11 +1270,21 @@ fun RetroTimerScreen(
             }
 
             Spacer(Modifier.height(2.dp))
-            RetroEditTimeButton(
-                style = style,
-                onClick = { if (isPomodoro) editingPomodoroDuration = true else editingElapsed = true },
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
+            Box(Modifier.fillMaxWidth()) {
+                RetroEditTimeButton(
+                    style = style,
+                    onClick = { if (isPomodoro) editingPomodoroDuration = true else editingElapsed = true },
+                    modifier = Modifier.align(Alignment.Center),
+                )
+                if (!isPomodoro) {
+                    RetroBillableToggle(
+                        style = style,
+                        billable = state.billable,
+                        onClick = onToggleBillable,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
+                }
+            }
             Spacer(Modifier.height(6.dp))
             RetroControls(
                 style = style,
@@ -1826,6 +1837,49 @@ private fun RetroDigitalDisplay(style: RetroStyle, displaySeconds: Long, modifie
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RetroBillableToggle(
+    style: RetroStyle,
+    billable: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(minOf(style.cornerRadius, 7.dp))
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(if (billable) style.accent else style.panelTop)
+            .border(
+                style.borderWidth.coerceAtMost(1.8.dp),
+                if (billable) style.accent else style.border,
+                shape,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(10.dp)
+                .border(
+                    1.6.dp,
+                    if (billable) style.accentInk else style.ink.copy(alpha = 0.55f),
+                )
+                .padding(2.dp)
+                .background(if (billable) style.accentInk else Color.Transparent),
+        )
+        Spacer(Modifier.width(5.dp))
+        Text(
+            "BILLABLE",
+            fontFamily = style.labelFont,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = style.labelSpacing.sp,
+            color = if (billable) style.accentInk else style.ink.copy(alpha = 0.72f),
+        )
     }
 }
 

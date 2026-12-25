@@ -145,6 +145,7 @@ export async function POST(request: Request, ctx: Ctx) {
       itemId?: string | null;
       description?: string;
       elapsedSeconds?: number;
+      billable?: boolean;
     };
     const result = await desktopStartTimer(
       user.id,
@@ -152,6 +153,7 @@ export async function POST(request: Request, ctx: Ctx) {
       body.itemId,
       body.description,
       body.elapsedSeconds ?? 0,
+      body.billable,
     );
     if (isError(result)) return jsonError(result.error, result.status ?? 400);
     return NextResponse.json(result);
@@ -318,6 +320,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
       itemId?: string | null;
       description?: string;
       elapsedSeconds?: number;
+      billable?: boolean;
     };
     const result = await desktopUpdateTimer(auth.user.id, auth.workspace.id, body);
     if (isError(result)) return jsonError(result.error, result.status ?? 400);
