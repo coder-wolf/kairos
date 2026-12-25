@@ -98,6 +98,7 @@ export async function GET() {
         id: invoice.id,
         number: invoice.number,
         status: invoice.status,
+        projectName: invoice.projectName,
         template: invoice.template,
         accentColor: invoice.accentColor,
         logo: invoice.logo,

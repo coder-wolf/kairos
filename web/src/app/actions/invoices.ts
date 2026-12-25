@@ -19,9 +19,6 @@ import { addDaysToKey } from "@/lib/time";
 import { trimIcon } from "@/lib/utils";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
-const TEMPLATES = ["classic", "modern", "minimal"] as const;
-
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
 
 const invoiceItemSchema = z.object({
@@ -40,6 +37,7 @@ const createInvoiceSchema = z.object({
   itemId: z.string().nullable().optional(),
   from: z.string().regex(DATE_PATTERN, "Choose a valid start date."),
   to: z.string().regex(DATE_PATTERN, "Choose a valid end date."),
+  businessName: optionalText(160),
   clientName: z.string().trim().min(1, "Add a client name.").max(160),
   clientEmail: optionalText(200),
   clientAddress: optionalText(800),
@@ -52,10 +50,9 @@ const createInvoiceSchema = z.object({
 const customizationSchema = z.object({
   id: z.string().min(1),
   number: z.string().trim().min(1, "Invoice numbers can't be empty.").max(48),
-  template: z.enum(TEMPLATES),
-  accentColor: z.string().regex(HEX_COLOR_PATTERN, "Choose a valid accent color."),
+  projectName: optionalText(240),
   logo: optionalText(32),
-  businessName: z.string().trim().min(1, "Add your business name.").max(160),
+  businessName: z.string().trim().max(160),
   businessEmail: optionalText(200),
   businessAddress: optionalText(800),
   businessPhone: optionalText(80),
@@ -107,10 +104,11 @@ export async function createInvoice(input: InvoiceInput): Promise<ActionResult> 
 
   const items = await db.item.findMany({ where: { workspaceId: workspace.id } });
   let subtree: Set<string> | null = null;
+  let selectedItem: (typeof items)[number] | null = null;
   if (data.itemId) {
-    const selected = items.find((item) => item.id === data.itemId);
-    if (!selected) return { ok: false, error: "That project no longer exists." };
-    subtree = getSubtreeIds(items, selected.id);
+    selectedItem = items.find((item) => item.id === data.itemId) ?? null;
+    if (!selectedItem) return { ok: false, error: "That project no longer exists." };
+    subtree = getSubtreeIds(items, selectedItem.id);
   }
 
   const tz = user.timezone;
@@ -220,10 +218,14 @@ export async function createInvoice(input: InvoiceInput): Promise<ActionResult> 
           userId: user.id,
           workspaceId: workspace.id,
           number,
-          template: lastInvoice?.template ?? "classic",
-          accentColor: lastInvoice?.accentColor ?? "#f97316",
-          logo: lastInvoice?.logo ?? workspace.icon ?? null,
-          businessName: lastInvoice?.businessName ?? workspace.name,
+          template: "standard",
+          accentColor: "#111827",
+          projectName: selectedItem?.name ?? null,
+          logo: lastInvoice?.logo ?? null,
+          businessName:
+            data.businessName !== undefined
+              ? (cleanText(data.businessName, 160) ?? "")
+              : (lastInvoice?.businessName ?? ""),
           businessEmail: lastInvoice?.businessEmail ?? null,
           businessAddress: lastInvoice?.businessAddress ?? null,
           businessPhone: lastInvoice?.businessPhone ?? null,
@@ -314,8 +316,9 @@ export async function saveInvoice(input: InvoiceCustomizationInput): Promise<Act
       where: { id: existing.id },
       data: {
         number: data.number,
-        template: data.template,
-        accentColor: data.accentColor,
+        template: "standard",
+        accentColor: "#111827",
+        projectName: cleanText(data.projectName, 240),
         logo: trimIcon(data.logo),
         businessName: data.businessName,
         businessEmail: cleanText(data.businessEmail, 200),

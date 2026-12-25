@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { NewInvoiceForm } from "@/components/invoices/new-invoice-form";
 import { getAppContext, toItemOptions } from "@/lib/dal";
+import { db } from "@/lib/db";
 import { addDaysToKey, getDateRange, toDateKey } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Generate Invoice" };
@@ -29,6 +30,11 @@ export default async function NewInvoicePage({
       ? params.to
       : toDateKey(new Date(monthRange.end.getTime() - 1), tz);
   const defaultItem = params.item && items.some((item) => item.id === params.item) ? params.item : undefined;
+  const lastInvoice = await db.invoice.findFirst({
+    where: { workspaceId: user.workspace.id },
+    orderBy: { createdAt: "desc" },
+    select: { businessName: true },
+  });
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 animate-fade-in">
@@ -56,6 +62,7 @@ export default async function NewInvoicePage({
         defaultTo={defaultTo}
         todayKey={todayKey}
         defaultDueDate={addDaysToKey(todayKey, 14)}
+        defaultBusinessName={lastInvoice?.businessName ?? ""}
         currency={user.workspace.currency}
       />
     </div>

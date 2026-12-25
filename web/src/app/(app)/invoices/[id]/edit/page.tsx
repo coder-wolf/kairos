@@ -25,8 +25,7 @@ export default async function EditInvoicePage({
         invoice={{
           id: invoice.id,
           number: invoice.number,
-          template: invoice.template,
-          accentColor: invoice.accentColor,
+          projectName: invoice.projectName,
           logo: invoice.logo,
           businessName: invoice.businessName,
           businessEmail: invoice.businessEmail,

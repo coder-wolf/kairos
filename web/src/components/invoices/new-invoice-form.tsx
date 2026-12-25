@@ -18,6 +18,7 @@ export function NewInvoiceForm({
   defaultTo,
   todayKey,
   defaultDueDate,
+  defaultBusinessName,
   currency,
 }: {
   items: ItemOption[];
@@ -26,6 +27,7 @@ export function NewInvoiceForm({
   defaultTo: string;
   todayKey: string;
   defaultDueDate: string;
+  defaultBusinessName: string;
   currency: string;
 }) {
   const router = useRouter();
@@ -36,6 +38,7 @@ export function NewInvoiceForm({
   const [itemId, setItemId] = React.useState(defaultItemId ?? "");
   const [from, setFrom] = React.useState(defaultFrom);
   const [to, setTo] = React.useState(defaultTo);
+  const [businessName, setBusinessName] = React.useState(defaultBusinessName);
   const [clientName, setClientName] = React.useState(initialItem?.label ?? "");
   const [clientEmail, setClientEmail] = React.useState("");
   const [clientPhone, setClientPhone] = React.useState("");
@@ -53,6 +56,7 @@ export function NewInvoiceForm({
         itemId: itemId || null,
         from,
         to,
+        businessName,
         clientName,
         clientEmail: clientEmail || undefined,
         clientPhone: clientPhone || undefined,
@@ -168,11 +172,22 @@ export function NewInvoiceForm({
             <h2 className="text-sm font-bold tracking-tight">Invoice details</h2>
           </div>
           <p className="mt-1 text-[11px] text-muted">
-            A number like INV-{todayKey.slice(0, 4)}-0001 is assigned automatically. After generating you can customize
-            branding, line items, tax, discounts, terms, and everything else.
+            A number like INV-{todayKey.slice(0, 4)}-0001 is assigned automatically. After generating you can edit
+            every field, line item, project name, tax, discount, terms, and more.
           </p>
         </div>
         <div className="space-y-4 p-5">
+          <Field
+            label="Business name"
+            hint="Optional. Shown on the invoice; your Kairos workspace name is never added automatically."
+          >
+            <Input
+              value={businessName}
+              onChange={(event) => setBusinessName(event.target.value)}
+              placeholder="Your business or your name"
+              maxLength={160}
+            />
+          </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Issue date">
               <Input

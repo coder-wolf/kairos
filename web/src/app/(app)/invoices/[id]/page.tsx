@@ -8,7 +8,6 @@ import { formatHourlyRate, formatMoney } from "@/lib/billing-rates";
 import { getAppContext } from "@/lib/dal";
 import { db } from "@/lib/db";
 import { toDateKey } from "@/lib/time";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Invoice" };
 
@@ -50,17 +49,19 @@ function ContactBlock({
   address,
   taxId,
 }: {
-  name: string;
+  name?: string | null;
   email?: string | null;
   phone?: string | null;
   website?: string | null;
   address?: string | null;
   taxId?: string | null;
 }) {
+  const hasDetails = Boolean(name || email || phone || website || address || taxId);
+  if (!hasDetails) return null;
   return (
     <div>
-      <p className="text-[15px] font-extrabold tracking-[-0.02em]">{name}</p>
-      <div className="mt-1.5 space-y-0.5 text-[10.5px] leading-4 opacity-75">
+      {name ? <p className="text-[15px] font-bold tracking-[-0.01em] text-neutral-900">{name}</p> : null}
+      <div className="mt-1.5 space-y-0.5 text-[10.5px] leading-4 text-neutral-600">
         {address ? <p className="whitespace-pre-line">{address}</p> : null}
         {email ? <p>{email}</p> : null}
         {phone ? <p>{phone}</p> : null}
@@ -89,11 +90,14 @@ export default async function InvoiceDetailPage({
   const todayKey = toDateKey(new Date(), user.timezone);
   const overdue =
     invoice.status !== "PAID" && invoice.dueDate.toISOString().slice(0, 10) < todayKey;
-  const template = ["classic", "modern", "minimal"].includes(invoice.template)
-    ? invoice.template
-    : "classic";
-  const accent = invoice.accentColor || "#f97316";
-  const logo = invoice.logo || invoice.businessName.slice(0, 1).toUpperCase();
+  const hasBusinessDetails = Boolean(
+    invoice.businessName ||
+      invoice.businessEmail ||
+      invoice.businessPhone ||
+      invoice.businessWebsite ||
+      invoice.businessAddress ||
+      invoice.businessTaxId,
+  );
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -121,28 +125,21 @@ export default async function InvoiceDetailPage({
             href={`/invoices/${invoice.id}/edit`}
             className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 text-[12px] font-semibold text-text transition-colors hover:bg-surface-2"
           >
-            <Pencil className="h-3.5 w-3.5" /> Customize
+            <Pencil className="h-3.5 w-3.5" /> Edit invoice
           </Link>
-          <InvoiceStatusActions
-            invoiceId={invoice.id}
-            number={invoice.number}
-            status={invoice.status}
-          />
+          <InvoiceStatusActions invoiceId={invoice.id} number={invoice.number} status={invoice.status} />
         </div>
       </div>
 
-      <article className="invoice-document card overflow-hidden bg-surface text-text shadow-(--shadow-card)">
-        {template === "modern" ? (
-          <div
-            className="flex flex-col gap-5 px-6 py-7 text-white sm:flex-row sm:items-start sm:justify-between sm:px-10 sm:py-8"
-            style={{
-              background: `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 72%, #111827))`,
-            }}
-          >
-            <div className="flex items-start gap-3.5">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/18 text-xl ring-1 ring-white/25">
-                {logo}
+      <article className="invoice-document overflow-hidden rounded-2xl border border-neutral-200 bg-white text-neutral-900 shadow-(--shadow-card)">
+        <div className="flex flex-col gap-6 px-6 pb-6 pt-8 sm:flex-row sm:items-start sm:justify-between sm:px-10 sm:pt-10">
+          <div className="flex items-start gap-3.5">
+            {invoice.logo ? (
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-neutral-900 text-lg text-white">
+                {invoice.logo}
               </span>
+            ) : null}
+            {hasBusinessDetails ? (
               <ContactBlock
                 name={invoice.businessName}
                 email={invoice.businessEmail}
@@ -151,92 +148,21 @@ export default async function InvoiceDetailPage({
                 address={invoice.businessAddress}
                 taxId={invoice.businessTaxId}
               />
-            </div>
-            <div className="sm:text-right">
-              <p className="text-[10px] font-bold uppercase tracking-[0.22em] opacity-80">Invoice</p>
-              <p className="mt-1 text-[25px] font-extrabold tracking-[-0.03em]">{invoice.number}</p>
-              <p className="mt-1 text-[10.5px] opacity-80">
-                Issued {invoiceDate(invoice.issueDate)}
-              </p>
-            </div>
+            ) : null}
           </div>
-        ) : template === "minimal" ? (
-          <div className="px-6 pb-5 pt-8 sm:px-10" style={{ borderBottom: `2px solid ${accent}` }}>
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-              <div className="flex items-start gap-3">
-                <span
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border text-base"
-                  style={{ borderColor: `${accent}66`, color: accent }}
-                >
-                  {logo}
-                </span>
-                <ContactBlock
-                  name={invoice.businessName}
-                  email={invoice.businessEmail}
-                  phone={invoice.businessPhone}
-                  website={invoice.businessWebsite}
-                  address={invoice.businessAddress}
-                  taxId={invoice.businessTaxId}
-                />
-              </div>
-              <div className="sm:text-right">
-                <p
-                  className="text-[10px] font-bold uppercase tracking-[0.28em]"
-                  style={{ color: accent }}
-                >
-                  Invoice
-                </p>
-                <p className="mt-1 text-[22px] font-extrabold tracking-[-0.03em]">{invoice.number}</p>
-                <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-muted">
-                  Issued {invoiceDate(invoice.issueDate)}
-                </p>
-              </div>
-            </div>
+          <div className="sm:text-right">
+            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-neutral-500">Invoice</p>
+            <p className="mt-1 text-[25px] font-bold tracking-[-0.02em] text-neutral-900">{invoice.number}</p>
+            {invoice.projectName ? (
+              <p className="mt-1 text-[11.5px] font-medium text-neutral-600">{invoice.projectName}</p>
+            ) : null}
           </div>
-        ) : (
-          <div style={{ borderTop: `6px solid ${accent}` }}>
-            <div className="flex flex-col gap-5 px-6 py-7 sm:flex-row sm:items-start sm:justify-between sm:px-10">
-              <div className="flex items-start gap-3.5">
-                <span
-                  className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-xl text-white shadow-sm"
-                  style={{ background: accent }}
-                >
-                  {logo}
-                </span>
-                <ContactBlock
-                  name={invoice.businessName}
-                  email={invoice.businessEmail}
-                  phone={invoice.businessPhone}
-                  website={invoice.businessWebsite}
-                  address={invoice.businessAddress}
-                  taxId={invoice.businessTaxId}
-                />
-              </div>
-              <div className="sm:text-right">
-                <p
-                  className="text-[10px] font-bold uppercase tracking-[0.22em]"
-                  style={{ color: accent }}
-                >
-                  Invoice
-                </p>
-                <p className="mt-1 text-[25px] font-extrabold tracking-[-0.03em]">{invoice.number}</p>
-                <p className="mt-1 text-[10.5px] text-muted">
-                  Issued {invoiceDate(invoice.issueDate)}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
+        </div>
 
-        <div className="px-6 py-6 sm:px-10">
-          <div className="grid gap-6 border-b border-border pb-6 sm:grid-cols-2">
+        <div className="border-t border-neutral-200 px-6 py-6 sm:px-10">
+          <div className="grid gap-6 sm:grid-cols-2">
             <div>
-              <p
-                className="text-[9px] font-bold uppercase tracking-[0.16em]"
-                style={{ color: accent }}
-              >
-                Bill to
-              </p>
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-neutral-500">Bill to</p>
               <div className="mt-2">
                 <ContactBlock
                   name={invoice.clientName}
@@ -247,57 +173,53 @@ export default async function InvoiceDetailPage({
               </div>
             </div>
             <div className="sm:text-right">
-              <div className="inline-grid grid-cols-[auto_auto] gap-x-5 gap-y-1.5 text-left text-[11px]">
-                <span className="text-muted">Issue date</span>
-                <span className="font-semibold">{invoiceDate(invoice.issueDate)}</span>
-                <span className="text-muted">Due date</span>
-                <span className="font-semibold">{invoiceDate(invoice.dueDate)}</span>
-                <span className="text-muted">Currency</span>
-                <span className="font-semibold">{currency}</span>
+              <div className="inline-grid grid-cols-[auto_auto] gap-x-6 gap-y-1.5 text-left text-[11px]">
+                <span className="text-neutral-500">Issue date</span>
+                <span className="font-semibold text-neutral-900">{invoiceDate(invoice.issueDate)}</span>
+                <span className="text-neutral-500">Due date</span>
+                <span className="font-semibold text-neutral-900">{invoiceDate(invoice.dueDate)}</span>
+                <span className="text-neutral-500">Currency</span>
+                <span className="font-semibold text-neutral-900">{currency}</span>
               </div>
             </div>
           </div>
 
-          <div className="scroll-thin mt-6 overflow-x-auto">
-            <table className="w-full min-w-[600px] border-collapse text-[11px]">
+          <div className="scroll-thin mt-7 overflow-x-auto">
+            <table className="w-full min-w-[680px] border-collapse text-[11px]">
               <thead>
-                <tr
-                  className="border-b text-[9px] font-bold uppercase tracking-[0.12em]"
-                  style={{ borderColor: `${accent}55`, color: accent }}
-                >
-                  <th className="py-2.5 pr-3 text-left">Date</th>
-                  <th className="px-3 py-2.5 text-left">Description</th>
+                <tr className="border-y border-neutral-200 bg-neutral-50 text-[9px] font-bold uppercase tracking-[0.1em] text-neutral-500">
+                  <th className="px-3 py-2.5 text-left first:pl-0">Description</th>
+                  <th className="px-3 py-2.5 text-left">Project</th>
+                  <th className="px-3 py-2.5 text-left">Date</th>
                   <th className="px-3 py-2.5 text-right">Qty / hrs</th>
                   <th className="px-3 py-2.5 text-right">Rate</th>
-                  <th className="py-2.5 pl-3 text-right">Amount</th>
+                  <th className="py-2.5 pl-3 pr-0 text-right">Amount</th>
                 </tr>
               </thead>
               <tbody>
                 {invoice.items.map((item) => (
-                  <tr key={item.id} className="border-b border-border/70 last:border-b-0">
-                    <td className="whitespace-nowrap py-3 pr-3 text-muted">
+                  <tr key={item.id} className="border-b border-neutral-200 last:border-b-0">
+                    <td className="px-3 py-3 pl-0 align-top">
+                      <p className="font-semibold text-neutral-900">{item.description}</p>
+                    </td>
+                    <td className="px-3 py-3 align-top text-neutral-600">{item.projectName || "—"}</td>
+                    <td className="whitespace-nowrap px-3 py-3 align-top text-neutral-500">
                       {workDateLabel(item.workDate)}
                     </td>
-                    <td className="px-3 py-3">
-                      <p className="font-semibold">{item.description}</p>
-                      {item.projectName ? (
-                        <p className="mt-0.5 text-[9.5px] text-muted">{item.projectName}</p>
-                      ) : null}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                    <td className="whitespace-nowrap px-3 py-3 text-right align-top tabular-nums text-neutral-700">
                       {formatQuantity(item.quantity)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-muted">
+                    <td className="whitespace-nowrap px-3 py-3 text-right align-top tabular-nums text-neutral-600">
                       {formatHourlyRate(item.hourlyRateCents, currency)}
                     </td>
-                    <td className="whitespace-nowrap py-3 pl-3 text-right font-semibold tabular-nums">
+                    <td className="whitespace-nowrap py-3 pl-3 pr-0 text-right align-top font-semibold tabular-nums text-neutral-900">
                       {formatMoney(item.amountCents, currency)}
                     </td>
                   </tr>
                 ))}
                 {invoice.items.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-muted">
+                    <td colSpan={6} className="py-8 text-center text-neutral-500">
                       No line items yet.
                     </td>
                   </tr>
@@ -307,43 +229,32 @@ export default async function InvoiceDetailPage({
           </div>
 
           <div className="mt-6 flex justify-end">
-            <div
-              className={cn(
-                "w-full max-w-[300px] space-y-2 text-[11.5px]",
-                template === "modern" && "rounded-xl border border-border bg-surface-2/40 p-4",
-              )}
-            >
+            <div className="w-full max-w-[300px] space-y-2 text-[11.5px]">
               <div className="flex items-center justify-between">
-                <span className="text-muted">Subtotal</span>
-                <span className="font-semibold tabular-nums">
+                <span className="text-neutral-500">Subtotal</span>
+                <span className="font-semibold tabular-nums text-neutral-900">
                   {formatMoney(invoice.subtotalCents, currency)}
                 </span>
               </div>
               {invoice.discountCents > 0 ? (
                 <div className="flex items-center justify-between">
-                  <span className="text-muted">{invoice.discountLabel || "Discount"}</span>
-                  <span className="font-semibold tabular-nums text-danger">
+                  <span className="text-neutral-500">{invoice.discountLabel || "Discount"}</span>
+                  <span className="font-semibold tabular-nums text-neutral-900">
                     −{formatMoney(invoice.discountCents, currency)}
                   </span>
                 </div>
               ) : null}
               {invoice.taxRateBps > 0 || invoice.taxCents > 0 ? (
                 <div className="flex items-center justify-between">
-                  <span className="text-muted">
+                  <span className="text-neutral-500">
                     {invoice.taxLabel || "Tax"} ({invoice.taxRateBps / 100}%)
                   </span>
-                  <span className="font-semibold tabular-nums">
+                  <span className="font-semibold tabular-nums text-neutral-900">
                     {formatMoney(invoice.taxCents, currency)}
                   </span>
                 </div>
               ) : null}
-              <div
-                className={cn(
-                  "flex items-center justify-between border-t pt-3 text-[16px] font-extrabold",
-                  template === "classic" && "border-border",
-                )}
-                style={template === "minimal" ? { borderColor: accent } : undefined}
-              >
+              <div className="flex items-center justify-between border-t-2 border-neutral-900 pt-2.5 text-[16px] font-extrabold text-neutral-900">
                 <span>Total</span>
                 <span className="tabular-nums">{formatMoney(invoice.totalCents, currency)}</span>
               </div>
@@ -351,19 +262,19 @@ export default async function InvoiceDetailPage({
           </div>
 
           {invoice.notes || invoice.terms ? (
-            <div className="mt-8 grid gap-5 border-t border-border pt-6 sm:grid-cols-2">
+            <div className="mt-8 grid gap-5 border-t border-neutral-200 pt-6 sm:grid-cols-2">
               {invoice.notes ? (
                 <div>
-                  <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-2">Notes</p>
-                  <p className="mt-1.5 whitespace-pre-line text-[10.5px] leading-5 text-muted">
+                  <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-neutral-500">Notes</p>
+                  <p className="mt-1.5 whitespace-pre-line text-[10.5px] leading-5 text-neutral-600">
                     {invoice.notes}
                   </p>
                 </div>
               ) : null}
               {invoice.terms ? (
                 <div>
-                  <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-2">Payment terms</p>
-                  <p className="mt-1.5 whitespace-pre-line text-[10.5px] leading-5 text-muted">
+                  <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-neutral-500">Payment terms</p>
+                  <p className="mt-1.5 whitespace-pre-line text-[10.5px] leading-5 text-neutral-600">
                     {invoice.terms}
                   </p>
                 </div>
@@ -373,10 +284,7 @@ export default async function InvoiceDetailPage({
         </div>
 
         {invoice.footer ? (
-          <div
-            className="border-t px-6 py-4 text-center text-[10px] font-medium text-muted sm:px-10"
-            style={{ borderColor: `${accent}33` }}
-          >
+          <div className="border-t border-neutral-200 px-6 py-4 text-center text-[10px] font-medium text-neutral-500 sm:px-10">
             {invoice.footer}
           </div>
         ) : null}

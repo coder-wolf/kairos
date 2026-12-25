@@ -7,9 +7,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
-  Check,
   FileText,
-  Palette,
   Plus,
   Save,
   Trash2,
@@ -29,8 +27,7 @@ import { cn } from "@/lib/utils";
 type EditorInvoice = {
   id: string;
   number: string;
-  template: string;
-  accentColor: string;
+  projectName: string | null;
   logo: string | null;
   businessName: string;
   businessEmail: string | null;
@@ -71,21 +68,6 @@ type EditorItem = {
   rate: string;
 };
 
-const TEMPLATE_OPTIONS = [
-  { value: "classic", label: "Classic", description: "Structured with an accent top rule." },
-  { value: "modern", label: "Modern", description: "Bold color header band." },
-  { value: "minimal", label: "Minimal", description: "Quiet, monochrome, typography-first." },
-] as const;
-
-const ACCENT_PRESETS = [
-  "#f97316",
-  "#0ea5e9",
-  "#6366f1",
-  "#10b981",
-  "#f43f5e",
-  "#111827",
-];
-
 let itemKeyCounter = 0;
 function nextItemKey() {
   itemKeyCounter += 1;
@@ -107,8 +89,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
   const [error, setError] = React.useState<string | null>(null);
 
   const [number, setNumber] = React.useState(invoice.number);
-  const [template, setTemplate] = React.useState(invoice.template);
-  const [accentColor, setAccentColor] = React.useState(invoice.accentColor);
+  const [projectName, setProjectName] = React.useState(invoice.projectName ?? "");
   const [logo, setLogo] = React.useState(invoice.logo ?? "");
   const [businessName, setBusinessName] = React.useState(invoice.businessName);
   const [businessEmail, setBusinessEmail] = React.useState(invoice.businessEmail ?? "");
@@ -223,8 +204,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
       const result = await saveInvoice({
         id: invoice.id,
         number,
-        template,
-        accentColor,
+        projectName: projectName.trim() || null,
         logo: logo.trim() || null,
         businessName,
         businessEmail: businessEmail || null,
@@ -279,7 +259,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
             Customize invoice<span className="text-primary">.</span>
           </h1>
           <p className="mt-1 max-w-xl text-sm leading-6 text-muted">
-            Edit every field, line item, color, template, tax, discount, and note. Changes are saved atomically.
+            Edit every field, line item, project name, tax, discount, and note. Changes are saved atomically.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -303,7 +283,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                 <FileText className="h-4 w-4 text-primary" />
                 <h2 className="text-sm font-bold tracking-tight">Invoice basics</h2>
               </div>
-              <p className="mt-1 text-[11px] text-muted">Number, dates, currency, and status-independent details.</p>
+              <p className="mt-1 text-[11px] text-muted">Number, project name, dates, currency, and other details.</p>
             </div>
             <div className="space-y-4 p-5">
               <div className="grid gap-4 sm:grid-cols-3">
@@ -322,6 +302,17 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                   <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
                 </Field>
               </div>
+              <Field
+                label="Project name"
+                hint="Optional. Shown on the invoice header; each line item also has its own editable project name."
+              >
+                <Input
+                  value={projectName}
+                  onChange={(event) => setProjectName(event.target.value)}
+                  placeholder="Project or engagement name"
+                  maxLength={240}
+                />
+              </Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Currency" hint="Invoice amounts stay in the currency saved here.">
                   <Select value={currency} onChange={(event) => setCurrency(event.target.value)}>
@@ -336,74 +327,6 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                   <Input value={logo} onChange={(event) => setLogo(event.target.value)} maxLength={12} placeholder="🧾" />
                 </Field>
               </div>
-            </div>
-          </section>
-
-          <section className="card overflow-hidden">
-            <div className="border-b border-border px-5 py-4">
-              <div className="flex items-center gap-2">
-                <Palette className="h-4 w-4 text-primary" />
-                <h2 className="text-sm font-bold tracking-tight">Design</h2>
-              </div>
-              <p className="mt-1 text-[11px] text-muted">Pick a layout and accent color for the invoice document.</p>
-            </div>
-            <div className="space-y-4 p-5">
-              <Field label="Template">
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {TEMPLATE_OPTIONS.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => setTemplate(option.value)}
-                      className={cn(
-                        "rounded-xl border p-3 text-left transition-colors",
-                        template === option.value
-                          ? "border-primary bg-primary-soft"
-                          : "border-border bg-surface hover:bg-surface-2",
-                      )}
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="text-[12px] font-bold">{option.label}</span>
-                        {template === option.value ? <Check className="h-3.5 w-3.5 text-primary" /> : null}
-                      </span>
-                      <span className="mt-1 block text-[10px] leading-4 text-muted">{option.description}</span>
-                    </button>
-                  ))}
-                </div>
-              </Field>
-              <Field label="Accent color">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {ACCENT_PRESETS.map((color) => {
-                    const active = accentColor.toLowerCase() === color.toLowerCase();
-                    return (
-                      <button
-                        key={color}
-                        type="button"
-                        onClick={() => setAccentColor(color)}
-                        aria-label={`Use accent ${color}`}
-                        aria-pressed={active}
-                        className={cn(
-                          "grid h-9 w-9 place-items-center rounded-full border-2 transition-transform",
-                          active ? "scale-110 border-text" : "border-transparent hover:scale-105",
-                        )}
-                        style={{ background: color }}
-                      >
-                        {active ? <Check className="h-4 w-4 text-white drop-shadow" /> : null}
-                      </button>
-                    );
-                  })}
-                  <label className="ml-1 inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface px-3 text-[11px] font-semibold text-muted hover:bg-surface-2">
-                    <input
-                      type="color"
-                      value={accentColor}
-                      onChange={(event) => setAccentColor(event.target.value)}
-                      className="h-5 w-5 cursor-pointer rounded border-0 bg-transparent p-0"
-                      aria-label="Custom accent color"
-                    />
-                    {accentColor.toUpperCase()}
-                  </label>
-                </div>
-              </Field>
             </div>
           </section>
 
@@ -558,7 +481,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                         maxLength={240}
                       />
                     </Field>
-                    <Field label="Project / section" hint="Optional secondary line.">
+                    <Field label="Project name" hint="Optional secondary line, editable per row.">
                       <Input
                         value={item.projectName}
                         onChange={(event) => updateItem(item.key, { projectName: event.target.value })}
@@ -749,8 +672,8 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
           </section>
 
           <div className="rounded-2xl border border-border bg-surface/60 p-4 text-[10.5px] leading-5 text-muted">
-            <strong className="font-semibold text-text">Tip:</strong> every field here is saved on the invoice, so you
-            can reuse one invoice style as a starting point for the next one.
+            <strong className="font-semibold text-text">Tip:</strong> every field here is saved on the invoice, so your
+            business details and terms can carry forward to the next invoice automatically.
           </div>
         </div>
       </div>
