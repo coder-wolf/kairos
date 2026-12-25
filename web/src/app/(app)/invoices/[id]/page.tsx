@@ -27,7 +27,7 @@ function invoiceDate(date: Date) {
 }
 
 function workDateLabel(key: string | null) {
-  if (!key) return "—";
+  if (!key) return "";
   return new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC",
     month: "short",
@@ -136,94 +136,107 @@ export default async function InvoiceDetailPage({
       </div>
 
       <article className="invoice-document overflow-hidden rounded-2xl border border-neutral-200 bg-white text-neutral-900 shadow-(--shadow-card)">
-        <div className="flex flex-col gap-6 px-6 pb-6 pt-8 sm:flex-row sm:items-start sm:justify-between sm:px-10 sm:pt-10">
-          <div className="flex items-start gap-3.5">
-            {invoice.logo ? (
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-neutral-900 text-lg text-white">
-                {invoice.logo}
-              </span>
-            ) : null}
-            {hasBusinessDetails ? (
-              <ContactBlock
-                name={visibleBusinessName}
-                email={invoice.businessEmail}
-                phone={invoice.businessPhone}
-                website={invoice.businessWebsite}
-                address={invoice.businessAddress}
-                taxId={invoice.businessTaxId}
-              />
-            ) : null}
-          </div>
-          <div className="sm:text-right">
-            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-neutral-500">Invoice</p>
-            <p className="mt-1 text-[25px] font-bold tracking-[-0.02em] text-neutral-900">{invoice.number}</p>
-            {invoice.projectName ? (
-              <p className="mt-1 text-[11.5px] font-medium text-neutral-600">{invoice.projectName}</p>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="border-t border-neutral-200 px-6 py-6 sm:px-10">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div>
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-neutral-500">Bill to</p>
-              <div className="mt-2">
+        <div className="px-6 pb-8 pt-8 sm:px-10 sm:pt-10">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-3.5">
+              {invoice.logo ? (
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-neutral-200 bg-neutral-50 text-[15px] font-bold text-neutral-700">
+                  {invoice.logo}
+                </span>
+              ) : null}
+              {hasBusinessDetails ? (
                 <ContactBlock
-                  name={invoice.clientName}
-                  email={invoice.clientEmail}
-                  phone={invoice.clientPhone}
-                  address={invoice.clientAddress}
+                  name={visibleBusinessName}
+                  email={invoice.businessEmail}
+                  phone={invoice.businessPhone}
+                  website={invoice.businessWebsite}
+                  address={invoice.businessAddress}
+                  taxId={invoice.businessTaxId}
                 />
-              </div>
+              ) : null}
             </div>
             <div className="sm:text-right">
-              <div className="inline-grid grid-cols-[auto_auto] gap-x-6 gap-y-1.5 text-left text-[11px]">
-                <span className="text-neutral-500">Issue date</span>
-                <span className="font-semibold text-neutral-900">{invoiceDate(invoice.issueDate)}</span>
-                <span className="text-neutral-500">Due date</span>
-                <span className="font-semibold text-neutral-900">{invoiceDate(invoice.dueDate)}</span>
-                <span className="text-neutral-500">Currency</span>
-                <span className="font-semibold text-neutral-900">{currency}</span>
+              <p className="text-[24px] font-bold tracking-[-0.02em] text-neutral-900">INVOICE</p>
+              <p className="mt-1.5 text-[10.5px] text-neutral-500">Invoice number</p>
+              <p className="text-[12px] font-semibold text-neutral-900">{invoice.number}</p>
+            </div>
+          </div>
+
+          <div className="mt-8 border-t border-neutral-200 pt-6">
+            <div className="grid gap-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-neutral-500">Bill to</p>
+                <div className="mt-2">
+                  <ContactBlock
+                    name={invoice.clientName}
+                    email={invoice.clientEmail}
+                    phone={invoice.clientPhone}
+                    address={invoice.clientAddress}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-x-8 gap-y-3 text-[11px]">
+                <div>
+                  <p className="text-neutral-500">Invoice date</p>
+                  <p className="mt-0.5 font-semibold text-neutral-900">{invoiceDate(invoice.issueDate)}</p>
+                </div>
+                <div>
+                  <p className="text-neutral-500">Due date</p>
+                  <p className="mt-0.5 font-semibold text-neutral-900">{invoiceDate(invoice.dueDate)}</p>
+                </div>
+                {invoice.projectName ? (
+                  <div className="col-span-2">
+                    <p className="text-neutral-500">Project</p>
+                    <p className="mt-0.5 font-semibold text-neutral-900">{invoice.projectName}</p>
+                  </div>
+                ) : null}
+                <div>
+                  <p className="text-neutral-500">Currency</p>
+                  <p className="mt-0.5 font-semibold text-neutral-900">{currency}</p>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="scroll-thin mt-7 overflow-x-auto">
-            <table className="w-full min-w-[680px] border-collapse text-[11px]">
+          <div className="scroll-thin mt-8 overflow-x-auto">
+            <table className="w-full min-w-[620px] border-collapse text-[11px]">
               <thead>
-                <tr className="border-y border-neutral-200 bg-neutral-50 text-[9px] font-bold uppercase tracking-[0.1em] text-neutral-500">
-                  <th className="px-3 py-2.5 text-left first:pl-0">Description</th>
-                  <th className="px-3 py-2.5 text-left">Project</th>
-                  <th className="px-3 py-2.5 text-left">Date</th>
-                  <th className="px-3 py-2.5 text-right">Qty / hrs</th>
-                  <th className="px-3 py-2.5 text-right">Rate</th>
-                  <th className="py-2.5 pl-3 pr-0 text-right">Amount</th>
+                <tr className="border-y border-neutral-200 bg-neutral-50 text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500">
+                  <th className="px-3 py-2.5 text-left first:pl-2">Description</th>
+                  <th className="w-[90px] px-3 py-2.5 text-right">Qty / hrs</th>
+                  <th className="w-[110px] px-3 py-2.5 text-right">Rate</th>
+                  <th className="w-[120px] py-2.5 pl-3 pr-2 text-right">Amount</th>
                 </tr>
               </thead>
               <tbody>
-                {invoice.items.map((item) => (
-                  <tr key={item.id} className="border-b border-neutral-200 last:border-b-0">
-                    <td className="px-3 py-3 pl-0 align-top">
-                      <p className="font-semibold text-neutral-900">{item.description}</p>
-                    </td>
-                    <td className="px-3 py-3 align-top text-neutral-600">{item.projectName || "—"}</td>
-                    <td className="whitespace-nowrap px-3 py-3 align-top text-neutral-500">
-                      {workDateLabel(item.workDate)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right align-top tabular-nums text-neutral-700">
-                      {formatQuantity(item.quantity)}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-right align-top tabular-nums text-neutral-600">
-                      {formatHourlyRate(item.hourlyRateCents, currency)}
-                    </td>
-                    <td className="whitespace-nowrap py-3 pl-3 pr-0 text-right align-top font-semibold tabular-nums text-neutral-900">
-                      {formatMoney(item.amountCents, currency)}
-                    </td>
-                  </tr>
-                ))}
+                {invoice.items.map((item) => {
+                  const meta = [
+                    item.projectName,
+                    item.workDate ? workDateLabel(item.workDate) : null,
+                  ].filter(Boolean);
+                  return (
+                    <tr key={item.id} className="border-b border-neutral-200 last:border-b-0">
+                      <td className="px-3 py-3.5 pl-2 align-top">
+                        <p className="font-semibold text-neutral-900">{item.description}</p>
+                        {meta.length > 0 ? (
+                          <p className="mt-0.5 text-[10px] text-neutral-500">{meta.join(" · ")}</p>
+                        ) : null}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3.5 text-right align-top tabular-nums text-neutral-700">
+                        {formatQuantity(item.quantity)}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3.5 text-right align-top tabular-nums text-neutral-600">
+                        {formatHourlyRate(item.hourlyRateCents, currency)}
+                      </td>
+                      <td className="whitespace-nowrap py-3.5 pl-3 pr-2 text-right align-top font-semibold tabular-nums text-neutral-900">
+                        {formatMoney(item.amountCents, currency)}
+                      </td>
+                    </tr>
+                  );
+                })}
                 {invoice.items.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-neutral-500">
+                    <td colSpan={4} className="py-8 text-center text-neutral-500">
                       No line items yet.
                     </td>
                   </tr>
@@ -233,7 +246,7 @@ export default async function InvoiceDetailPage({
           </div>
 
           <div className="mt-6 flex justify-end">
-            <div className="w-full max-w-[300px] space-y-2 text-[11.5px]">
+            <div className="w-full max-w-[290px] space-y-2 text-[11.5px]">
               <div className="flex items-center justify-between">
                 <span className="text-neutral-500">Subtotal</span>
                 <span className="font-semibold tabular-nums text-neutral-900">
@@ -258,7 +271,7 @@ export default async function InvoiceDetailPage({
                   </span>
                 </div>
               ) : null}
-              <div className="flex items-center justify-between pt-2 text-[16px] font-extrabold text-neutral-900">
+              <div className="flex items-center justify-between border-t border-neutral-200 pt-2.5 text-[17px] font-bold text-neutral-900">
                 <span>Total</span>
                 <span className="tabular-nums">{formatMoney(invoice.totalCents, currency)}</span>
               </div>
@@ -285,13 +298,13 @@ export default async function InvoiceDetailPage({
               ) : null}
             </div>
           ) : null}
-        </div>
 
-        {invoice.footer ? (
-          <div className="border-t border-neutral-200 px-6 py-4 text-center text-[10px] font-medium text-neutral-500 sm:px-10">
-            {invoice.footer}
-          </div>
-        ) : null}
+          {invoice.footer ? (
+            <p className="mt-8 border-t border-neutral-200 pt-4 text-center text-[10px] font-medium text-neutral-500">
+              {invoice.footer}
+            </p>
+          ) : null}
+        </div>
       </article>
 
       <div className="no-print flex items-center gap-2 text-[10.5px] text-muted-2">

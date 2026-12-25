@@ -7,6 +7,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  Copy,
   Plus,
   Save,
   Trash2,
@@ -14,13 +15,13 @@ import {
 import { toast } from "sonner";
 import { saveInvoice } from "@/app/actions/invoices";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import {
   CURRENCIES,
   centsToDollarInput,
   dollarsToCents,
   formatMoney,
 } from "@/lib/billing-rates";
+import { cn } from "@/lib/utils";
 
 type EditorInvoice = {
   id: string;
@@ -66,15 +67,6 @@ type EditorItem = {
   rate: string;
 };
 
-const SECTIONS = [
-  { id: "invoice-details", step: 1, label: "Details" },
-  { id: "business-details", step: 2, label: "Your business" },
-  { id: "client-details", step: 3, label: "Bill to" },
-  { id: "line-items", step: 4, label: "Line items" },
-  { id: "tax-discount", step: 5, label: "Tax & discount" },
-  { id: "notes-terms", step: 6, label: "Notes & terms" },
-] as const;
-
 let itemKeyCounter = 0;
 function nextItemKey() {
   itemKeyCounter += 1;
@@ -90,30 +82,23 @@ function parseQuantity(value: string) {
   return Number.isFinite(parsed) ? parsed : NaN;
 }
 
-function SectionHeader({
-  step,
-  title,
-  description,
-  action,
+const cellInput =
+  "w-full rounded-md border border-transparent bg-transparent px-1.5 py-1 text-[11px] text-text outline-none transition-colors placeholder:text-muted-2 hover:border-border focus:border-primary focus:bg-surface/60";
+const metaInput =
+  "mt-0.5 h-7 w-full rounded-md border border-transparent bg-transparent px-1.5 text-[11px] font-semibold text-text outline-none transition-colors hover:border-border focus:border-primary focus:bg-surface/60";
+
+function MetaField({
+  label,
+  children,
 }: {
-  step: number;
-  title: string;
-  description: string;
-  action?: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary-soft text-[10px] font-extrabold text-primary">
-          {step}
-        </span>
-        <div>
-          <h2 className="text-sm font-bold tracking-tight">{title}</h2>
-          <p className="mt-0.5 text-[11px] leading-4 text-muted">{description}</p>
-        </div>
-      </div>
-      {action}
-    </div>
+    <label className="block">
+      <span className="block text-[10px] font-medium text-neutral-500">{label}</span>
+      {children}
+    </label>
   );
 }
 
@@ -280,10 +265,6 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
     setItems((current) => current.filter((item) => item.key !== key));
   };
 
-  const scrollToSection = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
   const itemAmountCents = (item: EditorItem) => {
     const quantity = parseQuantity(item.quantity);
     const rate = dollarsToCents(item.rate);
@@ -372,15 +353,9 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
     });
   };
 
-  const errorMessage = error ? (
-    <p className="rounded-xl border border-danger/20 bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger">
-      {error}
-    </p>
-  ) : null;
-
   return (
     <form onSubmit={submit} className="space-y-5">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <header className="no-print flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <Link
             href={`/invoices/${invoice.id}`}
@@ -402,7 +377,7 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
             ) : null}
           </div>
           <p className="mt-1 max-w-xl text-sm leading-6 text-muted">
-            Change any field below. Your edits stay local until you save, and the summary updates as you type.
+            Edit directly on the invoice. Everything updates live; save when you&apos;re ready.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -418,277 +393,232 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
         </div>
       </header>
 
-      <nav
-        aria-label="Invoice editor sections"
-        className="card sticky top-16 z-10 flex flex-wrap items-center gap-1 p-2 shadow-(--shadow-card)"
-      >
-        {SECTIONS.map((section) => (
-          <button
-            key={section.id}
-            type="button"
-            onClick={() => scrollToSection(section.id)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
-          >
-            <span className="grid h-4 w-4 place-items-center rounded-full bg-surface-2 text-[9px] font-bold text-muted-2">
-              {section.step}
-            </span>
-            {section.label}
-          </button>
-        ))}
-        <span className="ml-auto hidden px-2 text-[10px] font-medium text-muted-2 sm:block">
-          Jump to a section
-        </span>
-      </nav>
+      {error ? (
+        <p className="no-print rounded-xl border border-danger/20 bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger">
+          {error}
+        </p>
+      ) : null}
 
-      {errorMessage}
+      <article className="invoice-document overflow-hidden rounded-2xl border border-neutral-200 bg-white text-neutral-900 shadow-(--shadow-card)">
+        <div className="px-5 pb-8 pt-7 sm:px-10 sm:pt-10">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              <input
+                aria-label="Logo or initials"
+                value={logo}
+                onChange={(event) => setLogo(event.target.value)}
+                maxLength={12}
+                placeholder="Logo"
+                className="h-10 w-10 shrink-0 rounded-md border border-border bg-transparent text-center text-[14px] font-bold text-text outline-none placeholder:text-[10px] placeholder:font-medium placeholder:text-muted-2 focus:border-primary"
+              />
+              <div className="min-w-0 flex-1">
+                <input
+                  aria-label="Business name"
+                  value={businessName}
+                  onChange={(event) => setBusinessName(event.target.value)}
+                  maxLength={160}
+                  placeholder="Your business name"
+                  className="w-full rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-[15px] font-bold tracking-[-0.01em] text-neutral-900 outline-none placeholder:text-neutral-500 hover:border-border focus:border-primary focus:bg-surface/60"
+                />
+                <div className="mt-1 grid gap-1 sm:grid-cols-2">
+                  <input
+                    aria-label="Business email"
+                    type="email"
+                    value={businessEmail}
+                    onChange={(event) => setBusinessEmail(event.target.value)}
+                    maxLength={200}
+                    placeholder="Email"
+                    className={cn(cellInput, "text-[10.5px]")}
+                  />
+                  <input
+                    aria-label="Business phone"
+                    value={businessPhone}
+                    onChange={(event) => setBusinessPhone(event.target.value)}
+                    maxLength={80}
+                    placeholder="Phone"
+                    className={cn(cellInput, "text-[10.5px]")}
+                  />
+                  <input
+                    aria-label="Business website"
+                    value={businessWebsite}
+                    onChange={(event) => setBusinessWebsite(event.target.value)}
+                    maxLength={200}
+                    placeholder="Website"
+                    className={cn(cellInput, "text-[10.5px]")}
+                  />
+                  <input
+                    aria-label="Tax or business ID"
+                    value={businessTaxId}
+                    onChange={(event) => setBusinessTaxId(event.target.value)}
+                    maxLength={80}
+                    placeholder="Tax / business ID"
+                    className={cn(cellInput, "text-[10.5px]")}
+                  />
+                </div>
+                <textarea
+                  aria-label="Business address"
+                  value={businessAddress}
+                  onChange={(event) => setBusinessAddress(event.target.value)}
+                  maxLength={800}
+                  rows={2}
+                  placeholder="Business address"
+                  className={cn(cellInput, "mt-1 resize-none text-[10.5px] leading-4")}
+                />
+              </div>
+            </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-5">
-          <section id="invoice-details" className="card scroll-mt-32 overflow-hidden">
-            <SectionHeader
-              step={1}
-              title="Invoice details"
-              description="The number, dates, currency, and project label shown on the invoice."
-            />
-            <div className="space-y-4 p-5">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Invoice number">
-                  <Input value={number} onChange={(event) => setNumber(event.target.value)} maxLength={48} required />
-                </Field>
-                <div className="sm:col-span-2">
-                  <Field
-                    label="Invoice project name"
-                    hint="Optional. Shown near the invoice title. Each line item also has its own project label below."
-                  >
-                    <Input
-                      value={projectName}
-                      onChange={(event) => setProjectName(event.target.value)}
-                      placeholder="Project or engagement name"
-                      maxLength={240}
-                    />
-                  </Field>
+            <div className="w-full shrink-0 sm:w-[190px] sm:text-right">
+              <p className="text-[24px] font-bold tracking-[-0.02em] text-neutral-900">INVOICE</p>
+              <p className="mt-1.5 text-[10px] text-neutral-500">Invoice number</p>
+              <input
+                aria-label="Invoice number"
+                value={number}
+                onChange={(event) => setNumber(event.target.value)}
+                maxLength={48}
+                required
+                className="mt-0.5 w-full rounded-md border border-transparent bg-transparent px-1.5 py-1 text-[12px] font-semibold text-neutral-900 outline-none hover:border-border focus:border-primary focus:bg-surface/60 sm:text-right"
+              />
+            </div>
+          </div>
+
+          <div className="mt-7 border-t border-neutral-200 pt-6">
+            <div className="grid gap-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+              <div>
+                <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-neutral-500">Bill to</p>
+                <div className="mt-2 space-y-1">
+                  <input
+                    aria-label="Client name"
+                    value={clientName}
+                    onChange={(event) => setClientName(event.target.value)}
+                    maxLength={160}
+                    placeholder="Client name"
+                    required
+                    className="w-full rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-[15px] font-bold tracking-[-0.01em] text-neutral-900 outline-none placeholder:text-neutral-500 hover:border-border focus:border-primary focus:bg-surface/60"
+                  />
+                  <input
+                    aria-label="Client email"
+                    type="email"
+                    value={clientEmail}
+                    onChange={(event) => setClientEmail(event.target.value)}
+                    maxLength={200}
+                    placeholder="Email"
+                    className={cn(cellInput, "text-[10.5px]")}
+                  />
+                  <input
+                    aria-label="Client phone"
+                    value={clientPhone}
+                    onChange={(event) => setClientPhone(event.target.value)}
+                    maxLength={80}
+                    placeholder="Phone"
+                    className={cn(cellInput, "text-[10.5px]")}
+                  />
+                  <textarea
+                    aria-label="Client address"
+                    value={clientAddress}
+                    onChange={(event) => setClientAddress(event.target.value)}
+                    maxLength={800}
+                    rows={2}
+                    placeholder="Client address"
+                    className={cn(cellInput, "resize-none text-[10.5px] leading-4")}
+                  />
                 </div>
               </div>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Issue date">
-                  <Input
+
+              <div className="grid grid-cols-2 gap-x-5 gap-y-2">
+                <MetaField label="Invoice date">
+                  <input
+                    aria-label="Issue date"
                     type="date"
                     value={issueDate}
                     onChange={(event) => setIssueDate(event.target.value)}
                     required
+                    className={metaInput}
                   />
-                </Field>
-                <Field label="Due date">
-                  <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
-                </Field>
-                <Field label="Currency" hint="Saved with the invoice.">
-                  <Select value={currency} onChange={(event) => setCurrency(event.target.value)}>
+                </MetaField>
+                <MetaField label="Due date">
+                  <input
+                    aria-label="Due date"
+                    type="date"
+                    value={dueDate}
+                    onChange={(event) => setDueDate(event.target.value)}
+                    required
+                    className={metaInput}
+                  />
+                </MetaField>
+                <div className="col-span-2">
+                  <MetaField label="Project">
+                    <input
+                      aria-label="Project name"
+                      value={projectName}
+                      onChange={(event) => setProjectName(event.target.value)}
+                      maxLength={240}
+                      placeholder="Project or engagement"
+                      className={metaInput}
+                    />
+                  </MetaField>
+                </div>
+                <MetaField label="Currency">
+                  <select
+                    aria-label="Currency"
+                    value={currency}
+                    onChange={(event) => setCurrency(event.target.value)}
+                    className={metaInput}
+                  >
                     {CURRENCIES.map((entry) => (
                       <option key={entry.code} value={entry.code}>
                         {entry.code} · {entry.label}
                       </option>
                     ))}
-                  </Select>
-                </Field>
+                  </select>
+                </MetaField>
               </div>
-              <Field
-                label="Logo or initials"
-                hint="Optional short mark shown at the top of the invoice. Leave blank to show no logo."
-              >
-                <Input
-                  value={logo}
-                  onChange={(event) => setLogo(event.target.value)}
-                  maxLength={12}
-                  placeholder="e.g. SN or 🧾"
-                  className="sm:max-w-[220px]"
-                />
-              </Field>
             </div>
-          </section>
+          </div>
 
-          <section id="business-details" className="card scroll-mt-32 overflow-hidden">
-            <SectionHeader
-              step={2}
-              title="Your business"
-              description="Shown in the invoice header. Leave fields blank if you don't want them displayed."
-            />
-            <div className="space-y-4 p-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Business name">
-                  <Input
-                    value={businessName}
-                    onChange={(event) => setBusinessName(event.target.value)}
-                    maxLength={160}
-                    placeholder="Optional"
-                  />
-                </Field>
-                <Field label="Business email">
-                  <Input
-                    type="email"
-                    value={businessEmail}
-                    onChange={(event) => setBusinessEmail(event.target.value)}
-                    maxLength={200}
-                    placeholder="billing@yourbusiness.com"
-                  />
-                </Field>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Phone">
-                  <Input value={businessPhone} onChange={(event) => setBusinessPhone(event.target.value)} maxLength={80} />
-                </Field>
-                <Field label="Website">
-                  <Input
-                    value={businessWebsite}
-                    onChange={(event) => setBusinessWebsite(event.target.value)}
-                    maxLength={200}
-                    placeholder="yourbusiness.com"
-                  />
-                </Field>
-                <Field label="Tax / business ID">
-                  <Input value={businessTaxId} onChange={(event) => setBusinessTaxId(event.target.value)} maxLength={80} />
-                </Field>
-              </div>
-              <Field label="Business address">
-                <Textarea
-                  value={businessAddress}
-                  onChange={(event) => setBusinessAddress(event.target.value)}
-                  maxLength={800}
-                  placeholder={"Street address\nCity, State ZIP"}
-                  className="min-h-20"
-                />
-              </Field>
-            </div>
-          </section>
-
-          <section id="client-details" className="card scroll-mt-32 overflow-hidden">
-            <SectionHeader step={3} title="Bill to" description="The client or company receiving this invoice." />
-            <div className="space-y-4 p-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Client name">
-                  <Input
-                    value={clientName}
-                    onChange={(event) => setClientName(event.target.value)}
-                    maxLength={160}
-                    required
-                  />
-                </Field>
-                <Field label="Client email">
-                  <Input
-                    type="email"
-                    value={clientEmail}
-                    onChange={(event) => setClientEmail(event.target.value)}
-                    maxLength={200}
-                    placeholder="billing@client.com"
-                  />
-                </Field>
-              </div>
-              <Field label="Client phone">
-                <Input value={clientPhone} onChange={(event) => setClientPhone(event.target.value)} maxLength={80} />
-              </Field>
-              <Field label="Client address">
-                <Textarea
-                  value={clientAddress}
-                  onChange={(event) => setClientAddress(event.target.value)}
-                  maxLength={800}
-                  placeholder={"Street address\nCity, State ZIP"}
-                  className="min-h-20"
-                />
-              </Field>
-            </div>
-          </section>
-
-          <section id="line-items" className="card scroll-mt-32 overflow-hidden">
-            <SectionHeader
-              step={4}
-              title="Line items"
-              description="Edit tracked entries, add custom or flat-fee lines, duplicate, reorder, or remove them."
-              action={
-                <Button type="button" variant="outline" size="sm" onClick={addItem} className="gap-1.5">
-                  <Plus className="h-3.5 w-3.5" /> Add line
-                </Button>
-              }
-            />
-            <div className="space-y-3 p-4">
-              {items.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center">
-                  <p className="text-[12px] font-semibold">No line items yet</p>
-                  <p className="mt-1 text-[10.5px] text-muted">Add your first line item to build the invoice.</p>
-                  <Button type="button" variant="outline" size="sm" onClick={addItem} className="mt-3 gap-1.5">
-                    <Plus className="h-3.5 w-3.5" /> Add line
-                  </Button>
-                </div>
-              ) : null}
-              {items.map((item, index) => (
-                <div key={item.key} className="rounded-xl border border-border bg-surface-2/30 p-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-2">
-                      Line {index + 1}
-                    </p>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => duplicateItem(item)}
-                        className="inline-flex h-7 items-center rounded-md px-2 text-[10px] font-semibold text-muted hover:bg-surface-2 hover:text-text"
-                        aria-label={`Duplicate line ${index + 1}`}
-                      >
-                        Duplicate
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveItem(index, -1)}
-                        disabled={index === 0}
-                        className="grid h-7 w-7 place-items-center rounded-md text-muted-2 hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-30"
-                        aria-label={`Move line ${index + 1} up`}
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveItem(index, 1)}
-                        disabled={index === items.length - 1}
-                        className="grid h-7 w-7 place-items-center rounded-md text-muted-2 hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-30"
-                        aria-label={`Move line ${index + 1} down`}
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.key)}
-                        className="grid h-7 w-7 place-items-center rounded-md text-danger/80 hover:bg-danger-soft hover:text-danger"
-                        aria-label={`Remove line ${index + 1}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                    <Field label="Description">
-                      <Input
+          <div className="scroll-thin mt-8 overflow-x-auto">
+            <table className="w-full min-w-[680px] border-collapse text-[11px]">
+              <thead>
+                <tr className="border-y border-neutral-200 bg-neutral-50 text-[9px] font-bold uppercase tracking-[0.08em] text-neutral-500">
+                  <th className="px-2 py-2.5 text-left">Description</th>
+                  <th className="w-[86px] px-2 py-2.5 text-right">Qty / hrs</th>
+                  <th className="w-[105px] px-2 py-2.5 text-right">Rate</th>
+                  <th className="w-[112px] px-2 py-2.5 text-right">Amount</th>
+                  <th className="w-[92px] px-2 py-2.5" />
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item, index) => (
+                  <tr key={item.key} className="border-b border-neutral-200 align-top last:border-b-0">
+                    <td className="px-1 py-2.5">
+                      <input
+                        aria-label={`Description line ${index + 1}`}
                         value={item.description}
                         onChange={(event) => updateItem(item.key, { description: event.target.value })}
-                        placeholder="Design work, consulting, flat fee…"
+                        placeholder="Description"
                         maxLength={240}
+                        className={cn(cellInput, "font-semibold")}
                       />
-                    </Field>
-                    <Field label="Project label" hint="Shown in the invoice's Project column.">
-                      <Input
-                        value={item.projectName}
-                        onChange={(event) => updateItem(item.key, { projectName: event.target.value })}
-                        placeholder="Client A / Website"
-                        maxLength={240}
-                      />
-                    </Field>
-                  </div>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
-                    <Field label="Work date" hint="Optional.">
-                      <Input
-                        type="date"
-                        value={item.workDate}
-                        onChange={(event) => updateItem(item.key, { workDate: event.target.value })}
-                      />
-                    </Field>
-                    <Field label="Qty / hours">
-                      <Input
+                      <div className="mt-1 grid gap-1 sm:grid-cols-[minmax(0,1fr)_124px]">
+                        <input
+                          aria-label={`Project label line ${index + 1}`}
+                          value={item.projectName}
+                          onChange={(event) => updateItem(item.key, { projectName: event.target.value })}
+                          placeholder="Project label"
+                          maxLength={240}
+                          className={cn(cellInput, "text-[10px]")}
+                        />
+                        <input
+                          aria-label={`Work date line ${index + 1}`}
+                          type="date"
+                          value={item.workDate}
+                          onChange={(event) => updateItem(item.key, { workDate: event.target.value })}
+                          className={cn(cellInput, "text-[10px]")}
+                        />
+                      </div>
+                    </td>
+                    <td className="px-1 py-2">
+                      <input
+                        aria-label={`Quantity line ${index + 1}`}
                         type="number"
                         inputMode="decimal"
                         min="0"
@@ -696,10 +626,12 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                         value={item.quantity}
                         onChange={(event) => updateItem(item.key, { quantity: event.target.value })}
                         placeholder="1"
+                        className={cn(cellInput, "text-right")}
                       />
-                    </Field>
-                    <Field label={`Rate (${currency})`}>
-                      <Input
+                    </td>
+                    <td className="px-1 py-2">
+                      <input
+                        aria-label={`Rate line ${index + 1}`}
                         type="number"
                         inputMode="decimal"
                         min="0"
@@ -707,48 +639,98 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                         value={item.rate}
                         onChange={(event) => updateItem(item.key, { rate: event.target.value })}
                         placeholder="0.00"
+                        className={cn(cellInput, "text-right")}
                       />
-                    </Field>
-                    <div className="rounded-lg border border-border bg-surface px-3 py-2 text-right sm:min-w-[112px]">
-                      <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2">Amount</p>
-                      <p className="mt-0.5 text-[14px] font-extrabold tabular-nums">
-                        {formatMoney(itemAmountCents(item), currency)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              {items.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={addItem}
-                  className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-border text-[11px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
-                >
-                  <Plus className="h-3.5 w-3.5" /> Add another line
-                </button>
-              ) : null}
-            </div>
-          </section>
+                    </td>
+                    <td className="whitespace-nowrap px-2 py-4 text-right font-semibold tabular-nums text-neutral-900">
+                      {formatMoney(itemAmountCents(item), currency)}
+                    </td>
+                    <td className="px-1 py-2.5">
+                      <div className="flex items-center justify-end gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => duplicateItem(item)}
+                          className="grid h-6 w-6 place-items-center rounded-md text-muted-2 hover:bg-surface-2 hover:text-text"
+                          aria-label={`Duplicate line ${index + 1}`}
+                          title="Duplicate line"
+                        >
+                          <Copy className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveItem(index, -1)}
+                          disabled={index === 0}
+                          className="grid h-6 w-6 place-items-center rounded-md text-muted-2 hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-30"
+                          aria-label={`Move line ${index + 1} up`}
+                        >
+                          <ArrowUp className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveItem(index, 1)}
+                          disabled={index === items.length - 1}
+                          className="grid h-6 w-6 place-items-center rounded-md text-muted-2 hover:bg-surface-2 hover:text-text disabled:pointer-events-none disabled:opacity-30"
+                          aria-label={`Move line ${index + 1} down`}
+                        >
+                          <ArrowDown className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.key)}
+                          className="grid h-6 w-6 place-items-center rounded-md text-danger/80 hover:bg-danger-soft hover:text-danger"
+                          aria-label={`Remove line ${index + 1}`}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {items.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-2 py-6 text-center">
+                      <p className="text-[11px] text-neutral-500">No line items yet.</p>
+                      <Button type="button" variant="outline" size="sm" onClick={addItem} className="mt-2 gap-1.5">
+                        <Plus className="h-3.5 w-3.5" /> Add line
+                      </Button>
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
 
-          <section id="tax-discount" className="card scroll-mt-32 overflow-hidden">
-            <SectionHeader
-              step={5}
-              title="Tax & discount"
-              description="Optional. Discount comes off the subtotal, then tax is calculated on the remaining amount."
-            />
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
-              <div className="space-y-3 rounded-xl border border-border bg-surface-2/30 p-4">
-                <p className="text-[11px] font-bold">Discount</p>
-                <Field label="Label">
-                  <Input
-                    value={discountLabel}
-                    onChange={(event) => setDiscountLabel(event.target.value)}
-                    placeholder="Discount"
-                    maxLength={80}
-                  />
-                </Field>
-                <Field label={`Amount (${currency})`} hint="Leave blank or 0 for no discount.">
-                  <Input
+          {items.length > 0 ? (
+            <button
+              type="button"
+              onClick={addItem}
+              className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg border border-dashed border-border px-3 text-[10.5px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add line
+            </button>
+          ) : null}
+
+          <div className="mt-5 flex justify-end">
+            <div className="w-full max-w-[310px] space-y-1.5 text-[11.5px]">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-neutral-500">Subtotal</span>
+                <span className="font-semibold tabular-nums text-neutral-900">
+                  {formatMoney(subtotalCents, currency)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <input
+                  aria-label="Discount label"
+                  value={discountLabel}
+                  onChange={(event) => setDiscountLabel(event.target.value)}
+                  placeholder="Discount"
+                  maxLength={80}
+                  className={cn(cellInput, "text-neutral-500")}
+                />
+                <div className="flex items-center gap-0.5">
+                  <span className="text-neutral-500">−</span>
+                  <input
+                    aria-label="Discount amount"
                     type="number"
                     inputMode="decimal"
                     min="0"
@@ -756,147 +738,108 @@ export function InvoiceEditor({ invoice }: { invoice: EditorInvoice }) {
                     value={discount}
                     onChange={(event) => setDiscount(event.target.value)}
                     placeholder="0.00"
+                    className={cn(cellInput, "w-[92px] text-right font-semibold")}
                   />
-                </Field>
+                </div>
               </div>
-              <div className="space-y-3 rounded-xl border border-border bg-surface-2/30 p-4">
-                <p className="text-[11px] font-bold">Tax</p>
-                <Field label="Label">
-                  <Input
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-1 items-center gap-1">
+                  <input
+                    aria-label="Tax label"
                     value={taxLabel}
                     onChange={(event) => setTaxLabel(event.target.value)}
-                    placeholder="VAT / Sales tax"
+                    placeholder="Tax"
                     maxLength={80}
+                    className={cn(cellInput, "text-neutral-500")}
                   />
-                </Field>
-                <Field label="Rate (%)" hint="Leave blank or 0 for no tax.">
-                  <Input
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    max="100"
-                    step="0.01"
-                    value={taxRate}
-                    onChange={(event) => setTaxRate(event.target.value)}
-                    placeholder="0"
-                  />
-                </Field>
-              </div>
-            </div>
-          </section>
-
-          <section id="notes-terms" className="card scroll-mt-32 overflow-hidden">
-            <SectionHeader
-              step={6}
-              title="Notes & terms"
-              description="Optional payment instructions, terms, or closing line shown below the totals."
-            />
-            <div className="space-y-4 p-5">
-              <Field label="Notes">
-                <Textarea
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                  placeholder="Thank you for your business. Payment details…"
-                  maxLength={3000}
-                  className="min-h-24"
-                />
-              </Field>
-              <Field label="Payment terms">
-                <Textarea
-                  value={terms}
-                  onChange={(event) => setTerms(event.target.value)}
-                  placeholder="Payment due within 14 days. Bank transfer details…"
-                  maxLength={3000}
-                  className="min-h-24"
-                />
-              </Field>
-              <Field label="Footer line">
-                <Input
-                  value={footer}
-                  onChange={(event) => setFooter(event.target.value)}
-                  placeholder="Thank you for your business."
-                  maxLength={600}
-                />
-              </Field>
-            </div>
-          </section>
-        </div>
-
-        <div className="space-y-4 xl:sticky xl:top-32 xl:self-start">
-          <section className="card overflow-hidden">
-            <div className="border-b border-border px-5 py-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold tracking-tight">Summary</h2>
-                {dirty ? (
-                  <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-warning">
-                    Unsaved
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-success-soft px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-success">
-                    Saved
-                  </span>
-                )}
-              </div>
-              <p className="mt-1 truncate text-[11px] text-muted">
-                {number || "Invoice"} · {clientName || "No client"}
-              </p>
-            </div>
-            <dl className="space-y-2.5 p-5 text-[12px]">
-              <div className="flex items-center justify-between">
-                <dt className="text-muted">Line items</dt>
-                <dd className="font-semibold tabular-nums">{items.length}</dd>
-              </div>
-              <div className="flex items-center justify-between">
-                <dt className="text-muted">Subtotal</dt>
-                <dd className="font-semibold tabular-nums">{formatMoney(subtotalCents, currency)}</dd>
-              </div>
-              {discountCents > 0 ? (
-                <div className="flex items-center justify-between">
-                  <dt className="text-muted">{discountLabel || "Discount"}</dt>
-                  <dd className="font-semibold tabular-nums text-danger">
-                    −{formatMoney(discountCents, currency)}
-                  </dd>
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <input
+                      aria-label="Tax rate"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      value={taxRate}
+                      onChange={(event) => setTaxRate(event.target.value)}
+                      placeholder="0"
+                      className={cn(cellInput, "w-[54px] text-right")}
+                    />
+                    <span className="text-neutral-500">%</span>
+                  </div>
                 </div>
-              ) : null}
-              {taxCents > 0 ? (
-                <div className="flex items-center justify-between">
-                  <dt className="text-muted">
-                    {taxLabel || "Tax"} ({taxRate || 0}%)
-                  </dt>
-                  <dd className="font-semibold tabular-nums">{formatMoney(taxCents, currency)}</dd>
-                </div>
-              ) : null}
-              <div className="flex items-center justify-between border-t border-border pt-2.5 text-[15px] font-extrabold">
-                <dt>Total</dt>
-                <dd className="tabular-nums">{formatMoney(totalCents, currency)}</dd>
+                <span className="w-[92px] text-right font-semibold tabular-nums text-neutral-900">
+                  {formatMoney(taxCents, currency)}
+                </span>
               </div>
-            </dl>
-            {error ? <div className="px-4 pb-4">{errorMessage}</div> : null}
-            <div className="space-y-2 border-t border-border p-4">
-              <Button type="submit" loading={pending} className="w-full gap-2">
-                <Save className="h-4 w-4" /> Save changes
-              </Button>
-              <Link
-                href={`/invoices/${invoice.id}`}
-                target="_blank"
-                rel="noreferrer"
-                className="flex h-9 items-center justify-center rounded-xl border border-border bg-surface text-[11px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
-              >
-                Open saved invoice ↗
-              </Link>
-              <Link
-                href={`/invoices/${invoice.id}`}
-                className="flex h-9 items-center justify-center rounded-xl text-[11px] font-semibold text-muted hover:bg-surface-2 hover:text-text"
-              >
-                Back to invoice
-              </Link>
+              <div className="flex items-center justify-between border-t border-neutral-200 px-1 pt-2.5 text-[17px] font-bold text-neutral-900">
+                <span>Total</span>
+                <span className="tabular-nums">{formatMoney(totalCents, currency)}</span>
+              </div>
             </div>
-          </section>
-
-          <div className="rounded-2xl border border-border bg-surface/60 p-4 text-[10.5px] leading-5 text-muted">
-            <strong className="font-semibold text-text">Tip:</strong> business details and terms are saved on this
-            invoice and carry forward as defaults for your next invoice.
           </div>
+
+          <div className="mt-8 grid gap-4 border-t border-neutral-200 pt-5 sm:grid-cols-2">
+            <label className="block">
+              <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-neutral-500">Notes</span>
+              <textarea
+                aria-label="Notes"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="Thank you for your business. Payment details…"
+                maxLength={3000}
+                rows={3}
+                className={cn(cellInput, "mt-1 resize-none text-[10.5px] leading-5")}
+              />
+            </label>
+            <label className="block">
+              <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-neutral-500">
+                Payment terms
+              </span>
+              <textarea
+                aria-label="Payment terms"
+                value={terms}
+                onChange={(event) => setTerms(event.target.value)}
+                placeholder="Payment due within 14 days. Bank transfer details…"
+                maxLength={3000}
+                rows={3}
+                className={cn(cellInput, "mt-1 resize-none text-[10.5px] leading-5")}
+              />
+            </label>
+          </div>
+
+          <div className="mt-5 border-t border-neutral-200 pt-4">
+            <input
+              aria-label="Footer line"
+              value={footer}
+              onChange={(event) => setFooter(event.target.value)}
+              placeholder="Footer line (optional)"
+              maxLength={600}
+              className="w-full rounded-md border border-transparent bg-transparent px-1.5 py-1 text-center text-[10px] font-medium text-neutral-500 outline-none placeholder:text-neutral-500 hover:border-border focus:border-primary focus:bg-surface/60"
+            />
+          </div>
+        </div>
+      </article>
+
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href={`/invoices/${invoice.id}`}
+          className="inline-flex h-10 items-center rounded-xl px-3 text-[12px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        >
+          Cancel
+        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href={`/invoices/${invoice.id}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-10 items-center rounded-xl border border-border bg-surface px-3.5 text-[12px] font-semibold text-text transition-colors hover:bg-surface-2"
+          >
+            Open saved invoice ↗
+          </Link>
+          <Button type="submit" loading={pending} className="gap-2">
+            <Save className="h-4 w-4" /> Save changes
+          </Button>
         </div>
       </div>
     </form>
