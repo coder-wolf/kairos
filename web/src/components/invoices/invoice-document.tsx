@@ -1,9 +1,47 @@
-import type { Invoice, InvoiceItem } from "@prisma/client";
 import { formatHourlyRate, formatMoney } from "@/lib/billing-rates";
 import { normalizeInvoiceTemplate } from "@/lib/invoice-templates";
 import { cn } from "@/lib/utils";
 
-type InvoiceWithItems = Invoice & { items: InvoiceItem[] };
+export type InvoiceDocumentItem = {
+  id: string;
+  workDate: string | null;
+  description: string;
+  projectName: string | null;
+  quantity: number;
+  hourlyRateCents: number;
+  amountCents: number;
+};
+
+export type InvoiceDocumentData = {
+  number: string;
+  template: string;
+  projectName: string | null;
+  logo: string | null;
+  businessName: string;
+  businessEmail: string | null;
+  businessAddress: string | null;
+  businessPhone: string | null;
+  businessWebsite: string | null;
+  businessTaxId: string | null;
+  clientName: string;
+  clientEmail: string | null;
+  clientAddress: string | null;
+  clientPhone: string | null;
+  currency: string;
+  issueDate: Date;
+  dueDate: Date;
+  notes: string | null;
+  terms: string | null;
+  footer: string | null;
+  discountLabel: string | null;
+  discountCents: number;
+  taxLabel: string | null;
+  taxRateBps: number;
+  taxCents: number;
+  subtotalCents: number;
+  totalCents: number;
+  items: InvoiceDocumentItem[];
+};
 
 function invoiceDate(date: Date) {
   return new Intl.DateTimeFormat("en-US", {
@@ -83,7 +121,7 @@ function Logo({
   inverted = false,
   small = false,
 }: {
-  invoice: InvoiceWithItems;
+  invoice: InvoiceDocumentData;
   inverted?: boolean;
   small?: boolean;
 }) {
@@ -103,7 +141,7 @@ function Logo({
   );
 }
 
-function ClientBlock({ invoice, label = "Bill to" }: { invoice: InvoiceWithItems; label?: string }) {
+function ClientBlock({ invoice, label = "Bill to" }: { invoice: InvoiceDocumentData; label?: string }) {
   return (
     <div>
       <p className="text-[8.5px] font-bold uppercase tracking-[0.16em] text-neutral-500">{label}</p>
@@ -125,7 +163,7 @@ function ItemsTable({
   detailed = false,
   dense = false,
 }: {
-  invoice: InvoiceWithItems;
+  invoice: InvoiceDocumentData;
   currency: string;
   detailed?: boolean;
   dense?: boolean;
@@ -255,7 +293,7 @@ function TotalsBlock({
   boxed = false,
   dense = false,
 }: {
-  invoice: InvoiceWithItems;
+  invoice: InvoiceDocumentData;
   currency: string;
   boxed?: boolean;
   dense?: boolean;
@@ -307,7 +345,7 @@ function TotalsBlock({
   );
 }
 
-function NotesAndTerms({ invoice, dense = false }: { invoice: InvoiceWithItems; dense?: boolean }) {
+function NotesAndTerms({ invoice, dense = false }: { invoice: InvoiceDocumentData; dense?: boolean }) {
   const hasNotes = Boolean(invoice.notes || invoice.terms);
   if (!hasNotes && !invoice.footer) return null;
   return (
@@ -359,7 +397,7 @@ export function InvoiceDocument({
   invoice,
   visibleBusinessName,
 }: {
-  invoice: InvoiceWithItems;
+  invoice: InvoiceDocumentData;
   visibleBusinessName: string;
 }) {
   const template = normalizeInvoiceTemplate(invoice.template);
@@ -383,7 +421,7 @@ export function InvoiceDocument({
     />
   );
   const wrapperClass =
-    "invoice-document invoice-latex invoice-sheet mx-auto w-[210mm] max-w-full min-h-[297mm] bg-white p-[14mm] text-neutral-900 border border-neutral-200 shadow-xl max-[840px]:min-h-0 max-[840px]:px-[18px] max-[840px]:py-[24px]";
+    "invoice-document invoice-latex invoice-sheet mx-auto w-[210mm] max-w-full aspect-[210/297] bg-white p-[14mm] text-neutral-900 border border-neutral-200 shadow-xl max-[840px]:aspect-auto max-[840px]:px-[18px] max-[840px]:py-[24px]";
 
   if (template === "letterhead") {
     return (

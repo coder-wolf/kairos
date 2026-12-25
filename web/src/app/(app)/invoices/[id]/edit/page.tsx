@@ -23,6 +23,7 @@ export default async function EditInvoicePage({
   return (
     <div className="animate-fade-in">
       <InvoiceEditor
+        workspaceName={user.workspace.name}
         invoice={{
           id: invoice.id,
           number: invoice.number,

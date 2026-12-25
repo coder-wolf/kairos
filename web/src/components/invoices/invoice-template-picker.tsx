@@ -219,7 +219,7 @@ export function InvoiceTemplatePicker({
           {INVOICE_TEMPLATES.find((entry) => entry.value === selected)?.label}
         </span>
       </div>
-      <div className="scroll-thin flex gap-3 overflow-x-auto pb-1">
+      <div className="grid grid-cols-2 gap-2.5">
         {INVOICE_TEMPLATES.map((entry) => {
           const active = selected === entry.value;
           return (
@@ -231,7 +231,7 @@ export function InvoiceTemplatePicker({
               aria-pressed={active}
               title={entry.description}
               className={cn(
-                "group w-[152px] shrink-0 rounded-xl border p-2 text-left transition-all disabled:opacity-70",
+                "group w-full min-w-0 rounded-xl border p-2 text-left transition-all disabled:opacity-70",
                 active
                   ? "border-primary bg-primary-soft/60 shadow-[0_0_0_1px_var(--primary)]"
                   : "border-border bg-surface hover:border-border-strong hover:bg-surface-2",

@@ -597,7 +597,7 @@ body {
 .invoice-sheet {
   width: 210mm;
   max-width: 100%;
-  min-height: 297mm;
+  aspect-ratio: 210 / 297;
   margin-left: auto;
   margin-right: auto;
   padding: 14mm;
@@ -613,7 +613,7 @@ body {
 @media (max-width: 840px) {
   .invoice-sheet {
     width: 100%;
-    min-height: auto;
+    aspect-ratio: auto;
     padding: 24px 18px;
   }
 }
@@ -664,6 +664,7 @@ body {
   .invoice-document {
     width: 100% !important;
     max-width: none !important;
+    aspect-ratio: auto !important;
     min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;

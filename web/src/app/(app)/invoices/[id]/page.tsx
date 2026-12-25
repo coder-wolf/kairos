@@ -53,52 +53,63 @@ export default async function InvoiceDetailPage({
       : invoice.businessName;
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <div className="no-print flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <Link
-            href="/invoices"
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-primary"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Invoices
-          </Link>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.04em] md:text-[32px]">
-              {invoice.number}
-            </h1>
-            <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
-            {overdue ? <Badge tone="warning">Overdue</Badge> : null}
-          </div>
-          <p className="mt-1 text-sm text-muted">
-            {invoice.clientName} · {formatMoney(invoice.totalCents, currency)} · due {invoiceDate(invoice.dueDate)}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/invoices/${invoice.id}/edit`}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 text-[12px] font-semibold text-text transition-colors hover:bg-surface-2"
-          >
-            <Pencil className="h-3.5 w-3.5" /> Edit invoice
-          </Link>
-          <InvoiceStatusActions
+    <div className="animate-fade-in">
+      <div className="grid gap-5 xl:grid-cols-[300px_minmax(0,1fr)] xl:items-start 2xl:grid-cols-[330px_minmax(0,1fr)]">
+        <aside className="no-print space-y-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:pr-1">
+          <section className="card p-4">
+            <Link
+              href="/invoices"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-primary"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Invoices
+            </Link>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <h1 className="text-[24px] font-extrabold leading-tight tracking-[-0.04em]">
+                {invoice.number}
+              </h1>
+              <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
+              {overdue ? <Badge tone="warning">Overdue</Badge> : null}
+            </div>
+            <p className="mt-1 text-[11.5px] leading-5 text-muted">
+              {invoice.clientName} · {formatMoney(invoice.totalCents, currency)}
+              <br />
+              Due {invoiceDate(invoice.dueDate)}
+            </p>
+            <Link
+              href={`/invoices/${invoice.id}/edit`}
+              className="mt-4 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 text-[12px] font-bold text-primary-contrast transition-colors hover:bg-primary-hover"
+            >
+              <Pencil className="h-3.5 w-3.5" /> Edit invoice
+            </Link>
+            <div className="mt-3 border-t border-border pt-3">
+              <InvoiceStatusActions
+                invoiceId={invoice.id}
+                number={invoice.number}
+                status={invoice.status}
+              />
+            </div>
+          </section>
+
+          <InvoiceTemplatePicker
             invoiceId={invoice.id}
-            number={invoice.number}
-            status={invoice.status}
+            template={normalizeInvoiceTemplate(invoice.template)}
           />
+        </aside>
+
+        <div className="min-w-0">
+          <div className="mb-2 hidden items-center justify-between px-1 xl:flex">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-2">
+              A4 preview
+            </p>
+            <p className="text-[10px] font-medium text-muted-2">Matches the printed PDF</p>
+          </div>
+          <InvoiceDocument invoice={invoice} visibleBusinessName={visibleBusinessName} />
+          <div className="no-print mt-4 flex items-center gap-2 text-[10.5px] text-muted-2">
+            <ReceiptText className="h-3.5 w-3.5" />
+            Use Print / Save PDF to export a clean copy. {invoice.sentAt ? `Sent ${invoiceDate(invoice.sentAt)}.` : ""}{" "}
+            {invoice.paidAt ? `Paid ${invoiceDate(invoice.paidAt)}.` : ""}
+          </div>
         </div>
-      </div>
-
-      <InvoiceTemplatePicker
-        invoiceId={invoice.id}
-        template={normalizeInvoiceTemplate(invoice.template)}
-      />
-
-      <InvoiceDocument invoice={invoice} visibleBusinessName={visibleBusinessName} />
-
-      <div className="no-print flex items-center gap-2 text-[10.5px] text-muted-2">
-        <ReceiptText className="h-3.5 w-3.5" />
-        Use Print / Save PDF to export a clean copy. {invoice.sentAt ? `Sent ${invoiceDate(invoice.sentAt)}.` : ""}{" "}
-        {invoice.paidAt ? `Paid ${invoiceDate(invoice.paidAt)}.` : ""}
       </div>
     </div>
   );
