@@ -10,14 +10,34 @@ export const INVOICE_TEMPLATES = [
     description: "Formal letterhead layout with a centered business header and double rule.",
   },
   {
+    value: "executive",
+    label: "Executive",
+    description: "Corporate layout with a compact header bar and structured summary.",
+  },
+  {
     value: "modern",
     label: "Modern",
     description: "Contemporary invoice with a structured header band.",
   },
   {
+    value: "consultant",
+    label: "Consultant",
+    description: "Professional-services invoice with a prominent engagement and amount-due panel.",
+  },
+  {
     value: "detailed",
     label: "Detailed",
     description: "Itemized time layout with separate date and project columns.",
+  },
+  {
+    value: "ledger",
+    label: "Ledger",
+    description: "Accounting-style ruled invoice with a remittance slip.",
+  },
+  {
+    value: "minimal",
+    label: "Minimal",
+    description: "Clean, spacious sans-serif invoice with minimal rules.",
   },
   {
     value: "compact",

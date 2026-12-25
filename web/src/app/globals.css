@@ -227,6 +227,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+.invoice-document.invoice-latex.invoice-sans {
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif !important;
+}
+
 ::selection {
   background: var(--primary-soft);
   color: var(--text);
@@ -589,8 +593,11 @@ body {
 
 /* Invoice typography: LaTeX-style serif layout. */
 .invoice-document.invoice-latex {
-  font-family: "Times New Roman", Times, Georgia, serif;
+  font-family: Charter, "Bitstream Charter", Georgia, Cambria, "Times New Roman", serif;
+  font-size: 13px;
+  line-height: 1.5;
   font-feature-settings: "kern" 1, "liga" 1;
+  text-rendering: optimizeLegibility;
 }
 
 /* A4 invoice sheet preview: screen UI mirrors the printable page size. */

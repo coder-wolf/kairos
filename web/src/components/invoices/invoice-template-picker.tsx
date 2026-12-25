@@ -13,6 +13,134 @@ function Bar({ className }: { className?: string }) {
 }
 
 function TemplateThumb({ template }: { template: InvoiceTemplate }) {
+  if (template === "minimal") {
+    return (
+      <div className="flex h-[102px] w-full flex-col rounded-md border border-neutral-200 bg-white p-2.5 shadow-sm">
+        <div className="flex items-start justify-between">
+          <div className="space-y-1.5">
+            <Bar className="w-6 bg-neutral-400" />
+            <Bar className="w-16 bg-neutral-700" />
+            <Bar className="w-11" />
+          </div>
+          <div className="w-12 space-y-1.5">
+            <Bar className="w-full" />
+            <Bar className="ml-auto w-9" />
+            <Bar className="ml-auto w-7" />
+          </div>
+        </div>
+        <div className="mt-3 space-y-1.5">
+          <Bar className="w-11 bg-neutral-500" />
+          <Bar className="w-full" />
+          <Bar className="w-5/6" />
+          <Bar className="w-full" />
+        </div>
+        <div className="mt-auto flex justify-end">
+          <Bar className="w-9 bg-neutral-700" />
+        </div>
+      </div>
+    );
+  }
+
+  if (template === "executive") {
+    return (
+      <div className="flex h-[102px] w-full flex-col overflow-hidden rounded-md border border-neutral-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between bg-neutral-900 px-2.5 py-1.5">
+          <Bar className="w-12 bg-white/80" />
+          <Bar className="w-7 bg-white/70" />
+        </div>
+        <div className="flex flex-1 flex-col p-2.5">
+          <div className="flex justify-between gap-2">
+            <div className="flex-1 space-y-1">
+              <Bar className="w-7 bg-neutral-500" />
+              <Bar className="w-11" />
+            </div>
+            <div className="flex-1 space-y-1">
+              <Bar className="w-7 bg-neutral-500" />
+              <Bar className="w-9" />
+            </div>
+            <div className="w-9 space-y-1">
+              <Bar />
+              <Bar className="w-8" />
+              <Bar />
+            </div>
+          </div>
+          <div className="mt-2 space-y-1 border-t border-neutral-800 pt-1">
+            <Bar className="w-full" />
+            <Bar className="w-11/12" />
+          </div>
+          <div className="mt-auto flex justify-end border-t border-neutral-200 pt-1">
+            <Bar className="w-9 bg-neutral-700" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (template === "consultant") {
+    return (
+      <div className="flex h-[102px] w-full flex-col rounded-md border border-neutral-200 bg-white p-2.5 shadow-sm">
+        <div className="flex items-start justify-between">
+          <div className="space-y-1">
+            <Bar className="w-11 bg-neutral-600" />
+            <Bar className="w-14" />
+          </div>
+          <div className="space-y-1 text-right">
+            <Bar className="ml-auto w-6 bg-neutral-600" />
+            <Bar className="ml-auto w-9" />
+          </div>
+        </div>
+        <div className="mt-2 flex items-center justify-between rounded-sm border border-neutral-800 px-2 py-1.5">
+          <div className="space-y-1">
+            <Bar className="w-8 bg-neutral-500" />
+            <Bar className="w-11" />
+          </div>
+          <Bar className="w-9 bg-neutral-800" />
+        </div>
+        <div className="mt-auto space-y-1 border-t border-neutral-800 pt-1">
+          <Bar className="w-full" />
+          <Bar className="w-4/5" />
+          <div className="flex justify-end border-t border-neutral-200 pt-1">
+            <Bar className="w-8 bg-neutral-700" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (template === "ledger") {
+    return (
+      <div className="flex h-[102px] w-full flex-col rounded-md border border-neutral-300 bg-white p-2 shadow-sm">
+        <div className="flex flex-1 flex-col border border-neutral-800 p-2">
+          <div className="flex items-center justify-between border-b-2 border-neutral-800 pb-1.5">
+            <Bar className="w-11 bg-neutral-700" />
+            <Bar className="w-8 bg-neutral-800" />
+          </div>
+          <div className="flex justify-between gap-2 border-b border-neutral-800 py-1.5">
+            <div className="flex-1 space-y-1">
+              <Bar className="w-7 bg-neutral-500" />
+              <Bar className="w-10" />
+            </div>
+            <div className="w-9 space-y-1">
+              <Bar />
+              <Bar className="w-7" />
+            </div>
+          </div>
+          <div className="my-1.5 space-y-1 border border-neutral-400 p-1">
+            <Bar className="w-full" />
+            <Bar className="w-full" />
+            <Bar className="w-4/5" />
+          </div>
+          <div className="mt-auto flex justify-end">
+            <div className="w-12 border border-neutral-800 p-1">
+              <Bar className="ml-auto w-7 bg-neutral-700" />
+            </div>
+          </div>
+        </div>
+        <div className="mt-1 border-t border-dashed border-neutral-500" />
+      </div>
+    );
+  }
+
   if (template === "letterhead") {
     return (
       <div className="flex h-[102px] w-full flex-col rounded-md border border-neutral-200 bg-white p-2.5 shadow-sm">

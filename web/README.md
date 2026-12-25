@@ -78,7 +78,7 @@ Time distribution, daily/weekly/monthly trends, weekday rhythm, time-of-day patt
 - Billable toggle and rate override on manual entries
 - Project billing rollups, internal vs billable split, history filter/column, and billable analytics
 - Dedicated Billable Hours report with period/project filters, project value breakdown, and paginated entries
-- Standard professional invoice templates (Classic, Letterhead, Modern, Detailed, Compact) generated from uninvoiced billable time, with editable business/client details, project name, line items, logo, currency, tax, discounts, notes, terms, status tracking, and print/PDF export
+- Nine professional invoice templates (Classic, Letterhead, Executive, Modern, Consultant, Detailed, Ledger, Minimal, Compact) generated from uninvoiced billable time, with editable business/client details, project name, line items, logo, currency, tax, discounts, notes, terms, status tracking, and print/PDF export
 
 ### Goals, habits, and streaks
 - Independent goals on any item at any depth
