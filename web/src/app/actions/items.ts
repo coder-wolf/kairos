@@ -8,7 +8,8 @@ import { getPlanForUser } from "@/lib/billing";
 import { FREE_ITEM_LIMIT } from "@/lib/plan";
 import { getSubtreeIds } from "@/lib/items";
 import { stopTimerForUser } from "@/lib/timer-service";
-import { ITEM_PALETTE, randomItemEmoji } from "@/lib/utils";
+import { ITEM_PALETTE, randomItemEmoji, trimIcon } from "@/lib/utils";
+import { isValidHourlyRateCents } from "@/lib/session-billing";
 
 export async function createItem(input: ItemInput): Promise<ActionResult> {
   const { user, workspace } = await requireWorkspace();
@@ -16,6 +17,16 @@ export async function createItem(input: ItemInput): Promise<ActionResult> {
 
   if (!name) return { ok: false, error: "Give this item a name." };
   if (name.length > 80) return { ok: false, error: "Keep names under 80 characters." };
+  if (
+    input.hourlyRateCents !== undefined &&
+    input.hourlyRateCents !== null &&
+    !isValidHourlyRateCents(input.hourlyRateCents)
+  ) {
+    return { ok: false, error: "Enter a valid hourly rate." };
+  }
+  if (input.billable !== undefined && input.billable !== null && typeof input.billable !== "boolean") {
+    return { ok: false, error: "Choose a valid billing mode." };
+  }
 
   const plan = await getPlanForUser(user.id);
   if (!plan.isPro) {
@@ -47,8 +58,10 @@ export async function createItem(input: ItemInput): Promise<ActionResult> {
       type: input.type && Object.values(ItemType).includes(input.type) ? input.type : null,
       description: input.description?.trim().slice(0, 1000) || null,
       color: input.color ?? ITEM_PALETTE[siblings % ITEM_PALETTE.length],
-      icon: input.icon?.trim().slice(0, 4) || randomItemEmoji(),
+      icon: trimIcon(input.icon) || randomItemEmoji(),
       sortOrder: siblings,
+      billable: input.billable ?? null,
+      hourlyRateCents: input.hourlyRateCents ?? null,
     },
   });
 
@@ -65,6 +78,16 @@ export async function updateItem(input: ItemInput): Promise<ActionResult> {
 
   const name = input.name.trim();
   if (!name) return { ok: false, error: "Give this item a name." };
+  if (
+    input.hourlyRateCents !== undefined &&
+    input.hourlyRateCents !== null &&
+    !isValidHourlyRateCents(input.hourlyRateCents)
+  ) {
+    return { ok: false, error: "Enter a valid hourly rate." };
+  }
+  if (input.billable !== undefined && input.billable !== null && typeof input.billable !== "boolean") {
+    return { ok: false, error: "Choose a valid billing mode." };
+  }
 
   await db.item.update({
     where: { id: existing.id },
@@ -73,7 +96,10 @@ export async function updateItem(input: ItemInput): Promise<ActionResult> {
       type: input.type && Object.values(ItemType).includes(input.type) ? input.type : null,
       description: input.description?.trim().slice(0, 1000) || null,
       color: input.color ?? existing.color,
-      icon: input.icon?.trim().slice(0, 4) || null,
+      icon: trimIcon(input.icon),
+      billable: input.billable === undefined ? existing.billable : input.billable,
+      hourlyRateCents:
+        input.hourlyRateCents === undefined ? existing.hourlyRateCents : input.hourlyRateCents,
     },
   });
 

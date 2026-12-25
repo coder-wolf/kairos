@@ -17,6 +17,8 @@ export type UserSummary = {
     id: string;
     name: string;
     icon: string | null;
+    currency: string;
+    defaultHourlyRateCents: number | null;
   };
 };
 
@@ -29,6 +31,8 @@ export type ItemOption = {
   description: string | null;
   icon: string | null;
   isSystem: boolean;
+  billable: boolean | null;
+  hourlyRateCents: number | null;
   archivedAt: string | null;
 };
 
@@ -61,6 +65,8 @@ export type TimerSnapshot = {
   elapsedSeconds: number;
   description: string | null;
   source: SessionSource;
+  billable: boolean;
+  hourlyRateCents: number | null;
 };
 
 export type SessionRow = {
@@ -74,6 +80,9 @@ export type SessionRow = {
   durationSeconds: number;
   description: string | null;
   source: SessionSource;
+  billable: boolean;
+  hourlyRateCents: number | null;
+  billableAmountCents: number;
 };
 
 export type AreaNode = {

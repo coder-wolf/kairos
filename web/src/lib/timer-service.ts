@@ -4,6 +4,7 @@ import type { Item, TimerState } from "@prisma/client";
 import { db } from "./db";
 import { toTimerSnapshot } from "./dal";
 import type { TimerSnapshot } from "./types";
+import { getBillingContext, resolveSessionBilling } from "./session-billing";
 
 export type TimerWithItem = TimerState & { item: Item };
 
@@ -34,6 +35,11 @@ export async function finalizeTimer(timer: TimerWithItem, now = new Date()) {
   }
 
   const endTime = new Date(startTime.getTime() + durationSeconds * 1000);
+  const billingContext = await getBillingContext(timer.item.workspaceId);
+  const billing = resolveSessionBilling(billingContext, timer.itemId, durationSeconds, {
+    billable: timer.billable ?? undefined,
+    hourlyRateCents: timer.hourlyRateCents ?? undefined,
+  });
 
   const [, session] = await db.$transaction([
     db.timerState.delete({ where: { id: timer.id } }),
@@ -47,6 +53,7 @@ export async function finalizeTimer(timer: TimerWithItem, now = new Date()) {
         durationSeconds,
         description: timer.description,
         source: timer.source,
+        ...billing,
       },
     }),
   ]);

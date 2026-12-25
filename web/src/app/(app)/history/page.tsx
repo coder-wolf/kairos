@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, History, Timer, TrendingUp } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3, DollarSign, History, Timer, TrendingUp } from "lucide-react";
 import { HistoryControls } from "@/components/history/history-controls";
 import { SessionTable } from "@/components/sessions/session-table";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,7 @@ import {
   weekdayOfKey,
 } from "@/lib/time";
 import { formatDuration, pluralize } from "@/lib/utils";
+import { calculateBillableAmount, formatMoney } from "@/lib/billing-rates";
 
 export const metadata: Metadata = { title: "Time History" };
 
@@ -36,6 +37,7 @@ export default async function HistoryPage({
     view?: string;
     item?: string;
     source?: string;
+    billable?: string;
     q?: string;
     day?: string;
     page?: string;
@@ -51,6 +53,7 @@ export default async function HistoryPage({
   const view = params.view === "calendar" ? "calendar" : "list";
   const itemId = params.item;
   const source = params.source;
+  const billableParam = params.billable === "1" ? "1" : params.billable === "0" ? "0" : undefined;
   const query = params.q?.trim().toLowerCase();
   const day = params.day && /^\d{4}-\d{2}-\d{2}$/.test(params.day) ? params.day : undefined;
   const page = Math.max(1, Number(params.page) || 1);
@@ -72,6 +75,8 @@ export default async function HistoryPage({
   const filtered = rawSessions.filter((session) => {
     if (subtree && !subtree.has(session.itemId)) return false;
     if (source && session.source !== source) return false;
+    if (billableParam === "1" && !session.billable) return false;
+    if (billableParam === "0" && session.billable) return false;
     if (query) {
       const haystack = `${session.description ?? ""} ${session.item.name}`.toLowerCase();
       if (!haystack.includes(query)) return false;
@@ -96,6 +101,18 @@ export default async function HistoryPage({
   }
 
   const monthTotal = totalSeconds(filtered, monthStart, monthEnd);
+  const monthBillableSeconds = totalSeconds(
+    filtered.filter((session) => session.billable),
+    monthStart,
+    monthEnd,
+  );
+  const monthBillableCents = filtered.reduce((acc, session) => {
+    if (!session.billable) return acc;
+    const overlapStart = Math.max(session.startTime.getTime(), monthStart.getTime());
+    const overlapEnd = Math.min(session.endTime.getTime(), monthEnd.getTime());
+    if (overlapEnd <= overlapStart) return acc;
+    return acc + calculateBillableAmount((overlapEnd - overlapStart) / 1000, session.hourlyRateCents, true);
+  }, 0);
   const activeDays = Array.from(dayTotals.values()).filter((seconds) => seconds > 0).length;
   const averagePerDay = activeDays > 0 ? monthTotal / activeDays : 0;
 
@@ -122,6 +139,9 @@ export default async function HistoryPage({
     );
   });
 
+  const monthSub = monthLabel(month);
+  const monthBillableSub = `${formatDuration(monthBillableSeconds, { zero: "0m" })} billable`;
+
   const buildUrl = (overrides: Record<string, string | undefined>) => {
     const search = new URLSearchParams();
     const values: Record<string, string | undefined> = {
@@ -129,6 +149,7 @@ export default async function HistoryPage({
       view,
       item: itemId,
       source,
+      billable: billableParam,
       q: params.q,
       day,
       page: undefined,
@@ -161,32 +182,43 @@ export default async function HistoryPage({
         view={view}
         itemId={itemId}
         source={source}
+        billable={billableParam}
         query={params.q}
         day={day}
         items={itemOptions}
         todayKey={todayKey}
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {[
-          { label: "Month total", value: formatDuration(monthTotal, { zero: "0m" }), icon: Timer, color: "var(--primary)" },
+          { label: "Month total", value: formatDuration(monthTotal, { zero: "0m" }), sub: monthSub, icon: Timer, color: "var(--primary)" },
           {
             label: "Sessions",
             value: String(filtered.length),
+            sub: monthSub,
             icon: History,
             color: "var(--info)",
           },
           {
             label: "Active days",
             value: String(activeDays),
+            sub: monthSub,
             icon: CalendarDays,
             color: "var(--success)",
           },
           {
             label: "Per active day",
             value: formatDuration(averagePerDay, { zero: "0m" }),
+            sub: monthSub,
             icon: TrendingUp,
             color: "var(--accent)",
+          },
+          {
+            label: "Billable value",
+            value: formatMoney(monthBillableCents, user.workspace.currency),
+            sub: monthBillableSub,
+            icon: DollarSign,
+            color: "var(--success)",
           },
         ].map((stat) => (
           <div key={stat.label} className="rounded-2xl border border-border bg-surface p-4">
@@ -200,7 +232,7 @@ export default async function HistoryPage({
               </span>
             </div>
             <p className="mt-1.5 text-[22px] font-extrabold tracking-[-0.03em]">{stat.value}</p>
-            <p className="text-[10px] font-medium text-muted-2">{monthLabel(month)}</p>
+            <p className="text-[10px] font-medium text-muted-2">{stat.sub}</p>
           </div>
         ))}
       </div>
@@ -298,6 +330,7 @@ export default async function HistoryPage({
               <SessionTable
                 sessions={toSessionRows(daySessions.get(day) ?? [], items)}
                 timezone={tz}
+                currency={user.workspace.currency}
                 emptyState={<p className="px-5 py-10 text-center text-xs text-muted">No sessions on this day.</p>}
               />
             </section>
@@ -341,7 +374,7 @@ export default async function HistoryPage({
               <p className="mt-1 text-xs text-muted">Try another month, item, or search term.</p>
             </div>
           ) : (
-            <SessionTable sessions={recentRows} timezone={tz} />
+            <SessionTable sessions={recentRows} timezone={tz} currency={user.workspace.currency} />
           )}
 
           {totalPages > 1 ? (

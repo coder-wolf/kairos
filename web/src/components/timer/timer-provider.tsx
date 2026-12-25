@@ -11,6 +11,7 @@ import {
   resumeTimer,
   startTimer,
   stopTimer,
+  updateTimerBilling,
   updateTimerDescription,
 } from "@/app/actions/timer";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,8 @@ type TimerContextValue = {
   stop: () => void;
   discard: () => void;
   setDescription: (description: string) => void;
+  setBillable: (billable: boolean) => void;
+  currency: string;
   openChangeItem: () => void;
   changeItem: (itemId: string | null) => void;
   windowOpen: boolean;
@@ -60,7 +63,9 @@ function sameTimerState(a: TimerSnapshot | null, b: TimerSnapshot | null) {
     a.startedAt === b.startedAt &&
     a.accumulatedSeconds === b.accumulatedSeconds &&
     a.description === b.description &&
-    a.source === b.source
+    a.source === b.source &&
+    a.billable === b.billable &&
+    a.hourlyRateCents === b.hourlyRateCents
   );
 }
 
@@ -68,11 +73,13 @@ export function TimerProvider({
   initialTimer,
   items,
   reminder,
+  currency,
   children,
 }: {
   initialTimer: TimerSnapshot | null;
   items: ItemOption[];
   reminder: { enabled: boolean; minutes: number; repeatMinutes: number };
+  currency: string;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -345,6 +352,23 @@ export function TimerProvider({
     [router, runLocal],
   );
 
+  const setBillable = React.useCallback(
+    (billable: boolean) => {
+      startTransition(async () => {
+        const result = await runLocal(() => updateTimerBilling({ billable }));
+        if (!result.ok) {
+          toast.error(result.error);
+          return;
+        }
+        if ("timer" in result) {
+          setTimer(result.timer);
+          router.refresh();
+        }
+      });
+    },
+    [router, runLocal],
+  );
+
   const value = React.useMemo(
     () => ({
       timer,
@@ -356,6 +380,8 @@ export function TimerProvider({
       stop,
       discard,
       setDescription,
+      setBillable,
+      currency,
       openChangeItem,
       changeItem,
       windowOpen,
@@ -372,6 +398,8 @@ export function TimerProvider({
       stop,
       discard,
       setDescription,
+      setBillable,
+      currency,
       openChangeItem,
       changeItem,
       windowOpen,

@@ -28,6 +28,7 @@ import { computeGoalProgress, computeStreaks, goalItemIds } from "@/lib/goals";
 import { getSessionsWindow } from "@/lib/queries";
 import { addDaysToKey, getDateRange, overlapSeconds, toDateKey } from "@/lib/time";
 import { formatDuration, paletteColor, pluralize } from "@/lib/utils";
+import { formatHourlyRate, formatMoney, resolveItemBilling } from "@/lib/billing-rates";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -79,7 +80,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
     Math.min(week.prevStart.getTime(), range30.start.getTime(), lookbackStart.getTime()),
   );
 
-  const [sessions, recent, allTime] = await Promise.all([
+  const [sessions, recent, allTime, billableAllTime] = await Promise.all([
     getSessionsWindow(user.workspace.id, queryStart, today.end),
     db.timeSession.findMany({
       where: { workspaceId: user.workspace.id, itemId: { in: Array.from(subtree) } },
@@ -91,6 +92,10 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
       where: { workspaceId: user.workspace.id, itemId: { in: Array.from(subtree) } },
       _sum: { durationSeconds: true },
     }),
+    db.timeSession.aggregate({
+      where: { workspaceId: user.workspace.id, itemId: { in: Array.from(subtree) }, billable: true },
+      _sum: { durationSeconds: true, billableAmountCents: true },
+    }),
   ]);
 
   const subtreeSessions = sessions.filter((session) => subtree.has(session.itemId));
@@ -99,6 +104,14 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   const todaySeconds = totalSeconds(subtreeSessions, today.start, today.end);
   const weekSeconds = totalsWeek.get(item.id) ?? 0;
   const allTimeSeconds = allTime._sum.durationSeconds ?? 0;
+  const allTimeBillableSeconds = billableAllTime._sum.durationSeconds ?? 0;
+  const allTimeBillableCents = billableAllTime._sum.billableAmountCents ?? 0;
+  const allTimeInternalSeconds = Math.max(0, allTimeSeconds - allTimeBillableSeconds);
+  const billableShare = allTimeSeconds > 0 ? allTimeBillableSeconds / allTimeSeconds : 0;
+  const effectiveBilling = resolveItemBilling(items, item.id, {
+    currency: user.workspace.currency,
+    defaultHourlyRateCents: user.workspace.defaultHourlyRateCents,
+  });
 
   const direct30 = sessions.reduce((acc, session) => {
     if (session.itemId !== item.id) return acc;
@@ -312,6 +325,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
               timezone={tz}
               todayKey={todayKey}
               showPath
+              currency={user.workspace.currency}
               emptyState={
                 <div className="px-5 py-10 text-center">
                   <p className="text-sm font-semibold">No sessions yet</p>
@@ -323,6 +337,62 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
         </div>
 
         <div className="space-y-5">
+          <section className="card overflow-hidden">
+            <div className="border-b border-border px-5 py-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold tracking-tight">Billing</h2>
+                <Badge tone={effectiveBilling.billable ? "success" : "neutral"}>
+                  {effectiveBilling.billable ? "Default billable" : "Default non-billable"}
+                </Badge>
+              </div>
+              <p className="text-[11px] text-muted">
+                All time across this item · {formatHourlyRate(effectiveBilling.hourlyRateCents, user.workspace.currency)}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-px bg-border">
+              <div className="bg-surface p-4">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-2">Billable time</p>
+                <p className="mt-1 text-[19px] font-extrabold tracking-[-0.03em]">
+                  {formatDuration(allTimeBillableSeconds, { zero: "0m" })}
+                </p>
+                <p className="text-[10px] text-muted-2">{Math.round(billableShare * 100)}% of tracked time</p>
+              </div>
+              <div className="bg-surface p-4">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-2">Billable amount</p>
+                <p className="mt-1 text-[19px] font-extrabold tracking-[-0.03em] text-success">
+                  {formatMoney(allTimeBillableCents, user.workspace.currency)}
+                </p>
+                <p className="text-[10px] text-muted-2">snapshot rates</p>
+              </div>
+              <div className="bg-surface p-4">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-2">Internal time</p>
+                <p className="mt-1 text-[19px] font-extrabold tracking-[-0.03em]">
+                  {formatDuration(allTimeInternalSeconds, { zero: "0m" })}
+                </p>
+                <p className="text-[10px] text-muted-2">non-billable tracked</p>
+              </div>
+              <div className="bg-surface p-4">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-2">Total tracked</p>
+                <p className="mt-1 text-[19px] font-extrabold tracking-[-0.03em]">
+                  {formatDuration(allTimeSeconds, { zero: "0m" })}
+                </p>
+                <p className="text-[10px] text-muted-2">all history</p>
+              </div>
+            </div>
+            <div className="border-t border-border px-5 py-3">
+              <div className="mb-1.5 flex items-center justify-between text-[10px] font-semibold text-muted">
+                <span>Billable share</span>
+                <span>{Math.round(billableShare * 100)}%</span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+                <div
+                  className="h-full rounded-full bg-success transition-[width]"
+                  style={{ width: `${Math.round(billableShare * 100)}%` }}
+                />
+              </div>
+            </div>
+          </section>
+
           <section className="card overflow-hidden">
             <div className="border-b border-border px-5 py-4">
               <h2 className="text-sm font-bold tracking-tight">Distribution</h2>

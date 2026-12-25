@@ -113,6 +113,8 @@ export async function POST(request: Request, ctx: Ctx) {
       icon?: string | null;
       description?: string | null;
       type?: string | null;
+      billable?: boolean | null;
+      hourlyRateCents?: number | null;
     };
     const result = await desktopCreateItem(user.id, workspace.id, body);
     if (isError(result)) return jsonError(result.error, result.status ?? 400);
@@ -174,6 +176,8 @@ export async function POST(request: Request, ctx: Ctx) {
       startTime?: string;
       endTime?: string;
       description?: string;
+      billable?: boolean;
+      hourlyRateCents?: number | null;
     } | null;
     if (!body?.startTime || !body?.endTime) return jsonError("Choose a valid time range.");
     const result = await desktopCreateSession(user.id, workspace.id, {
@@ -181,6 +185,8 @@ export async function POST(request: Request, ctx: Ctx) {
       startTime: body.startTime,
       endTime: body.endTime,
       description: body.description,
+      billable: body.billable,
+      hourlyRateCents: body.hourlyRateCents,
     });
     if (isError(result)) return jsonError(result.error, result.status ?? 400);
     revalidateApp();
@@ -298,6 +304,8 @@ export async function PATCH(request: Request, ctx: Ctx) {
       icon?: string | null;
       description?: string | null;
       type?: string | null;
+      billable?: boolean | null;
+      hourlyRateCents?: number | null;
     };
     const result = await desktopUpdateItem(auth.workspace.id, id, body);
     if (isError(result)) return jsonError(result.error, result.status ?? 400);
@@ -324,6 +332,8 @@ export async function PATCH(request: Request, ctx: Ctx) {
       startTime?: string;
       endTime?: string;
       description?: string;
+      billable?: boolean;
+      hourlyRateCents?: number | null;
     };
     const result = await desktopUpdateSession(auth.user.id, auth.workspace.id, id, body);
     if (isError(result)) return jsonError(result.error, result.status ?? 400);

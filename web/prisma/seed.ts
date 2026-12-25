@@ -46,6 +46,8 @@ async function main() {
         create: {
           name: "Alex's Workspace",
           icon: "🌿",
+          currency: "USD",
+          defaultHourlyRateCents: 10000,
         },
       },
     },
@@ -119,6 +121,15 @@ async function main() {
   await addItem("reading", "Reading", ItemType.PROJECT, "personal", "#2dd4bf", 0, "📖");
   await addItem("fitness", "Fitness", ItemType.PROJECT, "personal", "#34d399", 1, "🏃");
   await addItem("hobbies", "Other Hobbies", ItemType.CUSTOM, "personal", "#5eead4", 2);
+
+  await prisma.item.update({
+    where: { id: items.clientA },
+    data: { billable: true, hourlyRateCents: 12000 },
+  });
+  await prisma.item.update({
+    where: { id: items.clientB },
+    data: { billable: true, hourlyRateCents: 9500 },
+  });
 
   const goalSpecs: Array<{
     item: ItemKey;
@@ -285,17 +296,30 @@ async function main() {
     });
   }
 
+  const billableRates = new Map<string, number>([
+    [items.clientA, 12000],
+    [items.clientB, 9500],
+  ]);
+
   await prisma.timeSession.createMany({
-    data: sessions.map((session) => ({
-      userId: user.id,
-      workspaceId: workspace.id,
-      itemId: session.itemId,
-      startTime: session.start,
-      endTime: new Date(session.start.getTime() + session.minutes * 60_000),
-      durationSeconds: session.minutes * 60,
-      description: session.description,
-      source: session.source ?? SessionSource.MANUAL,
-    })),
+    data: sessions.map((session) => {
+      const billableRate = billableRates.get(session.itemId) ?? null;
+      const durationSeconds = session.minutes * 60;
+      return {
+        userId: user.id,
+        workspaceId: workspace.id,
+        itemId: session.itemId,
+        startTime: session.start,
+        endTime: new Date(session.start.getTime() + session.minutes * 60_000),
+        durationSeconds,
+        description: session.description,
+        source: session.source ?? SessionSource.MANUAL,
+        billable: billableRate !== null,
+        hourlyRateCents: billableRate,
+        billableAmountCents:
+          billableRate !== null ? Math.round((durationSeconds * billableRate) / 3600) : 0,
+      };
+    }),
   });
 
   console.log(`Seeded ${sessions.length} sessions for ${user.email} / demo1234`);

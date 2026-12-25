@@ -391,6 +391,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<{ id:
           <SessionTable
             sessions={recentRows}
             timezone={tz}
+            currency={user.workspace.currency}
             compact
             emptyState={<p className="px-5 py-10 text-center text-xs text-muted">No sessions in the last 30 days.</p>}
           />

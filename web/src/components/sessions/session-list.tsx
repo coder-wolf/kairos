@@ -18,6 +18,7 @@ import {
 import { dayLabel } from "@/lib/time";
 import type { ItemOption, SessionRow } from "@/lib/types";
 import { cn, formatDuration } from "@/lib/utils";
+import { formatMoney } from "@/lib/billing-rates";
 
 function sourceLabel(source: SessionRow["source"]) {
   if (source === "TIMER") return "Timer";
@@ -31,6 +32,7 @@ export function SessionList({
   grouped = false,
   showPath = false,
   emptyState,
+  currency = "USD",
 }: {
   sessions: SessionRow[];
   items: ItemOption[];
@@ -39,6 +41,7 @@ export function SessionList({
   grouped?: boolean;
   showPath?: boolean;
   emptyState?: React.ReactNode;
+  currency?: string;
 }) {
   const router = useRouter();
   const { openManualTime } = useQuickActions();
@@ -83,9 +86,15 @@ export function SessionList({
           {formatInTimeZone(new Date(session.startTime), timezone, "h:mm a")} –{" "}
           {formatInTimeZone(new Date(session.endTime), timezone, "h:mm a")}
         </p>
+        <p className={cn("text-[9px] font-semibold", session.billable ? "text-success" : "text-muted-2")}>
+          {session.billable ? `${formatMoney(session.billableAmountCents, currency)} billable` : "Non-billable"}
+        </p>
       </div>
       <div className="text-right sm:hidden">
         <p className="text-[12px] font-semibold tabular-nums">{formatDuration(session.durationSeconds, { showSeconds: true })}</p>
+        {session.billable ? (
+          <p className="text-[9px] font-semibold text-success">{formatMoney(session.billableAmountCents, currency)}</p>
+        ) : null}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

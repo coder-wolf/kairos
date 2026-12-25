@@ -8,6 +8,8 @@ import { requireWorkspace, revalidateApp } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { deleteAccountForUser } from "@/lib/account-deletion";
 import { createSession, deleteSession, setThemeCookie } from "@/lib/session";
+import { isSupportedCurrency, MAX_HOURLY_RATE_CENTS } from "@/lib/billing-rates";
+import { trimIcon } from "@/lib/utils";
 
 export async function updateProfile(input: ProfileInput): Promise<ActionResult> {
   const { user } = await requireWorkspace();
@@ -64,9 +66,29 @@ export async function updateWorkspace(input: WorkspaceInput): Promise<ActionResu
   if (name.length < 2) return { ok: false, error: "Workspace names need at least 2 characters." };
   if (name.length > 48) return { ok: false, error: "Keep the workspace name under 48 characters." };
 
+  if (input.currency !== undefined && !isSupportedCurrency(input.currency)) {
+    return { ok: false, error: "Choose a supported currency." };
+  }
+  if (
+    input.defaultHourlyRateCents !== undefined &&
+    input.defaultHourlyRateCents !== null &&
+    (!Number.isInteger(input.defaultHourlyRateCents) ||
+      input.defaultHourlyRateCents < 0 ||
+      input.defaultHourlyRateCents > MAX_HOURLY_RATE_CENTS)
+  ) {
+    return { ok: false, error: "Enter a valid default hourly rate." };
+  }
+
   await db.workspace.update({
     where: { id: user.workspace!.id },
-    data: { name, icon: input.icon?.trim().slice(0, 4) || null },
+    data: {
+      name,
+      icon: trimIcon(input.icon),
+      ...(input.currency !== undefined ? { currency: input.currency } : {}),
+      ...(input.defaultHourlyRateCents !== undefined
+        ? { defaultHourlyRateCents: input.defaultHourlyRateCents }
+        : {}),
+    },
   });
 
   revalidateApp();

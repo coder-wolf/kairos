@@ -104,6 +104,8 @@ export function QuickActionsProvider({
         items={items}
         initial={initialItem}
         defaultParentId={itemDialog.parentId ?? null}
+        currency={user.workspace.currency}
+        defaultHourlyRateCents={user.workspace.defaultHourlyRateCents}
       />
       <GoalDialog
         open={goalDialog.open}
@@ -125,6 +127,8 @@ export function QuickActionsProvider({
         defaultDurationMinutes={timeDialog.durationMinutes}
         timezone={timeDialog.timezone ?? user.timezone}
         todayKey={todayKey}
+        currency={user.workspace.currency}
+        defaultHourlyRateCents={user.workspace.defaultHourlyRateCents}
       />
       <CommandPalette
         open={commandOpen}

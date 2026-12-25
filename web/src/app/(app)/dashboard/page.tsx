@@ -352,7 +352,7 @@ export default async function DashboardPage() {
               <RhythmCard week={weekBreakdown} month={monthBreakdown} />
             </div>
             <div className="order-6 min-w-0 xl:order-none">
-              <RecentSessionsCard sessions={recentRows} timezone={tz} />
+              <RecentSessionsCard sessions={recentRows} timezone={tz} currency={user.workspace.currency} />
             </div>
             </div>
 

@@ -7,6 +7,7 @@ import {
   CalendarDays,
   ChevronRight,
   Clock3,
+  DollarSign,
   Flame,
   Layers,
   Target,
@@ -32,6 +33,7 @@ import {
   type RangePreset,
 } from "@/lib/time";
 import { cn, formatDuration, paletteColor, pluralize } from "@/lib/utils";
+import { calculateBillableAmount, formatDecimalHours, formatMoney } from "@/lib/billing-rates";
 
 export const metadata: Metadata = { title: "Analytics" };
 
@@ -127,6 +129,38 @@ export default async function AnalyticsPage({
   const currentTotal = totalSeconds(currentSessions, range.start, range.end);
   const previousTotal = totalSeconds(previousSessions, range.prevStart, range.prevEnd);
   const change = percentChange(currentTotal, previousTotal);
+
+  const billableSessions = currentSessions.filter((session) => session.billable);
+  const billableSeconds = totalSeconds(billableSessions, range.start, range.end);
+  const billableAmountCents = billableSessions.reduce((acc, session) => {
+    const overlap = overlapSeconds(session.startTime, session.endTime, range.start, range.end);
+    return acc + calculateBillableAmount(overlap, session.hourlyRateCents, true);
+  }, 0);
+  const internalSeconds = Math.max(0, currentTotal - billableSeconds);
+  const billableShare = currentTotal > 0 ? billableSeconds / currentTotal : 0;
+  const effectiveRateCents =
+    billableSeconds > 0 ? Math.round(billableAmountCents / (billableSeconds / 3600)) : null;
+  const billableByItem = new Map<string, { seconds: number; cents: number }>();
+  for (const session of billableSessions) {
+    const overlap = overlapSeconds(session.startTime, session.endTime, range.start, range.end);
+    if (overlap <= 0) continue;
+    const entry = billableByItem.get(session.itemId) ?? { seconds: 0, cents: 0 };
+    entry.seconds += overlap;
+    entry.cents += calculateBillableAmount(overlap, session.hourlyRateCents, true);
+    billableByItem.set(session.itemId, entry);
+  }
+  const topBillableItems = Array.from(billableByItem.entries())
+    .map(([itemId, entry]) => {
+      const item = items.find((candidate) => candidate.id === itemId);
+      return {
+        id: itemId,
+        name: item?.name ?? "Unknown item",
+        color: item?.color ?? "var(--muted-2)",
+        ...entry,
+      };
+    })
+    .sort((a, b) => b.cents - a.cents || b.seconds - a.seconds)
+    .slice(0, 5);
 
   const cappedEnd = new Date(Math.min(range.end.getTime(), today.end.getTime()));
   const cappedRange = { ...range, end: cappedEnd > range.start ? cappedEnd : range.end };
@@ -347,6 +381,93 @@ export default async function AnalyticsPage({
           </div>
         ))}
       </div>
+
+      <section className="card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <DollarSign className="h-4 w-4 text-success" />
+              <h2 className="text-sm font-bold tracking-tight">Billable work</h2>
+            </div>
+            <p className="text-[11px] text-muted">
+              {range.label}
+              {selectedItem ? ` · ${selectedItem.name}` : " · whole workspace"}
+            </p>
+          </div>
+          <Badge tone={billableShare > 0 ? "success" : "neutral"}>
+            {Math.round(billableShare * 100)}% billable
+          </Badge>
+        </div>
+        <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-border bg-surface-2/40 p-3.5">
+              <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2">Billable time</p>
+              <p className="mt-1 text-[20px] font-extrabold tracking-[-0.03em]">
+                {formatDuration(billableSeconds, { zero: "0h" })}
+              </p>
+              <p className="text-[10px] text-muted-2">{formatDecimalHours(billableSeconds)} hours · {Math.round(billableShare * 100)}% of tracked</p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface-2/40 p-3.5">
+              <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2">Billable value</p>
+              <p className="mt-1 text-[20px] font-extrabold tracking-[-0.03em] text-success">
+                {formatMoney(billableAmountCents, user.workspace.currency)}
+              </p>
+              <p className="text-[10px] text-muted-2">from session snapshots</p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface-2/40 p-3.5">
+              <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2">Effective rate</p>
+              <p className="mt-1 text-[20px] font-extrabold tracking-[-0.03em]">
+                {effectiveRateCents === null ? "—" : `${formatMoney(effectiveRateCents, user.workspace.currency)}/hr`}
+              </p>
+              <p className="text-[10px] text-muted-2">per billable hour</p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface-2/40 p-3.5">
+              <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2">Internal time</p>
+              <p className="mt-1 text-[20px] font-extrabold tracking-[-0.03em]">
+                {formatDuration(internalSeconds, { zero: "0h" })}
+              </p>
+              <p className="text-[10px] text-muted-2">non-billable tracked</p>
+            </div>
+          </div>
+          <div className="rounded-xl border border-border bg-surface-2/25 p-4">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-2">Top billable projects</p>
+            {topBillableItems.length === 0 ? (
+              <p className="mt-3 text-[11px] leading-5 text-muted">
+                No billable time in this range. Mark a project billable in Edit details, or toggle an entry while tracking.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-3">
+                {topBillableItems.map((entry) => (
+                  <div key={entry.id}>
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: entry.color }} />
+                        <span className="truncate font-semibold">{entry.name}</span>
+                      </span>
+                      <span className="shrink-0 font-bold tabular-nums text-success">
+                        {formatMoney(entry.cents, user.workspace.currency)}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3">
+                        <div
+                          className="h-full rounded-full bg-success"
+                          style={{
+                            width: `${Math.max(2, (entry.cents / Math.max(1, topBillableItems[0].cents)) * 100)}%`,
+                          }}
+                        />
+                      </div>
+                      <span className="w-14 text-right text-[9px] font-semibold tabular-nums text-muted-2">
+                        {formatDuration(entry.seconds)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_370px]">
         <section className="card overflow-hidden">

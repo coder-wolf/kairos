@@ -44,7 +44,13 @@ export function toUserSummary(user: {
   timerReminderMinutes: number;
   timerReminderRepeatMinutes: number;
   billing?: { status: string; endsAt: Date | null; currentPeriodEnd: Date | null; renewsAt: Date | null } | null;
-  workspace: { id: string; name: string; icon: string | null };
+  workspace: {
+    id: string;
+    name: string;
+    icon: string | null;
+    currency: string;
+    defaultHourlyRateCents: number | null;
+  };
 }): UserSummary {
   const plan = planSummary(isBillingEntitled(user.billing));
   return {
@@ -64,6 +70,8 @@ export function toUserSummary(user: {
       id: user.workspace.id,
       name: user.workspace.name,
       icon: user.workspace.icon,
+      currency: user.workspace.currency,
+      defaultHourlyRateCents: user.workspace.defaultHourlyRateCents,
     },
   };
 }
@@ -87,6 +95,8 @@ export function toTimerSnapshot(
     elapsedSeconds: Math.floor(timer.accumulatedSeconds + runningSeconds),
     description: timer.description,
     source: timer.source,
+    billable: timer.billable ?? false,
+    hourlyRateCents: timer.hourlyRateCents ?? null,
   };
 }
 
@@ -128,6 +138,8 @@ export function toItemOptions(items: Item[]): ItemOption[] {
     description: item.description,
     icon: item.icon,
     isSystem: item.isSystem,
+    billable: item.billable ?? null,
+    hourlyRateCents: item.hourlyRateCents ?? null,
     archivedAt: item.archivedAt ? item.archivedAt.toISOString() : null,
   }));
 }
@@ -166,6 +178,9 @@ export function toSessionRows(sessions: Array<{
   durationSeconds: number;
   description: string | null;
   source: SessionRow["source"];
+  billable?: boolean;
+  hourlyRateCents?: number | null;
+  billableAmountCents?: number | null;
 }>, items: Item[]): SessionRow[] {
   return sessions.map((session) => ({
     id: session.id,
@@ -180,5 +195,8 @@ export function toSessionRows(sessions: Array<{
     durationSeconds: session.durationSeconds,
     description: session.description,
     source: session.source,
+    billable: Boolean(session.billable),
+    hourlyRateCents: session.hourlyRateCents ?? null,
+    billableAmountCents: session.billableAmountCents ?? 0,
   }));
 }

@@ -32,6 +32,13 @@ export function randomItemEmoji() {
   return ITEM_EMOJIS[Math.floor(Math.random() * ITEM_EMOJIS.length)];
 }
 
+/** Limit icons by Unicode code point so multi-part emoji never get split into invalid UTF-16. */
+export function trimIcon(value: string | null | undefined) {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  return Array.from(trimmed).slice(0, 4).join("");
+}
+
 export const ITEM_PALETTE = [
   "#6366f1",
   "#8b5cf6",

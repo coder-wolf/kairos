@@ -18,6 +18,8 @@ export type ItemInput = {
   description?: string;
   color?: string | null;
   icon?: string | null;
+  billable?: boolean | null;
+  hourlyRateCents?: number | null;
 };
 
 export type GoalInput = {
@@ -41,6 +43,8 @@ export type SessionInput = {
   durationMinutes: number;
   description?: string;
   source?: SessionSource;
+  billable?: boolean;
+  hourlyRateCents?: number | null;
   /** Timezone the date and startTime were entered in; defaults to the saved user timezone. */
   timezone?: string;
 };
@@ -54,6 +58,8 @@ export type ProfileInput = {
 export type WorkspaceInput = {
   name: string;
   icon?: string;
+  currency?: string;
+  defaultHourlyRateCents?: number | null;
 };
 
 export type PreferencesInput = {

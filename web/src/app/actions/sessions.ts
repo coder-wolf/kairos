@@ -7,11 +7,26 @@ import { db } from "@/lib/db";
 import { UNASSIGNED_ITEM_ID } from "@/lib/action-types";
 import { ensureUnassignedItem } from "@/lib/system-items";
 import { getPlanForUser } from "@/lib/billing";
+import { getBillingContext, isValidHourlyRateCents, resolveSessionBilling } from "@/lib/session-billing";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 class SessionInputError extends Error {}
+
+function validateBillingInput(input: SessionInput) {
+  if (input.billable !== undefined && typeof input.billable !== "boolean") {
+    return "Choose a valid billing option.";
+  }
+  if (
+    input.hourlyRateCents !== undefined &&
+    input.hourlyRateCents !== null &&
+    !isValidHourlyRateCents(input.hourlyRateCents)
+  ) {
+    return "Enter a valid hourly rate.";
+  }
+  return null;
+}
 
 function isValidTimezone(value: string) {
   try {
@@ -67,8 +82,16 @@ export async function createSession(input: SessionInput): Promise<ActionResult> 
         });
   if (!item) return { ok: false, error: "Pick an item to track time against." };
 
+  const billingError = validateBillingInput(input);
+  if (billingError) return { ok: false, error: billingError };
+
   try {
     const times = parseSessionTimes(input, resolveSessionTimezone(input, user.timezone));
+    const billingContext = await getBillingContext(workspace.id);
+    const billing = resolveSessionBilling(billingContext, item.id, times.durationSeconds, {
+      billable: input.billable,
+      hourlyRateCents: input.hourlyRateCents,
+    });
     const session = await db.timeSession.create({
       data: {
         userId: user.id,
@@ -79,6 +102,7 @@ export async function createSession(input: SessionInput): Promise<ActionResult> 
         durationSeconds: times.durationSeconds,
         description: input.description?.trim().slice(0, 280) || null,
         source: "MANUAL",
+        ...billing,
       },
     });
 
@@ -106,8 +130,19 @@ export async function updateSession(input: SessionInput): Promise<ActionResult> 
         });
   if (!item) return { ok: false, error: "Pick a valid item." };
 
+  const billingError = validateBillingInput(input);
+  if (billingError) return { ok: false, error: billingError };
+
   try {
     const times = parseSessionTimes(input, resolveSessionTimezone(input, user.timezone));
+    const billingContext = await getBillingContext(workspace.id);
+    const billing = resolveSessionBilling(
+      billingContext,
+      item.id,
+      times.durationSeconds,
+      { billable: input.billable, hourlyRateCents: input.hourlyRateCents },
+      { billable: existing.billable, hourlyRateCents: existing.hourlyRateCents },
+    );
     await db.timeSession.update({
       where: { id: existing.id },
       data: {
@@ -116,6 +151,7 @@ export async function updateSession(input: SessionInput): Promise<ActionResult> 
         endTime: times.endTime,
         durationSeconds: times.durationSeconds,
         description: input.description?.trim().slice(0, 280) || null,
+        ...billing,
       },
     });
 
@@ -168,6 +204,8 @@ export async function createPomodoroSession(input: {
   });
   if (duplicate) return { ok: true, id: duplicate.id };
 
+  const billingContext = await getBillingContext(workspace.id);
+  const billing = resolveSessionBilling(billingContext, item.id, durationSeconds);
   const session = await db.timeSession.create({
     data: {
       userId: user.id,
@@ -178,6 +216,7 @@ export async function createPomodoroSession(input: {
       durationSeconds,
       description: input.description?.trim().slice(0, 280) || "Pomodoro focus",
       source: "POMODORO",
+      ...billing,
     },
   });
 

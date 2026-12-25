@@ -12,6 +12,12 @@ import { Select, Textarea } from "@/components/ui/input";
 import { flattenItemOptions } from "@/lib/item-options";
 import type { ItemOption } from "@/lib/types";
 import { cn, formatClock, formatDuration } from "@/lib/utils";
+import {
+  calculateBillableAmount,
+  formatHourlyRate,
+  formatMoney,
+  resolveItemBilling,
+} from "@/lib/billing-rates";
 
 type Mode = "timer" | "pomodoro";
 type StatusTone = "success" | "warning" | "muted";
@@ -126,13 +132,40 @@ function SessionFields({
   );
 }
 
-function TimerContent({ items }: { items: ItemOption[] }) {
-  const { timer, elapsed, pending, pause, resume, stop, start, changeItem, setDescription } = useTimer();
+function TimerContent({
+  items,
+  defaultHourlyRateCents,
+}: {
+  items: ItemOption[];
+  defaultHourlyRateCents: number | null;
+}) {
+  const {
+    timer,
+    elapsed,
+    pending,
+    pause,
+    resume,
+    stop,
+    start,
+    changeItem,
+    setDescription,
+    setBillable,
+    currency,
+  } = useTimer();
   const [selectedId, setSelectedId] = React.useState("");
   const [details, setDetails] = React.useState("");
   const active = Boolean(timer);
   const color = timer?.itemColor ?? "var(--primary)";
   const projectId = active ? (timer?.isUnassigned ? "" : timer?.itemId ?? "") : selectedId;
+  const previewBilling = resolveItemBilling(items, selectedId || null, {
+    currency,
+    defaultHourlyRateCents,
+  });
+  const currentBillable = active ? Boolean(timer?.billable) : previewBilling.billable;
+  const currentRateCents = active ? (timer?.hourlyRateCents ?? null) : previewBilling.hourlyRateCents;
+  const liveAmountCents = active
+    ? calculateBillableAmount(elapsed, currentRateCents, currentBillable)
+    : 0;
 
   /* eslint-disable react-hooks/set-state-in-effect -- following the active timer */
   React.useEffect(() => {
@@ -210,6 +243,47 @@ function TimerContent({ items }: { items: ItemOption[] }) {
         }}
         detailsPlaceholder="What are you working on?"
       />
+
+      <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-surface-2/50 px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-[12px] font-bold">
+            Billing{" "}
+            <span className={cn("ml-1 text-[10px] font-semibold", currentBillable ? "text-success" : "text-muted")}>
+              {currentBillable ? "Billable" : "Non-billable"}
+            </span>
+          </p>
+          <p className="mt-0.5 truncate text-[10.5px] text-muted">
+            {formatHourlyRate(currentRateCents, currency)}
+            {active && currentBillable ? ` · ${formatMoney(liveAmountCents, currency)} so far` : ""}
+            {!active ? " · from project" : ""}
+          </p>
+        </div>
+        {active ? (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={currentBillable}
+            aria-label="Toggle billable for this timer"
+            disabled={pending}
+            onClick={() => setBillable(!currentBillable)}
+            className={cn(
+              "relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-60",
+              currentBillable ? "border-primary bg-primary/30" : "border-border bg-surface-2",
+            )}
+          >
+            <span
+              className={cn(
+                "absolute top-0.5 h-4.5 w-4.5 rounded-full transition-all",
+                currentBillable ? "left-[22px] bg-primary" : "left-0.5 bg-muted",
+              )}
+            />
+          </button>
+        ) : (
+          <span className="shrink-0 rounded-full border border-border bg-surface px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2">
+            {currentBillable ? "Billable" : "Internal"}
+          </span>
+        )}
+      </div>
 
       <div className="flex items-center gap-2">
         {!active ? (
@@ -421,7 +495,15 @@ function PomodoroContent({ items }: { items: ItemOption[] }) {
   );
 }
 
-export function TimerStudio({ items, initialMode }: { items: ItemOption[]; initialMode?: Mode }) {
+export function TimerStudio({
+  items,
+  initialMode,
+  defaultHourlyRateCents,
+}: {
+  items: ItemOption[];
+  initialMode?: Mode;
+  defaultHourlyRateCents: number | null;
+}) {
   const [mode, setMode] = React.useState<Mode>(initialMode ?? "timer");
   const timer = useTimer();
   const pomodoro = usePomodoro();
@@ -501,7 +583,11 @@ export function TimerStudio({ items, initialMode }: { items: ItemOption[]; initi
           </div>
         </div>
 
-        <div className="relative flex flex-1 items-center p-5 md:p-7">{isPomodoro ? <PomodoroContent items={items} /> : <TimerContent items={items} />}</div>
+        <div className="relative flex flex-1 items-center p-5 md:p-7">{isPomodoro ? (
+            <PomodoroContent items={items} />
+          ) : (
+            <TimerContent items={items} defaultHourlyRateCents={defaultHourlyRateCents} />
+          )}</div>
       </section>
 
       {isPomodoro && pomodoro.isPro ? <PomodoroSettingsPanel /> : null}

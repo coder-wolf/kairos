@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/context-menu";
 import { endOfDayKey, startOfDayKey } from "@/lib/time";
 import type { SessionRow } from "@/lib/types";
+import { calculateBillableAmount } from "@/lib/billing-rates";
 import { cn, formatDuration } from "@/lib/utils";
 
 const ROW_HEIGHT = 56;
@@ -110,6 +111,9 @@ export function DayTimeline({
       durationSeconds: Math.round(elapsed),
       description: timer.description ?? null,
       source: timer.source,
+      billable: timer.billable,
+      hourlyRateCents: timer.hourlyRateCents,
+      billableAmountCents: calculateBillableAmount(Math.round(elapsed), timer.hourlyRateCents, timer.billable),
     };
   }, [timer, elapsed]);
   const router = useRouter();

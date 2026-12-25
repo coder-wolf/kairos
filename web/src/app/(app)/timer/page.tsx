@@ -58,7 +58,13 @@ export default async function TimerPage({
       </header>
 
       <TimerTabs
-        timer={<TimerStudio items={itemOptions} initialMode={requestedMode} />}
+        timer={
+          <TimerStudio
+            items={itemOptions}
+            initialMode={requestedMode}
+            defaultHourlyRateCents={user.workspace.defaultHourlyRateCents}
+          />
+        }
         calendar={<DayTimeline sessions={rows} todayKey={todayKey} timezone={user.timezone} fill />}
       />
     </div>

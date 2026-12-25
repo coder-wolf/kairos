@@ -7,7 +7,8 @@ import { getSubtreeIds } from "@/lib/items";
 import { FREE_ITEM_LIMIT } from "@/lib/plan";
 import { elapsedSeconds, finalizeTimer, getTimer, snapshot, stopTimerForUser } from "@/lib/timer-service";
 import { ensureUnassignedItem } from "@/lib/system-items";
-import { ITEM_PALETTE, randomItemEmoji } from "@/lib/utils";
+import { ITEM_PALETTE, randomItemEmoji, trimIcon } from "@/lib/utils";
+import { getBillingContext, isValidHourlyRateCents, resolveSessionBilling } from "@/lib/session-billing";
 
 export type DesktopError = { error: string; status: number };
 
@@ -41,7 +42,7 @@ export async function desktopMe(userId: string, workspaceId: string) {
 
   const workspace = await db.workspace.findUnique({
     where: { id: workspaceId },
-    select: { id: true, name: true, icon: true },
+    select: { id: true, name: true, icon: true, currency: true, defaultHourlyRateCents: true },
   });
   if (!workspace) return fail("Workspace not found.", 404);
 
@@ -112,6 +113,8 @@ export async function desktopItems(workspaceId: string) {
       icon: true,
       color: true,
       isSystem: true,
+      billable: true,
+      hourlyRateCents: true,
       archivedAt: true,
       sortOrder: true,
     },
@@ -128,6 +131,8 @@ const ITEM_SELECT = {
   icon: true,
   color: true,
   isSystem: true,
+  billable: true,
+  hourlyRateCents: true,
   archivedAt: true,
   sortOrder: true,
 } as const;
@@ -139,7 +144,23 @@ type ItemWriteInput = {
   icon?: string | null;
   description?: string | null;
   type?: string | null;
+  billable?: boolean | null;
+  hourlyRateCents?: number | null;
 };
+
+function validateItemBilling(input: { billable?: boolean | null; hourlyRateCents?: number | null }) {
+  if (input.billable !== undefined && input.billable !== null && typeof input.billable !== "boolean") {
+    return fail("Choose a valid billing mode.");
+  }
+  if (
+    input.hourlyRateCents !== undefined &&
+    input.hourlyRateCents !== null &&
+    !isValidHourlyRateCents(input.hourlyRateCents)
+  ) {
+    return fail("Enter a valid hourly rate.");
+  }
+  return null;
+}
 
 function validColor(value?: string | null) {
   return value && /^#[0-9a-fA-F]{6}$/.test(value) ? value : null;
@@ -153,6 +174,8 @@ export async function desktopCreateItem(
   const name = (input.name ?? "").trim();
   if (!name) return fail("Give this project a name.");
   if (name.length > 80) return fail("Keep names under 80 characters.");
+  const billingError = validateItemBilling(input);
+  if (billingError) return billingError;
 
   const plan = await getPlanForUser(userId);
   if (!plan.isPro) {
@@ -188,8 +211,10 @@ export async function desktopCreateItem(
       type,
       description: input.description?.trim().slice(0, 1000) || null,
       color: validColor(input.color) ?? ITEM_PALETTE[siblings % ITEM_PALETTE.length],
-      icon: input.icon?.trim().slice(0, 4) || randomItemEmoji(),
+      icon: trimIcon(input.icon) || randomItemEmoji(),
       sortOrder: siblings,
+      billable: input.billable ?? null,
+      hourlyRateCents: input.hourlyRateCents ?? null,
     },
     select: ITEM_SELECT,
   });
@@ -208,6 +233,8 @@ export async function desktopUpdateItem(
   const name = (input.name ?? existing.name).trim();
   if (!name) return fail("Give this project a name.");
   if (name.length > 80) return fail("Keep names under 80 characters.");
+  const billingError = validateItemBilling(input);
+  if (billingError) return billingError;
 
   let parentId = existing.parentId;
   let sortOrder = existing.sortOrder;
@@ -251,7 +278,10 @@ export async function desktopUpdateItem(
       icon:
         input.icon === undefined
           ? existing.icon
-          : input.icon?.trim().slice(0, 4) || null,
+          : trimIcon(input.icon),
+      billable: input.billable === undefined ? existing.billable : input.billable,
+      hourlyRateCents:
+        input.hourlyRateCents === undefined ? existing.hourlyRateCents : input.hourlyRateCents,
     },
     select: ITEM_SELECT,
   });
@@ -337,6 +367,8 @@ export async function desktopStartTimer(
   // Starting with time already on the clock simply begins that far in the past.
   const now = new Date();
   const startedAt = new Date(now.getTime() - offset * 1000);
+  const billingContext = await getBillingContext(workspaceId);
+  const billing = resolveSessionBilling(billingContext, item.id, 3600);
   const timer = await db.timerState.create({
     data: {
       userId,
@@ -347,6 +379,8 @@ export async function desktopStartTimer(
       accumulatedSeconds: 0,
       description: description?.trim().slice(0, 280) || null,
       source: "TIMER",
+      billable: billing.billable,
+      hourlyRateCents: billing.hourlyRateCents,
     },
     include: { item: true },
   });
@@ -408,6 +442,14 @@ export async function desktopUpdateTimer(
     itemId = item.id;
   }
 
+  const billingUpdate: { billable?: boolean; hourlyRateCents?: number | null } = {};
+  if (itemId !== existing.itemId || existing.billable === null || existing.hourlyRateCents === null) {
+    const billingContext = await getBillingContext(workspaceId);
+    const billing = resolveSessionBilling(billingContext, itemId, 3600);
+    billingUpdate.billable = billing.billable;
+    billingUpdate.hourlyRateCents = billing.hourlyRateCents;
+  }
+
   // Rewriting the elapsed time slides the whole entry, so the start the user
   // sees on the timer is the start the finished session will carry.
   let correction: {
@@ -450,6 +492,7 @@ export async function desktopUpdateTimer(
     where: { id: existing.id },
     data: {
       itemId,
+      ...billingUpdate,
       ...(correction ?? {}),
       ...(input.description !== undefined
         ? { description: input.description.trim().slice(0, 280) || null }
@@ -484,6 +527,9 @@ export async function desktopSessions(workspaceId: string, from: Date, to: Date)
       durationSeconds: session.durationSeconds,
       description: session.description,
       source: session.source,
+      billable: session.billable,
+      hourlyRateCents: session.hourlyRateCents,
+      billableAmountCents: session.billableAmountCents ?? 0,
     })),
   };
 }
@@ -507,6 +553,8 @@ export async function desktopSavePomodoro(
     : await ensureUnassignedItem(workspaceId);
   if (!item) return fail("Choose a valid project.");
 
+  const billingContext = await getBillingContext(workspaceId);
+  const billing = resolveSessionBilling(billingContext, item.id, duration);
   const session = await db.timeSession.create({
     data: {
       userId,
@@ -517,6 +565,7 @@ export async function desktopSavePomodoro(
       durationSeconds: duration,
       description: input.description?.trim().slice(0, 280) || "Pomodoro focus",
       source: "POMODORO",
+      ...billing,
     },
   });
   return { id: session.id };
@@ -551,14 +600,36 @@ async function resolveDesktopItem(
 export async function desktopCreateSession(
   userId: string,
   workspaceId: string,
-  input: { itemId?: string | null; startTime: string; endTime: string; description?: string },
+  input: {
+    itemId?: string | null;
+    startTime: string;
+    endTime: string;
+    description?: string;
+    billable?: boolean;
+    hourlyRateCents?: number | null;
+  },
 ) {
   const range = parseDesktopRange(input.startTime, input.endTime);
   if (!range) return fail("That entry's time range is invalid.");
+  if (input.billable !== undefined && typeof input.billable !== "boolean") {
+    return fail("Choose a valid billing option.");
+  }
+  if (
+    input.hourlyRateCents !== undefined &&
+    input.hourlyRateCents !== null &&
+    !isValidHourlyRateCents(input.hourlyRateCents)
+  ) {
+    return fail("Enter a valid hourly rate.");
+  }
 
   const item = await resolveDesktopItem(workspaceId, input.itemId);
   if (!item) return fail("That project no longer exists.");
 
+  const billingContext = await getBillingContext(workspaceId);
+  const billing = resolveSessionBilling(billingContext, item.id, range.durationSeconds, {
+    billable: input.billable,
+    hourlyRateCents: input.hourlyRateCents,
+  });
   const session = await db.timeSession.create({
     data: {
       userId,
@@ -569,6 +640,7 @@ export async function desktopCreateSession(
       durationSeconds: range.durationSeconds,
       description: input.description?.trim().slice(0, 280) || null,
       source: "MANUAL",
+      ...billing,
     },
   });
   return { id: session.id };
@@ -578,10 +650,27 @@ export async function desktopUpdateSession(
   userId: string,
   workspaceId: string,
   id: string,
-  input: { itemId?: string | null; startTime?: string; endTime?: string; description?: string },
+  input: {
+    itemId?: string | null;
+    startTime?: string;
+    endTime?: string;
+    description?: string;
+    billable?: boolean;
+    hourlyRateCents?: number | null;
+  },
 ) {
   const existing = await db.timeSession.findFirst({ where: { id, workspaceId } });
   if (!existing) return fail("That entry no longer exists.", 404);
+  if (input.billable !== undefined && typeof input.billable !== "boolean") {
+    return fail("Choose a valid billing option.");
+  }
+  if (
+    input.hourlyRateCents !== undefined &&
+    input.hourlyRateCents !== null &&
+    !isValidHourlyRateCents(input.hourlyRateCents)
+  ) {
+    return fail("Enter a valid hourly rate.");
+  }
 
   const startTime = input.startTime ?? existing.startTime.toISOString();
   const endTime = input.endTime ?? existing.endTime.toISOString();
@@ -591,6 +680,14 @@ export async function desktopUpdateSession(
   const item = await resolveDesktopItem(workspaceId, input.itemId, existing.itemId);
   if (!item) return fail("That project no longer exists.");
 
+  const billingContext = await getBillingContext(workspaceId);
+  const billing = resolveSessionBilling(
+    billingContext,
+    item.id,
+    range.durationSeconds,
+    { billable: input.billable, hourlyRateCents: input.hourlyRateCents },
+    { billable: existing.billable, hourlyRateCents: existing.hourlyRateCents },
+  );
   const session = await db.timeSession.update({
     where: { id: existing.id },
     data: {
@@ -598,6 +695,7 @@ export async function desktopUpdateSession(
       startTime: range.start,
       endTime: range.end,
       durationSeconds: range.durationSeconds,
+      ...billing,
       ...(input.description !== undefined
         ? { description: input.description.trim().slice(0, 280) || null }
         : {}),

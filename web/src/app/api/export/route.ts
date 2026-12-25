@@ -50,6 +50,8 @@ export async function GET() {
     workspace: {
       name: user.workspace.name,
       icon: user.workspace.icon,
+      currency: user.workspace.currency,
+      defaultHourlyRateCents: user.workspace.defaultHourlyRateCents,
       items: user.workspace.items.map((item) => ({
         id: item.id,
         parentId: item.parentId,
@@ -57,6 +59,8 @@ export async function GET() {
         type: item.type,
         description: item.description,
         color: item.color,
+        billable: item.billable,
+        hourlyRateCents: item.hourlyRateCents,
         archivedAt: item.archivedAt,
         createdAt: item.createdAt,
       })),
@@ -81,6 +85,9 @@ export async function GET() {
         durationSeconds: entry.durationSeconds,
         description: entry.description,
         source: entry.source,
+        billable: entry.billable,
+        hourlyRateCents: entry.hourlyRateCents,
+        billableAmountCents: entry.billableAmountCents,
       })),
     },
   };

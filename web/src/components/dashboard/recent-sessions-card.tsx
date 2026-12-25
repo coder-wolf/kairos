@@ -13,9 +13,11 @@ const INITIAL_VISIBLE = 6;
 export function RecentSessionsCard({
   sessions,
   timezone,
+  currency = "USD",
 }: {
   sessions: SessionRow[];
   timezone: string;
+  currency?: string;
 }) {
   const [expanded, setExpanded] = useStoredState("kairos:dashboard:recent-expanded", false);
   const visible = expanded ? sessions : sessions.slice(0, INITIAL_VISIBLE);
@@ -34,6 +36,7 @@ export function RecentSessionsCard({
       <SessionTable
         sessions={visible}
         timezone={timezone}
+        currency={currency}
         compact
         emptyState={
           <div className="px-5 py-10 text-center">

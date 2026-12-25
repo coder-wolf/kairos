@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { SessionRow } from "@/lib/types";
 import { formatDuration } from "@/lib/utils";
+import { formatHourlyRate, formatMoney } from "@/lib/billing-rates";
 
 function sourceBadge(source: SessionRow["source"]) {
   if (source === "TIMER") return { label: "Timer", icon: Timer, color: "var(--primary)" };
@@ -38,11 +39,13 @@ export function SessionTable({
   timezone,
   emptyState,
   compact = false,
+  currency = "USD",
 }: {
   sessions: SessionRow[];
   timezone: string;
   emptyState?: React.ReactNode;
   compact?: boolean;
+  currency?: string;
 }) {
   const router = useRouter();
   const { openManualTime } = useQuickActions();
@@ -64,6 +67,7 @@ export function SessionTable({
               {!compact ? <th className="px-3 py-2.5 text-left">Description</th> : null}
               {!compact ? <th className="px-3 py-2.5 text-left">Type</th> : null}
               <th className={compact ? "px-3 py-2 text-right" : "px-3 py-2.5 text-right"}>Duration</th>
+              {!compact ? <th className="px-3 py-2.5 text-right">Billing</th> : null}
               <th className="w-9 px-2 py-2" />
             </tr>
           </thead>
@@ -128,7 +132,31 @@ export function SessionTable({
                   ) : null}
                   <td className={compact ? "whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums" : "whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums"}>
                     {formatDuration(session.durationSeconds, { showSeconds: true })}
+                    {compact && session.billable ? (
+                      <span className="block text-[9px] font-semibold text-success">
+                        {formatMoney(session.billableAmountCents, currency)}
+                      </span>
+                    ) : null}
                   </td>
+                  {!compact ? (
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right">
+                      {session.billable ? (
+                        <>
+                          <span className="inline-flex rounded-full bg-success-soft px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-success">
+                            Billable
+                          </span>
+                          <span
+                            className="mt-0.5 block text-[10px] font-semibold tabular-nums"
+                            title={formatHourlyRate(session.hourlyRateCents, currency)}
+                          >
+                            {formatMoney(session.billableAmountCents, currency)}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-[10px] text-muted-2">Non-billable</span>
+                      )}
+                    </td>
+                  ) : null}
                   <td className="px-2 py-2 text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>

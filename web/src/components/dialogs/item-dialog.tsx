@@ -11,6 +11,13 @@ import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { descendantIds, flattenItemOptions } from "@/lib/item-options";
 import type { ItemOption } from "@/lib/types";
 import { cn, ITEM_PALETTE } from "@/lib/utils";
+import {
+  centsToDollarInput,
+  dollarsToCents,
+  formatHourlyRate,
+  resolveItemBilling,
+  type BillingItem,
+} from "@/lib/billing-rates";
 
 const TYPES = [
   { value: "AREA", label: "Area", icon: Layers },
@@ -24,6 +31,8 @@ type ItemDialogProps = {
   items: ItemOption[];
   initial?: ItemOption | null;
   defaultParentId?: string | null;
+  currency: string;
+  defaultHourlyRateCents: number | null;
 };
 
 export function ItemDialog(props: ItemDialogProps) {
@@ -31,7 +40,14 @@ export function ItemDialog(props: ItemDialogProps) {
   return <ItemDialogBody key={props.initial?.id ?? props.defaultParentId ?? "new"} {...props} />;
 }
 
-function ItemDialogBody({ onOpenChange, items, initial, defaultParentId }: ItemDialogProps) {
+function ItemDialogBody({
+  onOpenChange,
+  items,
+  initial,
+  defaultParentId,
+  currency,
+  defaultHourlyRateCents,
+}: ItemDialogProps) {
   const router = useRouter();
   const [pending, startTransition] = React.useTransition();
   const [name, setName] = React.useState(initial?.name ?? "");
@@ -40,14 +56,52 @@ function ItemDialogBody({ onOpenChange, items, initial, defaultParentId }: ItemD
   const [description, setDescription] = React.useState(initial?.description ?? "");
   const [color, setColor] = React.useState(initial?.color ?? ITEM_PALETTE[(items.length + 1) % ITEM_PALETTE.length]);
   const [icon, setIcon] = React.useState(initial?.icon ?? "");
+  const [billingMode, setBillingMode] = React.useState<"inherit" | "billable" | "nonbillable">(
+    initial?.billable === null || initial?.billable === undefined
+      ? "inherit"
+      : initial.billable
+        ? "billable"
+        : "nonbillable",
+  );
+  const [hourlyRate, setHourlyRate] = React.useState(centsToDollarInput(initial?.hourlyRateCents));
   const [error, setError] = React.useState<string | null>(null);
 
   const blocked = initial ? descendantIds(items, initial.id) : new Set<string>();
   const parentOptions = flattenItemOptions(items).filter((option) => !blocked.has(option.id));
 
+  const parsedBillable = billingMode === "inherit" ? null : billingMode === "billable";
+  const parsedRate = hourlyRate.trim() ? dollarsToCents(hourlyRate) : null;
+  const draftId = initial?.id ?? "__new_item__";
+  const billingItems: BillingItem[] = items.map((item) =>
+    item.id === initial?.id
+      ? {
+          ...item,
+          parentId: parentId || null,
+          billable: parsedBillable,
+          hourlyRateCents: parsedRate,
+        }
+      : item,
+  );
+  if (!initial) {
+    billingItems.push({
+      id: draftId,
+      parentId: parentId || null,
+      billable: parsedBillable,
+      hourlyRateCents: parsedRate,
+    });
+  }
+  const effectiveBilling = resolveItemBilling(billingItems, draftId, {
+    currency,
+    defaultHourlyRateCents,
+  });
+
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+    if (hourlyRate.trim() && parsedRate === null) {
+      setError("Enter a valid hourly rate.");
+      return;
+    }
     startTransition(async () => {
       const payload = {
         id: initial?.id,
@@ -57,6 +111,8 @@ function ItemDialogBody({ onOpenChange, items, initial, defaultParentId }: ItemD
         description,
         color,
         icon: icon || null,
+        billable: parsedBillable,
+        hourlyRateCents: parsedRate,
       };
       const result = initial ? await updateItem(payload) : await createItem(payload);
       if (!result.ok) {
@@ -164,6 +220,73 @@ function ItemDialogBody({ onOpenChange, items, initial, defaultParentId }: ItemD
               className="min-h-20"
             />
           </Field>
+
+          <div className="space-y-3 rounded-xl border border-border bg-surface-2/40 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[12px] font-bold">Billing</p>
+                <p className="mt-0.5 text-[10.5px] leading-4 text-muted">
+                  Defaults for new timer and manual sessions on this item. Existing entries keep their snapshot.
+                </p>
+              </div>
+              <span
+                className={cn(
+                  "shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em]",
+                  effectiveBilling.billable
+                    ? "bg-success-soft text-success"
+                    : "bg-surface-3 text-muted",
+                )}
+              >
+                {effectiveBilling.billable ? "Billable" : "Non-billable"}
+              </span>
+            </div>
+            <div>
+              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-2">Billing mode</p>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { value: "inherit", label: "Inherit" },
+                    { value: "billable", label: "Billable" },
+                    { value: "nonbillable", label: "Non-billable" },
+                  ] as const
+                ).map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setBillingMode(option.value)}
+                    className={cn(
+                      "h-9 rounded-lg border text-[11px] font-semibold transition-colors",
+                      billingMode === option.value
+                        ? "border-primary bg-primary-soft text-primary"
+                        : "border-border bg-surface text-muted hover:bg-surface-2 hover:text-text",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+              <Field label={`Hourly rate (${currency})`} hint="Leave blank to inherit from the parent or workspace default.">
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={hourlyRate}
+                  onChange={(event) => setHourlyRate(event.target.value)}
+                  placeholder="Inherited"
+                />
+              </Field>
+              <p className="rounded-lg border border-border/70 bg-surface px-3 py-2 text-[10.5px] leading-4 text-muted">
+                Effective:{" "}
+                <strong className="font-semibold text-text">
+                  {effectiveBilling.billable ? "Billable" : "Non-billable"}
+                </strong>{" "}
+                · {formatHourlyRate(effectiveBilling.hourlyRateCents, currency)}
+              </p>
+            </div>
+          </div>
 
           <Field label="Color">
             <div className="rounded-xl border border-border bg-surface-2/40 p-3">

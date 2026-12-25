@@ -7,6 +7,7 @@ import { useQuickActions } from "@/components/quick-actions";
 import { useTimer } from "@/components/timer/timer-provider";
 import { addDaysToKey, endOfDayKey, startOfDayKey } from "@/lib/time";
 import type { SessionRow } from "@/lib/types";
+import { calculateBillableAmount } from "@/lib/billing-rates";
 import { cn, formatDuration } from "@/lib/utils";
 
 const HOURS_PER_COLUMN = 12;
@@ -125,6 +126,9 @@ export function TodaySchedule({
       durationSeconds: Math.round(elapsed),
       description: timer.description ?? null,
       source: timer.source,
+      billable: timer.billable,
+      hourlyRateCents: timer.hourlyRateCents,
+      billableAmountCents: calculateBillableAmount(Math.round(elapsed), timer.hourlyRateCents, timer.billable),
     };
   }, [isToday, timer, elapsed]);
 

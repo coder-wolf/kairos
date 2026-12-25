@@ -38,6 +38,7 @@ export function AppShell({
         minutes: user.timerReminderMinutes,
         repeatMinutes: user.timerReminderRepeatMinutes,
       }}
+      currency={user.workspace.currency}
     >
       <PomodoroProvider
         todayKey={todayKey}

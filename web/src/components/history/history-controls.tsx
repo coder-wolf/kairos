@@ -24,6 +24,7 @@ export function HistoryControls({
   view,
   itemId,
   source,
+  billable,
   query,
   day,
   items,
@@ -33,6 +34,7 @@ export function HistoryControls({
   view: "list" | "calendar";
   itemId?: string;
   source?: string;
+  billable?: string;
   query?: string;
   day?: string;
   items: ItemOption[];
@@ -54,6 +56,7 @@ export function HistoryControls({
       view,
       item: itemId,
       source,
+      billable,
       q: query,
       day,
       ...overrides,
@@ -151,6 +154,17 @@ export function HistoryControls({
             <option value="POMODORO">Pomodoro</option>
           </Select>
 
+          <Select
+            value={billable ?? ""}
+            onChange={(event) => push({ billable: event.target.value || undefined, day: undefined, page: undefined })}
+            className="h-9 w-[130px] py-0 text-[11px]"
+            aria-label="Filter by billing"
+          >
+            <option value="">All billing</option>
+            <option value="1">Billable</option>
+            <option value="0">Non-billable</option>
+          </Select>
+
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -175,12 +189,12 @@ export function HistoryControls({
           >
             <ClockPlus className="h-3.5 w-3.5" /> Add time
           </Button>
-          {query || itemId || source || day ? (
+          {query || itemId || source || billable || day ? (
             <Button
               size="sm"
               variant="ghost"
               className="h-9"
-              onClick={() => push({ q: undefined, item: undefined, source: undefined, day: undefined, page: undefined })}
+              onClick={() => push({ q: undefined, item: undefined, source: undefined, billable: undefined, day: undefined, page: undefined })}
             >
               Clear
             </Button>

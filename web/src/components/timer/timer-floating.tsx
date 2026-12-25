@@ -10,6 +10,7 @@ import { RingProgress } from "@/components/ui/progress";
 import { flattenItemOptions } from "@/lib/item-options";
 import type { ItemOption } from "@/lib/types";
 import { cn, formatClock } from "@/lib/utils";
+import { calculateBillableAmount, formatHourlyRate, formatMoney } from "@/lib/billing-rates";
 
 const DIAL_MINUTES = 60;
 
@@ -24,7 +25,20 @@ function mmssFromElapsed(seconds: number) {
 }
 
 export function TimerFloating({ items }: { items: ItemOption[] }) {
-  const { timer, elapsed, pending, pause, resume, stop, changeItem, windowOpen, openWindow, closeWindow } = useTimer();
+  const {
+    timer,
+    elapsed,
+    pending,
+    pause,
+    resume,
+    stop,
+    changeItem,
+    windowOpen,
+    openWindow,
+    closeWindow,
+    setBillable,
+    currency,
+  } = useTimer();
   const [position, setPosition] = React.useState<{ x: number; y: number } | null>(null);
   const [dragging, setDragging] = React.useState(false);
   const dragRef = React.useRef<{
@@ -190,6 +204,7 @@ export function TimerFloating({ items }: { items: ItemOption[] }) {
   const circumference = 2 * Math.PI * radius;
   const options = flattenItemOptions(items);
   const overDial = elapsed > totalSeconds;
+  const billableAmountCents = calculateBillableAmount(elapsed, timer.hourlyRateCents, timer.billable);
 
   return (
     <>
@@ -237,6 +252,7 @@ export function TimerFloating({ items }: { items: ItemOption[] }) {
               </span>
               <span className="block max-w-[150px] truncate text-[10px] font-semibold text-muted">
                 {timer.isUnassigned ? "No project yet" : timer.itemName}
+                {timer.billable ? ` · ${formatMoney(billableAmountCents, currency)}` : ""}
               </span>
               <span suppressHydrationWarning className="block font-mono text-[13px] font-bold tabular-nums">
                 {formatClock(elapsed)}
@@ -422,6 +438,37 @@ export function TimerFloating({ items }: { items: ItemOption[] }) {
                   </option>
                 ))}
               </Select>
+            </div>
+
+            <div className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-2/50 px-3 py-2">
+              <div className="min-w-0">
+                <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2">
+                  Billing · <span className={timer.billable ? "text-success" : "text-muted"}>{timer.billable ? "Billable" : "Non-billable"}</span>
+                </p>
+                <p className="truncate text-[10px] text-muted">
+                  {formatHourlyRate(timer.hourlyRateCents, currency)}
+                  {timer.billable ? ` · ${formatMoney(billableAmountCents, currency)}` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={timer.billable}
+                aria-label="Toggle billable for this timer"
+                disabled={pending}
+                onClick={() => setBillable(!timer.billable)}
+                className={cn(
+                  "relative h-5 w-9 shrink-0 rounded-full border transition-colors disabled:opacity-60",
+                  timer.billable ? "border-primary bg-primary/30" : "border-border bg-surface",
+                )}
+              >
+                <span
+                  className={cn(
+                    "absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all",
+                    timer.billable ? "left-[18px] bg-primary" : "left-0.5 bg-muted",
+                  )}
+                />
+              </button>
             </div>
 
             <div className="mt-3 flex items-center gap-2">
