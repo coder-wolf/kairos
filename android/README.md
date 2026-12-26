@@ -32,7 +32,7 @@ The release build ignores `devToken` and uses the browser handoff.
 
 Built locally:
 
-- `dist/Kairos-Android-1.4.40.aab` — release Android App Bundle for Play upload (current `versionName`)
+- `dist/Kairos-Android-1.4.41.aab` — release Android App Bundle for Play upload (current `versionName`)
 - Older `dist/Kairos-Android-1.0.0.*` files are historical preview artifacts signed with the retired preview key
 
 Releases are signed with the Play **upload key** in `keystore/` (`kairos-upload.jks`, signing config `upload`) for Google Play App Signing — Google holds the app-signing key. The old `kairos-preview` key is retired for releases. See [docs/PLAY_STORE.md](docs/PLAY_STORE.md) for the full publishing checklist, including Play Billing setup.
@@ -58,6 +58,7 @@ adb install dist/Kairos-Android-1.0.0.apk
 - Foreground notification and completion notification for a running focus session
 - Background watcher that notices a timer started on another Kairos client and offers Pause / Resume / Stop from the notification
 - Snappy, optimistic billable toggle with haptic feedback, including before a timer starts
+- Styled themes keep their full look on the Timer page, while Calendar, Habits, Projects, Stats, Settings and sign-in use a calm dark app chrome with a readable accent from the theme
 - Stats tab: week/month reports, 8-week trend, weekday and time-of-day patterns, focus sources, session lengths, project heatmaps, habit streaks, consistency, and time entries
 
 Still next: cross-device focus enforcement on the backend, real-device end-to-end auth/handoff testing, and a purchase test with a licence tester once Play Console products exist (see [docs/PLAY_STORE.md](docs/PLAY_STORE.md)).

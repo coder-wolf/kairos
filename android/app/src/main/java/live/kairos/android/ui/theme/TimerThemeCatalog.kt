@@ -1,6 +1,7 @@
 package live.kairos.android.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import live.kairos.android.ui.screens.styledThemeMetas
 
 data class TimerAccentColor(
@@ -176,4 +177,23 @@ object TimerThemeCatalog {
 
     fun appPalette(themeId: String, accentHex: String): KairosPalette =
         if (isStyled(themeId)) byId(themeId).palette else KairosPalettes.classic(accentHex)
+
+    /** Readable dark app chrome for non-timer pages, tinted by the active theme accent. */
+    fun appChromePalette(themeId: String, accentHex: String): KairosPalette {
+        if (!isStyled(themeId)) return KairosPalettes.classic(accentHex)
+        val option = byId(themeId)
+        val rawAccent = option.palette.accent
+        val channels = listOf(rawAccent.red, rawAccent.green, rawAccent.blue)
+        val chroma = (channels.maxOrNull() ?: 0f) - (channels.minOrNull() ?: 0f)
+        val accent = if (
+            rawAccent.luminance() < 0.12f &&
+            chroma < 0.10f &&
+            option.backgroundTop.luminance() > 0.35f
+        ) {
+            option.backgroundTop
+        } else {
+            rawAccent
+        }
+        return KairosPalettes.calm(accent)
+    }
 }

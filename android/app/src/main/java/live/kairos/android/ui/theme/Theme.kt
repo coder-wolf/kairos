@@ -36,7 +36,7 @@ object KairosPalettes {
         val raw = accentHex.removePrefix("#").take(6)
         val rgb = raw.toLongOrNull(16)
         val accent = if (rgb != null) Color(0xFF000000L or rgb) else KairosColors.Cobalt
-        val onAccent = if (accent.luminance() > 0.55f) Color(0xFF0B0C10) else Color.White
+        val onAccent = if (accent.luminance() > 0.22f) Color(0xFF0B0C10) else Color.White
         return KairosPalette(
             bg = Color(0xFF0B0C10),
             surface = Color(0xFF14161B),
@@ -50,6 +50,38 @@ object KairosPalettes {
             accent = accent,
             accentSoft = accent.copy(alpha = 0.18f),
             onAccent = onAccent,
+        )
+    }
+
+    /**
+     * Calm, unified app chrome for every styled theme. Only a readable version
+     * of the theme accent carries over; the pages stay dark and legible instead
+     * of inheriting a theme's paper/neon/high-contrast background directly.
+     */
+    fun calm(accent: Color): KairosPalette {
+        var resolved = accent
+        var guardCount = 0
+        while (resolved.luminance() < 0.30f && guardCount < 6) {
+            resolved = lerp(resolved, Color.White, 0.16f)
+            guardCount += 1
+        }
+        val bgBase = Color(0xFF0B0C10)
+        val surfaceBase = Color(0xFF14161B)
+        val raisedBase = Color(0xFF1B1E25)
+        val altBase = Color(0xFF22262E)
+        return KairosPalette(
+            bg = lerp(bgBase, resolved, 0.015f),
+            surface = lerp(surfaceBase, resolved, 0.022f),
+            surfaceRaised = lerp(raisedBase, resolved, 0.028f),
+            surfaceAlt = lerp(altBase, resolved, 0.04f),
+            line = Color(0x14FFFFFF),
+            lineStrong = Color(0x24FFFFFF),
+            text = Color(0xFFF4F1EA),
+            textMuted = Color(0xFF9A96A1),
+            textFaint = Color(0xFF66626D),
+            accent = resolved,
+            accentSoft = resolved.copy(alpha = 0.16f),
+            onAccent = if (resolved.luminance() > 0.22f) Color(0xFF0B0C10) else Color.White,
         )
     }
 }

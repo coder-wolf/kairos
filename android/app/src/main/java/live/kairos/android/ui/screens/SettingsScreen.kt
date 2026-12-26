@@ -180,7 +180,7 @@ fun SettingsScreen(
                 }
                 Spacer(Modifier.height(7.dp))
                 Text(
-                    "Pick a category, then choose a theme. Styled themes restyle the entire app, including the Timer page, fullscreen, and bottom navigation. Classic uses your own accent color.",
+                    "Pick a category, then choose a theme. Styled themes style the Timer page and fullscreen, and carry a readable version of the theme accent into the rest of the app. Classic uses your own accent color.",
                     fontSize = 10.5.sp,
                     lineHeight = 15.sp,
                     color = KairosColors.TextMuted,

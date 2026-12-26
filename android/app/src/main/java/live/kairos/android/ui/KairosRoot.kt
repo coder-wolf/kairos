@@ -62,20 +62,21 @@ fun KairosRoot(
 ) {
     val state by viewModel.state.collectAsState()
     val appPalette = remember(state.timerThemeId, state.timerAccentHex) {
-        TimerThemeCatalog.appPalette(state.timerThemeId, state.timerAccentHex)
+        TimerThemeCatalog.appChromePalette(state.timerThemeId, state.timerAccentHex)
     }
     SideEffect {
         KairosColors.setPalette(appPalette)
     }
     val rootView = LocalView.current
     val styledTheme = TimerThemeCatalog.byId(state.timerThemeId)
+    val useStyledBars = state.signedIn && state.tab == AppTab.TIMER && styledTheme.isStyled
     SideEffect {
         val window = rootView.context.findActivity()?.window ?: return@SideEffect
         val controller = WindowCompat.getInsetsController(window, rootView)
         controller.isAppearanceLightStatusBars =
-            styledTheme.isStyled && TimerThemeCatalog.usesLightSystemBars(styledTheme.id)
+            useStyledBars && TimerThemeCatalog.usesLightSystemBars(styledTheme.id)
         controller.isAppearanceLightNavigationBars =
-            styledTheme.isStyled && TimerThemeCatalog.usesLightBottomNav(styledTheme.id)
+            useStyledBars && TimerThemeCatalog.usesLightBottomNav(styledTheme.id)
     }
     when {
         !state.initialized -> Splash()
@@ -113,14 +114,15 @@ private fun Splash() {
 private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (String) -> Unit) {
     var fullScreenMode by rememberSaveable { mutableStateOf<String?>(null) }
     val timerTheme = TimerThemeCatalog.byId(state.timerThemeId)
+    val themedTimerTab = state.tab == AppTab.TIMER && timerTheme.isStyled
     val view = LocalView.current
     SideEffect {
         val window = view.context.findActivity()?.window ?: return@SideEffect
         val controller = WindowCompat.getInsetsController(window, view)
         controller.isAppearanceLightStatusBars =
-            timerTheme.isStyled && TimerThemeCatalog.usesLightSystemBars(timerTheme.id)
+            themedTimerTab && TimerThemeCatalog.usesLightSystemBars(timerTheme.id)
         controller.isAppearanceLightNavigationBars =
-            timerTheme.isStyled && TimerThemeCatalog.usesLightBottomNav(timerTheme.id)
+            themedTimerTab && TimerThemeCatalog.usesLightBottomNav(timerTheme.id)
     }
     BackHandler(enabled = state.tab != AppTab.TIMER) {
         viewModel.selectTab(AppTab.TIMER)
@@ -136,7 +138,7 @@ private fun MainScreen(viewModel: AppViewModel, state: UiState, onOpenWeb: (Stri
                 KairosNavBar(
                     selected = state.tab,
                     onSelect = viewModel::selectTab,
-                    theme = timerTheme.takeIf { it.isStyled },
+                    theme = timerTheme.takeIf { themedTimerTab },
                 )
             },
         ) { padding ->
