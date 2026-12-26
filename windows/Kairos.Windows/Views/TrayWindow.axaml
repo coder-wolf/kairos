@@ -49,11 +49,13 @@
                    IsVisible="{Binding Timer.Description, Converter={x:Static ObjectConverters.IsNotNull}}" />
       </StackPanel>
 
-      <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto">
         <Button Classes="primary" Content="{Binding PrimaryActionLabel}" Command="{Binding ToggleTimerCommand}"
                 HorizontalAlignment="Stretch" MinHeight="34" />
         <Button Grid.Column="1" Classes="secondary" Content="Stop" Command="{Binding StopTimerCommand}"
                 IsVisible="{Binding ShowStop}" Margin="7,0,0,0" MinHeight="34" />
+        <Button Grid.Column="2" Classes="secondary" Content="{Binding BillableButtonLabel}" Command="{Binding ToggleBillableCommand}"
+                Margin="7,0,0,0" MinHeight="34" />
       </Grid>
 
       <Rectangle Grid.Row="3" Height="1" Fill="{DynamicResource KairosLine}"

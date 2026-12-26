@@ -154,6 +154,7 @@ function TimerContent({
   } = useTimer();
   const [selectedId, setSelectedId] = React.useState("");
   const [details, setDetails] = React.useState("");
+  const [pendingBillable, setPendingBillable] = React.useState<boolean | null>(null);
   const active = Boolean(timer);
   const color = timer?.itemColor ?? "var(--primary)";
   const projectId = active ? (timer?.isUnassigned ? "" : timer?.itemId ?? "") : selectedId;
@@ -161,7 +162,7 @@ function TimerContent({
     currency,
     defaultHourlyRateCents,
   });
-  const currentBillable = active ? Boolean(timer?.billable) : previewBilling.billable;
+  const currentBillable = active ? Boolean(timer?.billable) : (pendingBillable ?? previewBilling.billable);
   const currentRateCents = active ? (timer?.hourlyRateCents ?? null) : previewBilling.hourlyRateCents;
   const liveAmountCents = active
     ? calculateBillableAmount(elapsed, currentRateCents, currentBillable)
@@ -171,6 +172,10 @@ function TimerContent({
   React.useEffect(() => {
     if (timer) setDetails(timer.description ?? "");
   }, [timer]);
+
+  React.useEffect(() => {
+    if (active) setPendingBillable(null);
+  }, [active]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   React.useEffect(() => {
@@ -233,8 +238,12 @@ function TimerContent({
         items={items}
         projectId={projectId}
         onProjectChange={(value) => {
-          if (active) changeItem(value || null);
-          else setSelectedId(value);
+          if (active) {
+            changeItem(value || null);
+          } else {
+            setSelectedId(value);
+            setPendingBillable(null);
+          }
         }}
         details={details}
         onDetailsChange={setDetails}
@@ -255,34 +264,31 @@ function TimerContent({
           <p className="mt-0.5 truncate text-[10.5px] text-muted">
             {formatHourlyRate(currentRateCents, currency)}
             {active && currentBillable ? ` · ${formatMoney(liveAmountCents, currency)} so far` : ""}
-            {!active ? " · from project" : ""}
+            {!active ? (pendingBillable !== null ? " · custom for next timer" : " · from project") : ""}
           </p>
         </div>
-        {active ? (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={currentBillable}
-            aria-label="Toggle billable for this timer"
-            disabled={pending}
-            onClick={() => setBillable(!currentBillable)}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={currentBillable}
+          aria-label={active ? "Toggle billable for this timer" : "Toggle billable for the next timer"}
+          disabled={active && pending}
+          onClick={() => {
+            if (active) setBillable(!currentBillable);
+            else setPendingBillable(!currentBillable);
+          }}
+          className={cn(
+            "relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-60",
+            currentBillable ? "border-primary bg-primary/30" : "border-border bg-surface-2",
+          )}
+        >
+          <span
             className={cn(
-              "relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-60",
-              currentBillable ? "border-primary bg-primary/30" : "border-border bg-surface-2",
+              "absolute top-0.5 h-4.5 w-4.5 rounded-full transition-all",
+              currentBillable ? "left-[22px] bg-primary" : "left-0.5 bg-muted",
             )}
-          >
-            <span
-              className={cn(
-                "absolute top-0.5 h-4.5 w-4.5 rounded-full transition-all",
-                currentBillable ? "left-[22px] bg-primary" : "left-0.5 bg-muted",
-              )}
-            />
-          </button>
-        ) : (
-          <span className="shrink-0 rounded-full border border-border bg-surface px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-muted-2">
-            {currentBillable ? "Billable" : "Internal"}
-          </span>
-        )}
+          />
+        </button>
       </div>
 
       <div className="flex items-center gap-2">
@@ -290,7 +296,7 @@ function TimerContent({
           <Button
             size="lg"
             className="flex-1 gap-2"
-            onClick={() => start(selectedId || null, details.trim() || undefined)}
+            onClick={() => start(selectedId || null, details.trim() || undefined, currentBillable)}
             loading={pending}
           >
             <Play className="h-4 w-4 fill-current" /> Start timer

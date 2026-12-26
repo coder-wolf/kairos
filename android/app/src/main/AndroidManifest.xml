@@ -56,6 +56,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".service.RemoteTimerReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".service.FocusBootReceiver"
             android:enabled="true"
             android:exported="false">

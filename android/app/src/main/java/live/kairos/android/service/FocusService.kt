@@ -823,6 +823,7 @@ class FocusService : Service() {
             themeText: String? = null,
             themeTextMuted: String? = null,
         ) {
+            RemoteTimerWatch.cancel(context)
             val intent = Intent(context, FocusService::class.java).apply {
                 putExtra(EXTRA_TITLE, title)
                 putExtra(EXTRA_PROJECT, projectName ?: title)
@@ -857,6 +858,8 @@ class FocusService : Service() {
                 cancel(REMINDER_NOTIFICATION_ID)
                 cancel(LIVE_NOTIFICATION_ID)
             }
+            RemoteTimerWatch.cancelNotification(context)
+            RemoteTimerWatch.schedule(context, 10_000L)
         }
     }
 }

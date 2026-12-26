@@ -309,6 +309,12 @@ struct MenuBarView: View {
                 .buttonStyle(IconButtonStyle(size: 32, destructive: true))
                 .help("Stop and save")
             }
+            BillableToggleButton(
+                billable: app.timer?.isBillable ?? app.pendingOrItemBillable(selectedItemId.isEmpty ? nil : selectedItemId),
+                compact: true
+            ) {
+                Task { await app.toggleTimerBillable(itemId: selectedItemId.isEmpty ? nil : selectedItemId) }
+            }
         }
     }
 
@@ -421,7 +427,10 @@ struct MenuBarView: View {
 
     private func select(itemId: String) {
         selectedItemId = itemId
-        guard app.timer != nil else { return }
+        guard app.timer != nil else {
+            app.pendingBillable = nil
+            return
+        }
         Task { await app.changeTimerItem(itemId.isEmpty ? nil : itemId) }
     }
 

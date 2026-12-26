@@ -11,6 +11,7 @@ struct OfflineSessionDraft: Codable, Identifiable {
     let durationSeconds: Int
     let fromBaselineTimer: Bool
     let baselineTimerId: String?
+    var billable: Bool? = nil
 }
 
 struct OfflineTimerState: Codable {

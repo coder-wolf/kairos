@@ -25,7 +25,7 @@ type TimerContextValue = {
   timer: TimerSnapshot | null;
   elapsed: number;
   pending: boolean;
-  start: (itemId?: string | null, description?: string) => void;
+  start: (itemId?: string | null, description?: string, billable?: boolean) => void;
   pause: () => void;
   resume: () => void;
   stop: () => void;
@@ -183,10 +183,13 @@ export function TimerProvider({
   }, [router]);
 
   const start = React.useCallback(
-    (itemId?: string | null, description?: string) => {
+    (itemId?: string | null, description?: string, billable?: boolean) => {
       startTransition(async () => {
         const result = await runLocal(() =>
-          startTimer(itemId ?? null, description ? { description } : undefined),
+          startTimer(itemId ?? null, {
+            ...(description ? { description } : {}),
+            ...(billable !== undefined ? { billable } : {}),
+          }),
         );
         if (!result.ok) {
           toast.error(result.error);

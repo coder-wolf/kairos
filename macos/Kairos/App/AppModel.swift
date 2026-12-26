@@ -11,6 +11,7 @@ final class AppModel: ObservableObject {
     @Published var me: MeResponse?
     @Published var items: [ItemDTO] = []
     @Published var timer: TimerDTO?
+    @Published var pendingBillable: Bool?
     @Published var sessions: [SessionDTO] = []
     @Published var calendarSessions: [SessionDTO] = []
     @Published var selectedDate = Date()
@@ -111,6 +112,24 @@ final class AppModel: ObservableObject {
         }
         walk(nil, depth: 0)
         return result
+    }
+
+    func effectiveItemBillable(_ itemId: String?) -> Bool {
+        guard let itemId, !itemId.isEmpty else { return false }
+        var byId: [String: ItemDTO] = [:]
+        for item in items { byId[item.id] = item }
+        var current = byId[itemId]
+        var guardCount = 0
+        while let item = current, guardCount < 100 {
+            if let billable = item.billable { return billable }
+            current = item.parentId.flatMap { byId[$0] }
+            guardCount += 1
+        }
+        return false
+    }
+
+    func pendingOrItemBillable(_ itemId: String?) -> Bool {
+        pendingBillable ?? effectiveItemBillable(itemId)
     }
 
     func toggleTimer() async {
@@ -286,6 +305,7 @@ final class AppModel: ObservableObject {
             && a.accumulatedSeconds == b.accumulatedSeconds
             && a.description == b.description
             && a.source == b.source
+            && a.isBillable == b.isBillable
     }
 
     func startTimer(itemId: String?, description: String) async {
@@ -306,9 +326,14 @@ final class AppModel: ObservableObject {
             timerMutationVersion += 1
         }
         do {
-            let payload: [String: Any] = ["itemId": itemId ?? NSNull(), "description": description]
+            let payload: [String: Any] = [
+                "itemId": itemId ?? NSNull(),
+                "description": description,
+                "billable": pendingOrItemBillable(itemId)
+            ]
             let response: TimerResponse = try await api.post("timer/start", json: payload)
             self.timer = response.timer
+            pendingBillable = nil
             self.timerFetchedAt = Date()
             offline = false
             lastSynced = Date()
@@ -447,6 +472,61 @@ final class AppModel: ObservableObject {
         refreshTimerReminder()
     }
 
+    func toggleTimerBillable(itemId: String? = nil) async {
+        if let timer {
+            await setTimerBillable(!timer.isBillable)
+            return
+        }
+        guard !pomodoro.isActive, !reconcilingOffline else { return }
+        pendingBillable = !pendingOrItemBillable(itemId)
+    }
+
+    func setTimerBillable(_ billable: Bool) async {
+        guard let current = timer, !pomodoro.isActive, !reconcilingOffline else { return }
+        let updated = TimerDTO(
+            id: current.id,
+            itemId: current.itemId,
+            itemName: current.itemName,
+            itemColor: current.itemColor,
+            isUnassigned: current.isUnassigned,
+            status: current.status,
+            startedAt: current.startedAt,
+            accumulatedSeconds: current.accumulatedSeconds,
+            elapsedSeconds: current.elapsedSeconds,
+            description: current.description,
+            source: current.source,
+            billable: billable
+        )
+        if offline || offlineState.pending || api == nil {
+            timer = updated
+            timerFetchedAt = Date()
+            markOfflineTimerChange()
+            return
+        }
+        guard let api else { return }
+        timerMutationVersion += 1
+        defer { timerMutationVersion += 1 }
+        do {
+            let response: TimerResponse = try await api.patch("timer", json: ["billable": billable])
+            timer = response.timer
+            timerFetchedAt = Date()
+            offline = false
+            lastSynced = Date()
+            message = nil
+            syncBaselineAfterSuccess(timer)
+            persistCache()
+        } catch {
+            if isConnectivityError(error) {
+                timer = updated
+                timerFetchedAt = Date()
+                markOfflineTimerChange()
+            } else {
+                message = (error as? LocalizedError)?.errorDescription ?? "Could not update billing."
+            }
+        }
+        refreshTimerReminder()
+    }
+
     func updateTimerDescription(_ description: String) async {
         guard timer != nil, !reconcilingOffline else { return }
         if offline || offlineState.pending || api == nil {
@@ -489,6 +569,7 @@ final class AppModel: ObservableObject {
             && a.itemId == b.itemId
             && (a.description ?? "") == (b.description ?? "")
             && a.source == b.source
+            && a.isBillable == b.isBillable
     }
 
     private func isConnectivityError(_ error: Error) -> Bool {
@@ -541,6 +622,7 @@ final class AppModel: ObservableObject {
         ensureBaselineCaptured()
         let now = Date()
         let note = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        let billable = pendingOrItemBillable(resolved.isUnassigned ? nil : resolved.id)
         let dto = TimerDTO(
             id: "local-\(UUID().uuidString)",
             itemId: resolved.id,
@@ -552,9 +634,11 @@ final class AppModel: ObservableObject {
             accumulatedSeconds: 0,
             elapsedSeconds: 0,
             description: note.isEmpty ? nil : String(note.prefix(280)),
-            source: "TIMER"
+            source: "TIMER",
+            billable: billable
         )
         timer = dto
+        pendingBillable = nil
         timerFetchedAt = now
         offlineState.localStartedAt = now
         markOfflineTimerChange(at: now)
@@ -575,7 +659,8 @@ final class AppModel: ObservableObject {
             accumulatedSeconds: elapsed,
             elapsedSeconds: elapsed,
             description: current.description,
-            source: current.source
+            source: current.source,
+            billable: current.isBillable
         )
         timerFetchedAt = now
         markOfflineTimerChange(at: now)
@@ -595,7 +680,8 @@ final class AppModel: ObservableObject {
             accumulatedSeconds: current.accumulatedSeconds,
             elapsedSeconds: current.elapsedSeconds,
             description: current.description,
-            source: current.source
+            source: current.source,
+            billable: current.isBillable
         )
         timerFetchedAt = now
         markOfflineTimerChange(at: now)
@@ -621,7 +707,8 @@ final class AppModel: ObservableObject {
                     endTime: now,
                     durationSeconds: duration,
                     fromBaselineTimer: false,
-                    baselineTimerId: nil
+                    baselineTimerId: nil,
+                    billable: current.isBillable
                 )
                 offlineState.completed.append(draft)
                 appendLocalSession(from: current, duration: duration, end: now)
@@ -639,7 +726,8 @@ final class AppModel: ObservableObject {
                 endTime: now,
                 durationSeconds: duration,
                 fromBaselineTimer: true,
-                baselineTimerId: current.id
+                baselineTimerId: current.id,
+                billable: current.isBillable
             )
             offlineState.completed.append(draft)
             if elapsed >= 5 {
@@ -700,7 +788,8 @@ final class AppModel: ObservableObject {
             accumulatedSeconds: current.accumulatedSeconds,
             elapsedSeconds: current.elapsedSeconds,
             description: current.description,
-            source: current.source
+            source: current.source,
+            billable: effectiveItemBillable(resolved.isUnassigned ? nil : resolved.id)
         )
         markOfflineTimerChange()
     }
@@ -720,7 +809,8 @@ final class AppModel: ObservableObject {
             accumulatedSeconds: current.accumulatedSeconds,
             elapsedSeconds: current.elapsedSeconds,
             description: trimmed.isEmpty ? nil : String(trimmed.prefix(280)),
-            source: current.source
+            source: current.source,
+            billable: current.isBillable
         )
         markOfflineTimerChange()
     }
@@ -744,7 +834,8 @@ final class AppModel: ObservableObject {
                         let payload: [String: Any] = [
                             "itemId": draft.itemId ?? NSNull(),
                             "description": draft.description,
-                            "elapsedSeconds": draft.durationSeconds
+                            "elapsedSeconds": draft.durationSeconds,
+                            "billable": draft.billable ?? false
                         ]
                         let _: TimerResponse = try await api.patch("timer", json: payload)
                         let _: StopResponse = try await api.post("timer/stop")
@@ -758,7 +849,8 @@ final class AppModel: ObservableObject {
                         "itemId": draft.itemId ?? NSNull(),
                         "startTime": formatter.string(from: draft.startTime),
                         "endTime": formatter.string(from: draft.endTime),
-                        "description": draft.description
+                        "description": draft.description,
+                        "billable": draft.billable ?? false
                     ]
                     let _: SessionWriteResponse = try await api.post("sessions", json: payload)
                 }
@@ -786,7 +878,8 @@ final class AppModel: ObservableObject {
                 var payload: [String: Any] = [
                     "itemId": local.isUnassigned || local.itemId.isEmpty ? NSNull() : local.itemId,
                     "description": local.description ?? "",
-                    "elapsedSeconds": capped
+                    "elapsedSeconds": capped,
+                    "billable": local.isBillable
                 ]
                 var response: TimerResponse
                 do {
@@ -807,7 +900,8 @@ final class AppModel: ObservableObject {
                 let payload: [String: Any] = [
                     "itemId": local.isUnassigned || local.itemId.isEmpty ? NSNull() : local.itemId,
                     "description": local.description ?? "",
-                    "elapsedSeconds": min(86_400, max(0, elapsed))
+                    "elapsedSeconds": min(86_400, max(0, elapsed)),
+                    "billable": local.isBillable
                 ]
                 do {
                     var response: TimerResponse = try await api.patch("timer", json: payload)

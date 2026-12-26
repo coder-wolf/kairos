@@ -44,6 +44,7 @@ public partial class MainViewModel : ObservableObject
     private bool _syncInFlight;
     private bool _bootstrapInFlight;
     private bool _reconcilingOffline;
+    private bool? _pendingBillable;
     private int _timerSyncFailures;
     private OfflineTimerState _offlineState = new();
 
@@ -97,10 +98,15 @@ public partial class MainViewModel : ObservableObject
                 return;
             }
 
-            if (Timer is not null)
+            if (Timer is null)
             {
-                _ = ChangeTimerItemAsync(value?.Item.Id);
+                _pendingBillable = null;
+                OnPropertyChanged(nameof(CurrentBillable));
+                OnPropertyChanged(nameof(BillableButtonLabel));
+                return;
             }
+
+            _ = ChangeTimerItemAsync(value?.Item.Id);
         }
     }
 
@@ -123,6 +129,24 @@ public partial class MainViewModel : ObservableObject
     public bool IsPro => Me?.Plan.IsPro == true;
     public bool IsFree => !IsPro;
     public bool HasTimer => Timer is not null;
+    public bool CurrentBillable
+    {
+        get
+        {
+            if (Timer is not null)
+            {
+                return Timer.Billable;
+            }
+            if (_pendingBillable is bool pending)
+            {
+                return pending;
+            }
+            var itemId = string.IsNullOrWhiteSpace(SelectedProject?.Item.Id) ? null : SelectedProject.Item.Id;
+            return EffectiveItemBillable(itemId);
+        }
+    }
+    public bool TimerBillable => CurrentBillable;
+    public string BillableButtonLabel => CurrentBillable ? "Billable · On" : "Billable · Off";
     public string? PomodoroColor => SelectedPomodoroProject?.Item.Color;
     public IBrush SyncDotBrush => Offline
         ? new SolidColorBrush(Color.Parse("#F2C94C"))
@@ -445,6 +469,23 @@ public partial class MainViewModel : ObservableObject
     private static bool IsLocalTimerId(string? id) =>
         id is not null && id.StartsWith("local-", StringComparison.Ordinal);
 
+    private bool EffectiveItemBillable(string? itemId)
+    {
+        if (string.IsNullOrWhiteSpace(itemId)) return false;
+        var byId = Items.ToDictionary(item => item.Id, StringComparer.Ordinal);
+        var guard = 0;
+        byId.TryGetValue(itemId, out var current);
+        while (current is not null && guard < 100)
+        {
+            if (current.Billable is bool billable) return billable;
+            current = current.ParentId is not null && byId.TryGetValue(current.ParentId, out var parent)
+                ? parent
+                : null;
+            guard++;
+        }
+        return false;
+    }
+
     private static bool IsConnectivityError(Exception error) =>
         error is not ApiException api || api.Status is null || api.Status >= 500;
 
@@ -463,6 +504,8 @@ public partial class MainViewModel : ObservableObject
             ElapsedSeconds = timer.ElapsedSeconds,
             Description = timer.Description,
             Source = timer.Source,
+            Billable = timer.Billable,
+            HourlyRateCents = timer.HourlyRateCents,
         };
 
     private void EnsureBaseline()
@@ -529,6 +572,7 @@ public partial class MainViewModel : ObservableObject
             ElapsedSeconds = 0,
             Description = string.IsNullOrWhiteSpace(Description) ? null : Description.Trim(),
             Source = "TIMER",
+            Billable = _pendingBillable ?? EffectiveItemBillable(itemId),
         };
         SetTimer(local);
         _timerFetchedAt = now;
@@ -577,10 +621,12 @@ public partial class MainViewModel : ObservableObject
         Loading = true;
         try
         {
+            var startItemId = string.IsNullOrWhiteSpace(SelectedProject?.Item.Id) ? null : SelectedProject?.Item.Id;
             var payload = new Dictionary<string, object?>
             {
-                ["itemId"] = string.IsNullOrWhiteSpace(SelectedProject?.Item.Id) ? null : SelectedProject?.Item.Id,
+                ["itemId"] = startItemId,
                 ["description"] = Description,
+                ["billable"] = _pendingBillable ?? EffectiveItemBillable(startItemId),
             };
             var response = await _api.PostAsync<TimerResponse>("timer/start", payload);
             if (version != _timerMutationVersion)
@@ -825,6 +871,7 @@ public partial class MainViewModel : ObservableObject
             DurationSeconds = duration,
             FromBaselineTimer = !local,
             BaselineTimerId = local ? null : current.Id,
+            Billable = current.Billable,
         });
         InsertLocalSession(session);
         SetTimer(null);
@@ -866,6 +913,7 @@ public partial class MainViewModel : ObservableObject
         updated.ItemName = string.IsNullOrWhiteSpace(resolvedId) ? "No project" : option?.Item.Name ?? "Project";
         updated.ItemColor = option?.Item.Color;
         updated.IsUnassigned = string.IsNullOrWhiteSpace(resolvedId);
+        updated.Billable = EffectiveItemBillable(string.IsNullOrWhiteSpace(resolvedId) ? null : resolvedId);
 
         var offline = current.Id.StartsWith("local-", StringComparison.Ordinal) || Offline || _offlineState.Pending;
         EnsureBaseline();
@@ -918,6 +966,83 @@ public partial class MainViewModel : ObservableObject
             {
                 Offline = true;
                 Message = "Offline — project saved on this PC. It will sync when you reconnect.";
+                ScheduleRetry();
+                NotifyDerived();
+                PersistCache();
+            }
+        }
+    }
+
+    [RelayCommand]
+    private async Task ToggleBillableAsync()
+    {
+        if (_reconcilingOffline || Pomodoro.IsActive)
+        {
+            return;
+        }
+        if (Timer is null)
+        {
+            var pendingItemId = string.IsNullOrWhiteSpace(SelectedProject?.Item.Id) ? null : SelectedProject.Item.Id;
+            var currentPending = _pendingBillable ?? EffectiveItemBillable(pendingItemId);
+            _pendingBillable = !currentPending;
+            OnPropertyChanged(nameof(CurrentBillable));
+            OnPropertyChanged(nameof(BillableButtonLabel));
+            return;
+        }
+        if (_api is null)
+        {
+            return;
+        }
+        var current = Timer;
+        var updated = CloneTimer(current)!;
+        updated.Billable = !current.Billable;
+        var offline = IsLocalTimerId(current.Id) || Offline || _offlineState.Pending;
+        EnsureBaseline();
+        _offlineState.Pending = true;
+        _timerMutationVersion++;
+        var version = _timerMutationVersion;
+        SetTimer(updated);
+        PersistCache();
+        if (offline)
+        {
+            Offline = true;
+            Message = "Offline — billing saved on this PC. It will sync when you reconnect.";
+            ScheduleRetry();
+            NotifyDerived();
+            PersistCache();
+            return;
+        }
+        try
+        {
+            var response = await _api.PatchAsync<TimerResponse>("timer", new { billable = updated.Billable });
+            if (version != _timerMutationVersion)
+            {
+                return;
+            }
+            ApplyTimerSuccess(response.Timer);
+        }
+        catch (ApiException error) when (error.Status == 401)
+        {
+            SignOut();
+        }
+        catch (Exception error)
+        {
+            if (version != _timerMutationVersion)
+            {
+                return;
+            }
+            if (!IsConnectivityError(error))
+            {
+                _offlineState.Pending = false;
+                _timerMutationVersion++;
+                SetTimer(current);
+                PersistCache();
+                Message = (error as ApiException)?.Message ?? "Could not update billing.";
+            }
+            else
+            {
+                Offline = true;
+                Message = "Offline — billing saved on this PC. It will sync when you reconnect.";
                 ScheduleRetry();
                 NotifyDerived();
                 PersistCache();
@@ -1383,7 +1508,8 @@ public partial class MainViewModel : ObservableObject
             && a.StartedAt == b.StartedAt
             && a.AccumulatedSeconds == b.AccumulatedSeconds
             && a.Description == b.Description
-            && a.Source == b.Source;
+            && a.Source == b.Source
+            && a.Billable == b.Billable;
     }
 
     private async Task SyncTickAsync()
@@ -1481,6 +1607,7 @@ public partial class MainViewModel : ObservableObject
                             ["itemId"] = string.IsNullOrWhiteSpace(draft.ItemId) ? null : draft.ItemId,
                             ["description"] = draft.Description,
                             ["elapsedSeconds"] = Math.Clamp(draft.DurationSeconds, 0, 86_400),
+                            ["billable"] = draft.Billable ?? false,
                         };
                         await api.PatchAsync<TimerResponse>("timer", payload);
                         await api.PostAsync<StopResponse>("timer/stop");
@@ -1499,6 +1626,7 @@ public partial class MainViewModel : ObservableObject
                         ["startTime"] = draft.StartTime.ToUniversalTime().ToString("O"),
                         ["endTime"] = draft.EndTime.ToUniversalTime().ToString("O"),
                         ["description"] = draft.Description,
+                        ["billable"] = draft.Billable ?? false,
                     };
                     await api.PostAsync<SessionWriteResponse>("sessions", payload);
                 }
@@ -1532,6 +1660,7 @@ public partial class MainViewModel : ObservableObject
                     ["itemId"] = local.IsUnassigned || string.IsNullOrWhiteSpace(local.ItemId) ? null : local.ItemId,
                     ["description"] = local.Description ?? "",
                     ["elapsedSeconds"] = Math.Clamp(elapsed, 0, 86_400),
+                    ["billable"] = local.Billable,
                 };
                 TimerResponse response;
                 try
@@ -1560,6 +1689,7 @@ public partial class MainViewModel : ObservableObject
                     ["itemId"] = local.IsUnassigned || string.IsNullOrWhiteSpace(local.ItemId) ? null : local.ItemId,
                     ["description"] = local.Description ?? "",
                     ["elapsedSeconds"] = Math.Clamp(elapsed, 0, 86_400),
+                    ["billable"] = local.Billable,
                 };
                 try
                 {
@@ -1629,6 +1759,7 @@ public partial class MainViewModel : ObservableObject
 
     private void SetTimer(TimerDto? timer)
     {
+        _pendingBillable = null;
         Timer = timer;
         _timerFetchedAt = DateTimeOffset.Now;
         if (timer is null)
@@ -1816,6 +1947,9 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedDayStart));
         OnPropertyChanged(nameof(AppTimezone));
         OnPropertyChanged(nameof(HasTimer));
+        OnPropertyChanged(nameof(CurrentBillable));
+        OnPropertyChanged(nameof(TimerBillable));
+        OnPropertyChanged(nameof(BillableButtonLabel));
         UpdateTrayStatus();
     }
 

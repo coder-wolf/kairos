@@ -9,6 +9,7 @@ class FocusBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
         if (action !in RESTORE_ACTIONS) return
+        RemoteTimerWatch.schedule(context, 15_000L)
         if (!FocusService.hasSavedSession(context)) return
         FocusService.heartbeat(context)
         FocusService.scheduleWatchdog(context, 15_000L)

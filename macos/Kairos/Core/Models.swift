@@ -93,6 +93,7 @@ struct ItemDTO: Codable, Identifiable, Hashable {
     let isSystem: Bool
     let archivedAt: Date?
     let sortOrder: Int
+    var billable: Bool? = nil
 
     var isUnassigned: Bool { isSystem }
 }
@@ -113,8 +114,10 @@ struct TimerDTO: Codable, Equatable {
     let elapsedSeconds: Int
     let description: String?
     let source: String
+    var billable: Bool? = nil
 
     var isRunning: Bool { status == "RUNNING" }
+    var isBillable: Bool { billable ?? false }
 }
 
 struct TimerResponse: Codable {

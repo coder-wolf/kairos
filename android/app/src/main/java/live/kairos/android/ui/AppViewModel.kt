@@ -12,6 +12,7 @@ import com.android.billingclient.api.Purchase
 import live.kairos.android.KairosApplication
 import live.kairos.android.data.*
 import live.kairos.android.service.FocusService
+import live.kairos.android.service.RemoteTimerWatch
 import live.kairos.android.ui.theme.TimerThemeCatalog
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -190,6 +191,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var timerPending = false
     private var bootstrapRunning = false
     private var syncFailures = 0
+    private var billableSyncJob: Job? = null
+    private var billableDesired: Boolean? = null
+    private var billableVersion = 0
 
     init {
         billing.onPurchases = { purchases ->
@@ -197,7 +201,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         restoreLocalFocus()
         val token = auth.token()
-        if (!token.isNullOrBlank()) prefillFromCache()
+        if (!token.isNullOrBlank()) {
+            prefillFromCache()
+            RemoteTimerWatch.schedule(context, 5_000L)
+        }
         startTicker()
         startTimerSync()
         initialize(token)
@@ -228,6 +235,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (
             snapshot.loading ||
             timerCallInFlight > 0 ||
+            billableSyncJob?.isActive == true ||
             noteSaveJob?.isActive == true ||
             elapsedSaveJob?.isActive == true
         ) {
@@ -477,6 +485,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             persistFocus()
             if (_state.value.timer != null || _state.value.pomodoro.engaged) {
                 updateService()
+            } else {
+                RemoteTimerWatch.schedule(context, 5_000L)
             }
         } finally {
             bootstrapRunning = false
@@ -662,8 +672,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             .joinToString("") { "%02x".format(it) }
 
     private fun clearSession(message: String? = null) {
+        billableSyncJob?.cancel()
+        billableSyncJob = null
+        billableDesired = null
+        billableVersion += 1
         billing.clearVerified()
         auth.clearToken()
+        RemoteTimerWatch.cancel(context)
         store.clearAll()
         api = null
         baselineTimerId = null
@@ -991,7 +1006,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     offline = snapshot.offline || api == null,
                 )
             }
-            updateService()
             persistFocus()
             if (snapshot.offline || api == null) {
                 offlineTimerMessage("billable setting saved on this phone")
@@ -999,46 +1013,71 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val client = api ?: return
-        val previous = current
         ensureBaseline(current)
-        timerPending = true
-        val version = ++timerMutation
+        // Flip the UI immediately, then coalesce any rapid taps into the
+        // latest requested value without rebuilding the foreground service.
+        timerMutation++
+        billableVersion += 1
+        billableDesired = next
         _state.update { it.copy(timer = updated) }
-        updateService()
         persistFocus()
-        timerCallInFlight += 1
-        viewModelScope.launch {
-            try {
-                val response = client.updateTimer(billable = next).timer
-                    ?: throw ApiException("Kairos returned no timer.")
-                if (version != timerMutation) return@launch
-                markSynced(response)
-                _state.update {
-                    it.copy(
-                        timer = toActiveTimer(response),
-                        offline = false,
-                    )
-                }
-                persistFocus()
-                persistCache()
-                updateService()
-            } catch (error: Throwable) {
-                if (version != timerMutation) return@launch
-                if (error is ApiException && error.status == 401) {
-                    clearSession("This phone was disconnected.")
-                } else if (error is ApiException && isRejected(error)) {
-                    timerPending = false
-                    _state.update { it.copy(timer = previous) }
+        if (billableSyncJob?.isActive == true) return
+        billableSyncJob = viewModelScope.launch {
+            while (true) {
+                val desired = billableDesired ?: break
+                val version = billableVersion
+                val previous = _state.value.timer?.copy(billable = !desired) ?: current
+                try {
+                    val response = client.updateTimer(billable = desired).timer
+                        ?: throw ApiException("Kairos returned no timer.")
+                    if (billableVersion != version) continue
+                    billableDesired = null
+                    markSynced(response)
+                    val mapped = toActiveTimer(response)
+                    _state.update { state ->
+                        val existing = state.timer
+                        val merged = if (existing != null && existing.serverId == mapped.serverId) {
+                            mapped.copy(
+                                billable = desired,
+                                startedAt = existing.startedAt,
+                                baseElapsedSeconds = existing.baseElapsedSeconds,
+                                elapsedRemainderMs = existing.elapsedRemainderMs,
+                                fetchedAt = existing.fetchedAt,
+                                running = existing.running,
+                                note = existing.note.ifBlank { mapped.note },
+                            )
+                        } else {
+                            mapped.copy(billable = desired)
+                        }
+                        state.copy(timer = merged, offline = false)
+                    }
                     persistFocus()
-                    updateService()
-                    setMessage(error.message ?: "Could not update billing.")
-                } else {
+                    persistCache()
+                } catch (error: Throwable) {
+                    if (billableVersion != version) continue
+                    if (error is ApiException && error.status == 401) {
+                        billableDesired = null
+                        clearSession("This phone was disconnected.")
+                        break
+                    }
+                    if (error is ApiException && isRejected(error)) {
+                        billableDesired = null
+                        _state.update { state ->
+                            val timer = state.timer
+                            if (timer == null) state else state.copy(timer = timer.copy(billable = previous.billable))
+                        }
+                        persistFocus()
+                        setMessage(error.message ?: "Could not update billing.")
+                        break
+                    }
+                    billableDesired = null
+                    timerPending = true
                     offlineTimerMessage("billable setting saved on this phone")
                     persistFocus()
+                    break
                 }
-            } finally {
-                timerCallInFlight -= 1
             }
+            billableSyncJob = null
         }
     }
 
@@ -1147,7 +1186,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun syncTimer(loadHistory: Boolean = false) {
         viewModelScope.launch {
-            if (timerPending || _state.value.offline || store.readPendingSessions().isNotEmpty()) {
+            if (
+                timerPending ||
+                _state.value.offline ||
+                billableSyncJob?.isActive == true ||
+                store.readPendingSessions().isNotEmpty()
+            ) {
                 runCatching { bootstrap() }
                 return@launch
             }

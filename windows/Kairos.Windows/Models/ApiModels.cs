@@ -45,6 +45,8 @@ public sealed class ItemDto
     public string? Icon { get; set; }
     public string? Color { get; set; }
     public bool IsSystem { get; set; }
+    public bool? Billable { get; set; }
+    public int? HourlyRateCents { get; set; }
     public DateTimeOffset? ArchivedAt { get; set; }
     public int SortOrder { get; set; }
 }
@@ -67,6 +69,8 @@ public sealed class TimerDto
     public int ElapsedSeconds { get; set; }
     public string? Description { get; set; }
     public string Source { get; set; } = "TIMER";
+    public bool Billable { get; set; }
+    public int? HourlyRateCents { get; set; }
 
     public bool IsRunning => Status == "RUNNING";
 }

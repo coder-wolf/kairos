@@ -111,6 +111,13 @@ struct TimerView: View {
                     .opacity(app.pomodoro.isActive ? 0.45 : 1)
                     .help("Stop and save")
                 }
+                if !app.pomodoro.isActive {
+                    BillableToggleButton(
+                        billable: app.timer?.isBillable ?? app.pendingOrItemBillable(selectedItemId.isEmpty ? nil : selectedItemId)
+                    ) {
+                        Task { await app.toggleTimerBillable(itemId: selectedItemId.isEmpty ? nil : selectedItemId) }
+                    }
+                }
                 Spacer()
                 Button("Projects") { app.openWeb("/workspace") }
                     .buttonStyle(QuietButtonStyle())
@@ -242,7 +249,10 @@ struct TimerView: View {
 
     private func select(itemId: String) {
         selectedItemId = itemId
-        guard app.timer != nil else { return }
+        guard app.timer != nil else {
+            app.pendingBillable = nil
+            return
+        }
         Task { await app.changeTimerItem(itemId.isEmpty ? nil : itemId) }
     }
 
@@ -253,6 +263,36 @@ struct TimerView: View {
         } else {
             description = ""
         }
+    }
+}
+
+struct BillableToggleButton: View {
+    let billable: Bool
+    let compact: Bool
+    let action: () -> Void
+
+    init(billable: Bool, compact: Bool = false, action: @escaping () -> Void) {
+        self.billable = billable
+        self.compact = compact
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: billable ? "checkmark.square.fill" : "square")
+                    .font(.system(size: compact ? 9 : 10, weight: .semibold))
+                Text("Billable")
+                    .font(.system(size: compact ? 9.5 : 10.5, weight: .semibold))
+            }
+            .foregroundStyle(billable ? Theme.white : Theme.textSecondary)
+            .padding(.horizontal, compact ? 8 : 10)
+            .frame(height: compact ? 26 : 30)
+            .background(billable ? Theme.accent : Theme.surfaceAlt, in: Capsule())
+            .overlay(Capsule().strokeBorder(billable ? Theme.accent : Theme.lineStrong, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .help(billable ? "Billable entry — click to mark internal" : "Non-billable entry — click to mark billable")
     }
 }
 

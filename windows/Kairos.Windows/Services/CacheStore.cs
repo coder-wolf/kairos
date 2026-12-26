@@ -18,6 +18,7 @@ public sealed class OfflineSessionDraft
     public int DurationSeconds { get; set; }
     public bool FromBaselineTimer { get; set; }
     public string? BaselineTimerId { get; set; }
+    public bool? Billable { get; set; }
 }
 
 public sealed class OfflineTimerState
