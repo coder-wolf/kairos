@@ -201,7 +201,7 @@ Billing flow:
 - Checkouts reference products by external ID from `polar.config.ts`, so publishing a new catalog version does not break checkout.
 - Checkout metadata carries `user_id` and `workspace_id`; the Polar customer also uses the Kairos `user_id` as its `external_customer_id`.
 - Subscriptions remain Pro until the end of the billing period when cancelled.
-- Active subscribers can cancel from **Plan & Billing**; access continues through the paid period.
+- Pro accounts can cancel from **Plan & Billing**; access continues through the paid period. Demo plans can be cancelled there too, and Google Play subscriptions link straight to Play Store subscription management.
 - Checkout and subscription management are hosted by Polar (merchant of record); card data never touches Kairos.
 
 ## Quick start

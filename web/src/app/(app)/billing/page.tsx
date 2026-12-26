@@ -74,12 +74,16 @@ export default async function BillingPage({
   const error = params.error ? ERRORS[params.error] ?? "Something went wrong starting checkout." : null;
   const periodEnd = formatDate(billing?.currentPeriodEnd ?? billing?.endsAt ?? billing?.renewsAt ?? null, user.timezone);
   const isDemo = billing?.provider === "demo";
+  const isGooglePlay = billing?.provider === "google_play";
   const manageUrl = billing?.updateUrl?.startsWith("https://") ? billing.updateUrl : null;
+  const statusOpen = billing
+    ? !["cancelled", "expired", "unpaid", "inactive"].includes(billing.status)
+    : false;
   const canCancel = Boolean(
     user.isPro &&
-      billing?.subscriptionId &&
-      billing.provider === "polar" &&
-      !["cancelled", "expired", "unpaid", "inactive"].includes(billing.status),
+      billing &&
+      statusOpen &&
+      ((billing.provider === "polar" && billing.subscriptionId) || billing.provider === "demo"),
   );
 
   return (
@@ -153,7 +157,16 @@ export default async function BillingPage({
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-                  {!isDemo && (billing?.provider === "polar" || manageUrl) ? (
+                  {isGooglePlay ? (
+                    <a
+                      href="https://play.google.com/store/account/subscriptions"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-[12px] font-semibold hover:bg-surface-2"
+                    >
+                      Manage in Google Play <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  ) : !isDemo && (billing?.provider === "polar" || manageUrl) ? (
                     <form action={openBillingPortal}>
                       <button
                         type="submit"
@@ -162,14 +175,29 @@ export default async function BillingPage({
                         Manage subscription <ExternalLink className="h-3.5 w-3.5" />
                       </button>
                     </form>
-                  ) : (
-                    <p className="text-[11px] text-muted-2">
-                      {isDemo ? "Demo Pro access — no live subscription is attached." : "Subscription management is not available for this account yet."}
-                    </p>
-                  )}
+                  ) : null}
                   {canCancel ? <CancelPlanButton periodEnd={periodEnd} /> : null}
+                  {isGooglePlay ? (
+                    <p className="text-[11px] text-muted-2">
+                      Google Play handles billing — cancel or change plans in the Play Store.
+                    </p>
+                  ) : isDemo ? (
+                    <p className="text-[11px] text-muted-2">
+                      {billing?.status === "cancelled"
+                        ? "Demo plan cancelled — Pro access remains until the period ends."
+                        : "Demo Pro access — cancel below to stop the demo plan."}
+                    </p>
+                  ) : billing?.status === "cancelled" ? (
+                    <p className="text-[11px] text-muted-2">
+                      Cancelled — Pro access ends after the current billing period.
+                    </p>
+                  ) : !manageUrl && billing?.provider !== "polar" ? (
+                    <p className="text-[11px] text-muted-2">
+                      Subscription management is not available for this account yet.
+                    </p>
+                  ) : null}
                   <span className="text-[10px] text-muted-2">
-                    {billing?.interval ? `Billed ${billing.interval}` : "Active plan"}
+                    {billing?.interval ? `Billed ${billing.interval}` : user.isPro ? "Active plan" : "Free"}
                   </span>
                 </div>
               </div>

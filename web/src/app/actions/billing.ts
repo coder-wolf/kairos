@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getAppUrl } from "@/lib/app-url";
 import { requireWorkspace, revalidateApp } from "@/lib/authz";
 import { getBillingAccount, getPlanForUser } from "@/lib/billing";
+import { isBillingEntitled } from "@/lib/plan";
 import { db } from "@/lib/db";
 import {
   createPolarPortalUrl,
@@ -56,8 +57,40 @@ export async function cancelSubscription() {
   const { user } = await requireWorkspace();
   const account = await getBillingAccount(user.id);
 
-  if (!account || account.provider === "demo") {
-    return { ok: false, error: "Demo Pro access can't be cancelled." };
+  if (!account) {
+    return { ok: false, error: "There is no active plan to cancel." };
+  }
+  if (account.status === "cancelled") {
+    return { ok: true, message: "Your plan is already scheduled to cancel." };
+  }
+  if (account.provider === "demo") {
+    const periodEnd = account.endsAt ?? account.currentPeriodEnd ?? account.renewsAt ?? null;
+    const endsAt = periodEnd ?? new Date();
+    const plan = isBillingEntitled({
+      status: "cancelled",
+      endsAt,
+      currentPeriodEnd: periodEnd,
+      renewsAt: null,
+    })
+      ? "pro"
+      : "free";
+    await db.billingAccount.update({
+      where: { userId: user.id },
+      data: {
+        status: "cancelled",
+        plan,
+        endsAt,
+        currentPeriodEnd: periodEnd,
+        renewsAt: null,
+      },
+    });
+    revalidateApp();
+    return {
+      ok: true,
+      message: periodEnd
+        ? "Plan cancelled. Your Pro access continues until the end of the current period."
+        : "Plan cancelled.",
+    };
   }
   if (account.provider === "google_play") {
     return {
@@ -71,9 +104,6 @@ export async function cancelSubscription() {
       ok: false,
       error: "This subscription isn't managed through Polar. Please contact support.",
     };
-  }
-  if (account.status === "cancelled") {
-    return { ok: true, message: "Your subscription is already scheduled to cancel." };
   }
   if (!account.subscriptionId) {
     return { ok: false, error: "No active subscription was found for this account." };
