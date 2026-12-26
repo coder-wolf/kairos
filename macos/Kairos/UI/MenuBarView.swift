@@ -228,6 +228,10 @@ struct MenuBarView: View {
             }
             .buttonStyle(SecondaryButtonStyle(compact: true, destructive: true))
             .help("End Pomodoro and save this focus block")
+
+            BillableToggleButton(billable: app.pomodoro.currentBillable(), compact: true) {
+                app.pomodoro.toggleBillable()
+            }
         }
         .disabled(!app.isPro)
         .opacity(app.isPro ? 1 : 0.45)
@@ -523,10 +527,13 @@ private struct MiniPomodoroRow: View {
                 }
 
                 HStack(spacing: 6) {
+                    BillableToggleButton(billable: pomodoro.currentBillable(), compact: true) {
+                        pomodoro.toggleBillable()
+                    }
+                    Spacer(minLength: 4)
                     Text("Duration")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Theme.textFaint)
-                    Spacer(minLength: 4)
                     PomodoroDurationControl(pomodoro: pomodoro, compact: true)
                 }
             }

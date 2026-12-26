@@ -553,10 +553,13 @@ export async function desktopSessions(workspaceId: string, from: Date, to: Date)
 export async function desktopSavePomodoro(
   userId: string,
   workspaceId: string,
-  input: { itemId?: string | null; startTime: string; endTime: string; description?: string },
+  input: { itemId?: string | null; startTime: string; endTime: string; description?: string; billable?: boolean },
 ) {
   const plan = await getPlanForUser(userId);
   if (!plan.isPro) return fail("Pomodoro is a Pro feature.", 402);
+  if (input.billable !== undefined && typeof input.billable !== "boolean") {
+    return fail("Choose a valid billing option.");
+  }
 
   const start = new Date(input.startTime);
   const end = new Date(input.endTime);
@@ -570,7 +573,7 @@ export async function desktopSavePomodoro(
   if (!item) return fail("Choose a valid project.");
 
   const billingContext = await getBillingContext(workspaceId);
-  const billing = resolveSessionBilling(billingContext, item.id, duration);
+  const billing = resolveSessionBilling(billingContext, item.id, duration, { billable: input.billable });
   const session = await db.timeSession.create({
     data: {
       userId,

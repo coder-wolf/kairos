@@ -217,7 +217,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     @objc private func startTimerFromDock() {
         Task { @MainActor in
-            await AppModel.shared.startTimer(itemId: nil, description: "")
+            await AppModel.shared.startTimerFromShortcut()
         }
     }
 

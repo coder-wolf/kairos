@@ -10,8 +10,20 @@ final class AppModel: ObservableObject {
 
     @Published var me: MeResponse?
     @Published var items: [ItemDTO] = []
-    @Published var timer: TimerDTO?
+    @Published var timer: TimerDTO? {
+        didSet { captureTrackedProject(from: timer) }
+    }
     @Published var pendingBillable: Bool?
+    @Published var lastTrackedItemId: String? = UserDefaults.standard.string(forKey: "lastTrackedItemId") {
+        didSet {
+            guard !ProcessInfo.processInfo.arguments.contains("--snapshot") else { return }
+            if let lastTrackedItemId, !lastTrackedItemId.isEmpty {
+                UserDefaults.standard.set(lastTrackedItemId, forKey: "lastTrackedItemId")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "lastTrackedItemId")
+            }
+        }
+    }
     @Published var sessions: [SessionDTO] = []
     @Published var calendarSessions: [SessionDTO] = []
     @Published var selectedDate = Date()
@@ -132,6 +144,24 @@ final class AppModel: ObservableObject {
         pendingBillable ?? effectiveItemBillable(itemId)
     }
 
+    private func captureTrackedProject(from timer: TimerDTO?) {
+        guard !ProcessInfo.processInfo.arguments.contains("--snapshot") else { return }
+        guard let timer, !timer.isUnassigned else { return }
+        let itemId = timer.itemId
+        guard !itemId.isEmpty, lastTrackedItemId != itemId else { return }
+        lastTrackedItemId = itemId
+    }
+
+    var shortcutStartItemId: String? {
+        guard let itemId = lastTrackedItemId, !itemId.isEmpty else { return nil }
+        if items.isEmpty { return itemId }
+        return items.contains { $0.id == itemId && $0.archivedAt == nil && !$0.isSystem } ? itemId : nil
+    }
+
+    func startTimerFromShortcut() async {
+        await startTimer(itemId: shortcutStartItemId, description: "")
+    }
+
     func toggleTimer() async {
         if pomodoro.isActive {
             if pomodoro.running {
@@ -148,7 +178,7 @@ final class AppModel: ObservableObject {
                 await resumeTimer()
             }
         } else {
-            await startTimer(itemId: nil, description: "")
+            await startTimerFromShortcut()
         }
     }
 
@@ -1076,7 +1106,7 @@ final class AppModel: ObservableObject {
         followsToday = true
     }
 
-    func savePomodoro(start: Date, end: Date, description: String, itemId: String?) async {
+    func savePomodoro(start: Date, end: Date, description: String, itemId: String?, billable: Bool) async {
         guard let api else { return }
         let formatter = ISO8601DateFormatter()
         do {
@@ -1084,7 +1114,8 @@ final class AppModel: ObservableObject {
                 "itemId": itemId ?? NSNull(),
                 "startTime": formatter.string(from: start),
                 "endTime": formatter.string(from: end),
-                "description": description
+                "description": description,
+                "billable": billable
             ]
             let _: [String: String] = try await api.post("pomodoro/sessions", json: payload)
             await loadDay()
@@ -1119,6 +1150,7 @@ final class AppModel: ObservableObject {
         me = nil
         items = []
         timer = nil
+        lastTrackedItemId = nil
         sessions = []
         signedIn = false
         offline = false

@@ -201,6 +201,7 @@ export async function POST(request: Request, ctx: Ctx) {
       startTime?: string;
       endTime?: string;
       description?: string;
+      billable?: boolean;
     } | null;
     if (!body?.startTime || !body?.endTime) return jsonError("Choose a valid focus block.");
     const result = await desktopSavePomodoro(user.id, workspace.id, {
@@ -208,6 +209,7 @@ export async function POST(request: Request, ctx: Ctx) {
       startTime: body.startTime,
       endTime: body.endTime,
       description: body.description,
+      billable: body.billable,
     });
     if (isError(result)) return jsonError(result.error, result.status ?? 400);
     return NextResponse.json(result);

@@ -93,7 +93,7 @@ The web side exposes the API under `/api/desktop/v1`. The connect flow lives at 
   - Start, pause, resume, stop, project picker, Pomodoro controls
   - Optional elapsed-time text
   - Signed-out prompt that opens the main app
-- **Native timer** with display type, project hierarchy picker, description (debounced save), start/pause/resume/stop
+- **Native timer** with display type, project hierarchy picker, description (debounced save), start/pause/resume/stop, billable toggling (including Pomodoro), and keyboard-shortcut starts that reuse the last tracked project
 - **Custom shell**: no sidebar; a compact top bar with Timer/Day tabs, sync state, and account menu
 - **Today panel**: daily total, mini timeline, and most recent sessions
 - **App icon** and brand mark in the asset catalog

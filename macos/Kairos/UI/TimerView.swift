@@ -621,9 +621,14 @@ private struct PomodoroCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
+            HStack(spacing: 6) {
                 SectionLabel(text: "Pomodoro")
                 Spacer()
+                BillableToggleButton(billable: pomodoro.currentBillable(), compact: true) {
+                    pomodoro.toggleBillable()
+                }
+                .disabled(!app.isPro)
+                .opacity(app.isPro ? 1 : 0.45)
                 StatusBadge(text: pomodoro.phase.label, kind: pomodoro.phase == .focus ? .tomato : .live)
             }
 

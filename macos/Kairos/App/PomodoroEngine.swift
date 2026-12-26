@@ -29,7 +29,15 @@ final class PomodoroEngine: ObservableObject {
     @Published var shortBreakMinutes = 5 { didSet { durationChanged(.shortBreak, oldMinutes: oldValue) } }
     @Published var longBreakMinutes = 15 { didSet { durationChanged(.longBreak, oldMinutes: oldValue) } }
     @Published var sessionsUntilLongBreak = 4 { didSet { persist() } }
-    @Published var itemId: String? { didSet { persist() } }
+    @Published var itemId: String? {
+        didSet {
+            if !restoring, itemId != oldValue {
+                billable = nil
+            }
+            persist()
+        }
+    }
+    @Published var billable: Bool? { didSet { persist() } }
     @Published var description = "" { didSet { persist() } }
 
     private var ticker: Timer?
@@ -57,6 +65,7 @@ final class PomodoroEngine: ObservableObject {
         var focusedSeconds: Int?
         var segmentStartedAt: Date?
         var itemId: String?
+        var billable: Bool?
         var description: String
     }
 
@@ -67,6 +76,14 @@ final class PomodoroEngine: ObservableObject {
     }
 
     var isActive: Bool { engaged }
+
+    func currentBillable() -> Bool {
+        billable ?? owner?.effectiveItemBillable(itemId) ?? false
+    }
+
+    func toggleBillable() {
+        billable = !currentBillable()
+    }
 
     var phaseTotal: Int { duration(for: phase) }
 
@@ -272,6 +289,7 @@ final class PomodoroEngine: ObservableObject {
             focusedSeconds: focusedSeconds,
             segmentStartedAt: segmentStartedAt,
             itemId: itemId,
+            billable: billable,
             description: description
         )
         guard let data = try? JSONEncoder().encode(state) else { return }
@@ -295,6 +313,7 @@ final class PomodoroEngine: ObservableObject {
         longBreakMinutes = max(1, state.longBreakMinutes)
         sessionsUntilLongBreak = max(2, state.sessionsUntilLongBreak)
         itemId = state.itemId
+        billable = state.billable
         description = state.description
         remaining = max(0, state.remaining)
         endDate = state.endDate
@@ -370,12 +389,14 @@ final class PomodoroEngine: ObservableObject {
         let end = start.addingTimeInterval(TimeInterval(seconds))
         let item = itemId
         let note = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        let billable = currentBillable()
         Task { @MainActor [weak self] in
             await self?.owner?.savePomodoro(
                 start: start,
                 end: end,
                 description: note.isEmpty ? "Pomodoro focus" : note,
-                itemId: item
+                itemId: item,
+                billable: billable
             )
         }
         focusedSeconds = 0
