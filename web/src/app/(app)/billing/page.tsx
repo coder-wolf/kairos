@@ -74,6 +74,7 @@ export default async function BillingPage({
   const error = params.error ? ERRORS[params.error] ?? "Something went wrong starting checkout." : null;
   const periodEnd = formatDate(billing?.currentPeriodEnd ?? billing?.endsAt ?? billing?.renewsAt ?? null, user.timezone);
   const isDemo = billing?.provider === "demo";
+  const isManual = billing?.provider === "manual";
   const isGooglePlay = billing?.provider === "google_play";
   const manageUrl = billing?.updateUrl?.startsWith("https://") ? billing.updateUrl : null;
   const statusOpen = billing
@@ -83,7 +84,9 @@ export default async function BillingPage({
     user.isPro &&
       billing &&
       statusOpen &&
-      ((billing.provider === "polar" && billing.subscriptionId) || billing.provider === "demo"),
+      ((billing.provider === "polar" && billing.subscriptionId) ||
+        billing.provider === "demo" ||
+        billing.provider === "manual"),
   );
 
   return (
@@ -131,8 +134,14 @@ export default async function BillingPage({
                 <div>
                   <p className="text-sm font-bold">{user.isPro ? "Kairos Pro" : "Free plan"}</p>
                   <p className="text-[11px] text-muted">
-                    {billing ? statusLabel(billing.status) : "No subscription yet"}
-                    {periodEnd ? ` · ${billing?.status === "cancelled" ? "Access until" : "Renews"} ${periodEnd}` : ""}
+                    {billing
+                      ? billing.status === "cancelled" && !user.isPro
+                        ? "Cancelled"
+                        : statusLabel(billing.status)
+                      : "No subscription yet"}
+                    {periodEnd
+                      ? ` · ${billing?.status === "cancelled" ? "Access until" : "Renews"} ${periodEnd}`
+                      : ""}
                   </p>
                 </div>
               </div>
@@ -176,10 +185,16 @@ export default async function BillingPage({
                       </button>
                     </form>
                   ) : null}
-                  {canCancel ? <CancelPlanButton periodEnd={periodEnd} /> : null}
+                  {canCancel ? (
+                    <CancelPlanButton periodEnd={periodEnd} immediate={isManual} />
+                  ) : null}
                   {isGooglePlay ? (
                     <p className="text-[11px] text-muted-2">
                       Google Play handles billing — cancel or change plans in the Play Store.
+                    </p>
+                  ) : isManual ? (
+                    <p className="text-[11px] text-muted-2">
+                      Manually granted Pro — cancel to switch back to the Free plan.
                     </p>
                   ) : isDemo ? (
                     <p className="text-[11px] text-muted-2">

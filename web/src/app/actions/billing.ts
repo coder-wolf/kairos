@@ -61,7 +61,24 @@ export async function cancelSubscription() {
     return { ok: false, error: "There is no active plan to cancel." };
   }
   if (account.status === "cancelled") {
-    return { ok: true, message: "Your plan is already scheduled to cancel." };
+    return { ok: true, message: "Your plan is already cancelled." };
+  }
+  if (!isBillingEntitled(account)) {
+    return { ok: false, error: "There is no active plan to cancel." };
+  }
+  if (account.provider === "manual") {
+    await db.billingAccount.update({
+      where: { userId: user.id },
+      data: {
+        status: "cancelled",
+        plan: "free",
+        endsAt: null,
+        currentPeriodEnd: null,
+        renewsAt: null,
+      },
+    });
+    revalidateApp();
+    return { ok: true, message: "Plan cancelled. Your account is now on the Free plan." };
   }
   if (account.provider === "demo") {
     const periodEnd = account.endsAt ?? account.currentPeriodEnd ?? account.renewsAt ?? null;

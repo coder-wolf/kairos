@@ -8,7 +8,13 @@ import { cancelSubscription } from "@/app/actions/billing";
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
 import { Button } from "@/components/ui/button";
 
-export function CancelPlanButton({ periodEnd }: { periodEnd: string | null }) {
+export function CancelPlanButton({
+  periodEnd,
+  immediate = false,
+}: {
+  periodEnd: string | null;
+  immediate?: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
 
@@ -29,11 +35,13 @@ export function CancelPlanButton({ periodEnd }: { periodEnd: string | null }) {
         onOpenChange={setOpen}
         title="Cancel Kairos Pro?"
         description={
-          periodEnd
-            ? `Your Pro features stay active until ${periodEnd}. You won't be charged again after that.`
-            : "Your subscription will stop renewing. Pro features remain available until the end of the current billing period."
+          immediate
+            ? "Your Pro features will end immediately and your account will return to the Free plan."
+            : periodEnd
+              ? `Your Pro features stay active until ${periodEnd}. You won't be charged again after that.`
+              : "Your subscription will stop renewing. Pro features remain available until the end of the current billing period."
         }
-        confirmLabel="Cancel subscription"
+        confirmLabel={immediate ? "Cancel plan" : "Cancel subscription"}
         destructive
         onConfirm={async () => {
           const result = await cancelSubscription();
