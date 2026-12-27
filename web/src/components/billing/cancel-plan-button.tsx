@@ -22,8 +22,8 @@ export function CancelPlanButton({
     <>
       <Button
         type="button"
-        variant="ghost"
-        className="h-9 gap-1.5 px-3 text-[12px] font-semibold text-muted hover:text-danger"
+        variant="outline"
+        className="h-10 w-full justify-center gap-2 border-danger/35 text-[12px] font-semibold text-danger hover:border-danger/55 hover:bg-danger-soft hover:text-danger"
         onClick={() => setOpen(true)}
       >
         <Ban className="h-3.5 w-3.5" />

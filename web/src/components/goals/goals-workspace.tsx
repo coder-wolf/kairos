@@ -89,6 +89,10 @@ const FILTERS = [
   { key: "paused", label: "Paused" },
 ] as const;
 
+const SORT_OPTIONS = ["priority", "name", "progress", "streak"] as const;
+type GoalSort = (typeof SORT_OPTIONS)[number];
+const SORT_STORAGE_KEY = "kairos:goals-sort";
+
 const TONE: Record<string, "neutral" | "success" | "warning" | "danger" | "info" | "accent" | "primary"> = {
   not_started: "neutral",
   in_progress: "info",
@@ -144,9 +148,29 @@ export function GoalsWorkspace({
   const { openEditGoal, openManualTime, openNewGoal } = useQuickActions();
   const [filter, setFilter] = React.useState<(typeof FILTERS)[number]["key"]>("all");
   const [query, setQuery] = React.useState("");
-  const [sort, setSort] = React.useState<"name" | "priority" | "progress" | "streak">("priority");
+  const [sort, setSort] = React.useState<GoalSort>("priority");
   const [toDelete, setToDelete] = React.useState<GoalSummary | null>(null);
   const [pending, startTransition] = React.useTransition();
+
+  React.useEffect(() => {
+    try {
+      const stored = localStorage.getItem(SORT_STORAGE_KEY);
+      // Restoring a persisted UI preference after hydration is an external-store sync.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (stored && (SORT_OPTIONS as readonly string[]).includes(stored)) setSort(stored as GoalSort);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const persistSort = (next: GoalSort) => {
+    setSort(next);
+    try {
+      localStorage.setItem(SORT_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+  };
 
   const counts = React.useMemo(() => {
     const result: Record<string, number> = { all: rows.length };
@@ -276,7 +300,7 @@ export function GoalsWorkspace({
           </div>
           <Select
             value={sort}
-            onChange={(event) => setSort(event.target.value as typeof sort)}
+            onChange={(event) => persistSort(event.target.value as GoalSort)}
             className="h-8 w-full py-0 text-[11px] sm:w-[156px]"
             aria-label="Sort goals"
           >
