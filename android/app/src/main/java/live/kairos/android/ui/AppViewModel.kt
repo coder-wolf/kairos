@@ -1785,6 +1785,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private fun completePomodoroPhase() {
         val save = captureFocusSave()
         val current = _state.value.pomodoro
+        val completedPhase = current.phase
+        val completedSessionKey = "pomodoro-${current.phaseStartedAtEpochMs ?: 0}"
         val completed = if (current.phase == PomodoroPhase.FOCUS) current.completed + 1 else current.completed
         val nextPhase = when {
             current.phase != PomodoroPhase.FOCUS -> PomodoroPhase.FOCUS
@@ -1809,6 +1811,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         setMessage(if (nextPhase == PomodoroPhase.FOCUS) "Break complete. Ready to focus again?" else "Focus complete. Take a break.")
+        FocusService.notifyPomodoroComplete(context, completedPhase.label, completedSessionKey)
         FocusService.stop(context)
         persistFocus()
         saveFocusInBackground(save)

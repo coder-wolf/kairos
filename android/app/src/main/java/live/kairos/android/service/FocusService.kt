@@ -608,6 +608,7 @@ class FocusService : Service() {
     }
 
     private fun postCompletionNotification() {
+        if (!claimCompletionNotification(this, sessionKey)) return
         ensureChannel()
         val open = openTimerIntent(1)
         val phase = currentTitle.substringBefore(" · ").ifBlank { "Focus" }
@@ -664,20 +665,39 @@ class FocusService : Service() {
                 },
             )
         }
-        if (manager.getNotificationChannel(COMPLETE_CHANNEL) == null) {
-            manager.createNotificationChannel(
-                NotificationChannel(COMPLETE_CHANNEL, "Focus completion", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Alerts when a Pomodoro focus or break ends"
-                    setShowBadge(true)
-                },
-            )
-        }
+        ensureCompletionChannel(manager)
+    }
+
+    private fun ensureCompletionChannel(manager: NotificationManager) {
+        if (manager.getNotificationChannel(COMPLETE_CHANNEL) != null) return
+        // Migration: the old silent channel cannot have its sound changed in place.
+        runCatching { manager.deleteNotificationChannel(LEGACY_COMPLETE_CHANNEL) }
+        val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        manager.createNotificationChannel(
+            NotificationChannel(COMPLETE_CHANNEL, "Pomodoro alarm", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Rings an alarm when a Pomodoro focus or break ends"
+                setShowBadge(true)
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 350, 220, 350)
+                if (alarmSound != null) {
+                    setSound(
+                        alarmSound,
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build(),
+                    )
+                }
+            },
+        )
     }
 
     companion object {
         private const val CHANNEL = "kairos_focus"
         private const val REMINDER_CHANNEL = "kairos_reminder"
-        private const val COMPLETE_CHANNEL = "kairos_focus_complete"
+        private const val COMPLETE_CHANNEL = "kairos_focus_complete_alarm_v1"
+        private const val LEGACY_COMPLETE_CHANNEL = "kairos_focus_complete"
         private const val NOTIFICATION_ID = 41
         private const val COMPLETE_NOTIFICATION_ID = 42
         private const val REMINDER_NOTIFICATION_ID = 43
@@ -718,10 +738,77 @@ class FocusService : Service() {
         private var instance: FocusService? = null
         private const val SERVICE_PREFS = "kairos_focus_service"
         private const val SNAPSHOT_KEY = "active_snapshot"
+        private const val LAST_COMPLETION_KEY = "last_completion_session"
         private const val WATCHDOG_REQUEST_CODE = 9201
         private const val WATCHDOG_INTERVAL_MS = 30_000L
         private const val PAUSED_WATCHDOG_MS = 120_000L
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        private val completionLock = Any()
+
+        private fun claimCompletionNotification(context: Context, key: String?): Boolean {
+            val sessionKey = key?.takeIf { it.isNotBlank() } ?: return true
+            return synchronized(completionLock) {
+                val prefs = context.applicationContext
+                    .getSharedPreferences(SERVICE_PREFS, Context.MODE_PRIVATE)
+                if (prefs.getString(LAST_COMPLETION_KEY, null) == sessionKey) {
+                    false
+                } else {
+                    prefs.edit().putString(LAST_COMPLETION_KEY, sessionKey).apply()
+                    true
+                }
+            }
+        }
+
+        /** Posts the ringing completion alert when the in-app ticker finishes a phase first. */
+        fun notifyPomodoroComplete(context: Context, phaseTitle: String, sessionKey: String) {
+            val appContext = context.applicationContext
+            if (!claimCompletionNotification(appContext, sessionKey)) return
+            val manager = appContext.getSystemService(NotificationManager::class.java) ?: return
+            if (manager.getNotificationChannel(COMPLETE_CHANNEL) == null) {
+                runCatching { manager.deleteNotificationChannel(LEGACY_COMPLETE_CHANNEL) }
+                val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                manager.createNotificationChannel(
+                    NotificationChannel(COMPLETE_CHANNEL, "Pomodoro alarm", NotificationManager.IMPORTANCE_HIGH).apply {
+                        description = "Rings an alarm when a Pomodoro focus or break ends"
+                        setShowBadge(true)
+                        enableVibration(true)
+                        vibrationPattern = longArrayOf(0, 350, 220, 350)
+                        if (alarmSound != null) {
+                            setSound(
+                                alarmSound,
+                                AudioAttributes.Builder()
+                                    .setUsage(AudioAttributes.USAGE_ALARM)
+                                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                    .build(),
+                            )
+                        }
+                    },
+                )
+            }
+            val open = PendingIntent.getActivity(
+                appContext,
+                1,
+                Intent(appContext, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    putExtra(EXTRA_OPEN_TIMER, true)
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val notification = NotificationCompat.Builder(appContext, COMPLETE_CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_kairos)
+                .setColor(DEFAULT_BACKGROUND)
+                .setColorized(true)
+                .setContentTitle("$phaseTitle complete")
+                .setContentText("Open Kairos to start your next focus block.")
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .build()
+            runCatching { manager.notify(COMPLETE_NOTIFICATION_ID, notification) }
+        }
 
         private fun readSnapshot(context: Context): FocusSnapshot? {
             val raw = context.getSharedPreferences(SERVICE_PREFS, MODE_PRIVATE)
