@@ -59,7 +59,6 @@ struct HabitsView: View {
                 } else if app.goals.isEmpty {
                     emptyState
                 } else {
-                    statsGrid
                     filterBar
 
                     if !filteredGoals.isEmpty {
@@ -169,41 +168,6 @@ struct HabitsView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 64)
         .kairosCard(padding: 24)
-    }
-
-    // MARK: - Stats
-
-    private var statsGrid: some View {
-        HStack(spacing: 12) {
-            HabitStatCard(
-                label: "Active goals",
-                value: "\(activeGoals.count)",
-                sub: pausedCount > 0 ? "\(pausedCount) paused" : "all running",
-                icon: "scope",
-                color: Theme.accent
-            )
-            HabitStatCard(
-                label: "On track",
-                value: "\(onTrackCount)",
-                sub: "\(activeGoals.isEmpty ? 0 : Int((Double(onTrackCount) / Double(activeGoals.count) * 100).rounded()))% of active goals",
-                icon: "checkmark.circle",
-                color: Theme.green
-            )
-            HabitStatCard(
-                label: "Average progress",
-                value: "\(averageProgress)%",
-                sub: attentionCount > 0 ? "\(attentionCount) need attention" : "nothing urgent",
-                icon: "chart.line.uptrend.xyaxis",
-                color: Theme.accent
-            )
-            HabitStatCard(
-                label: "Best streak",
-                value: "\(bestStreak)",
-                sub: "consecutive periods",
-                icon: "flame",
-                color: Theme.amber
-            )
-        }
     }
 
     // MARK: - Filter bar
@@ -473,32 +437,6 @@ struct HabitsView: View {
         return app.currentMonthKey
     }
 
-    private var activeGoals: [GoalDTO] {
-        app.goals.filter { $0.status == "ACTIVE" }
-    }
-
-    private var pausedCount: Int {
-        app.goals.filter { $0.status == "PAUSED" }.count
-    }
-
-    private var onTrackCount: Int {
-        activeGoals.filter { ["on_track", "completed", "exceeded"].contains($0.progress.status) }.count
-    }
-
-    private var attentionCount: Int {
-        activeGoals.filter { ["at_risk", "missed"].contains($0.progress.status) }.count
-    }
-
-    private var averageProgress: Int {
-        guard !activeGoals.isEmpty else { return 0 }
-        let total = activeGoals.reduce(0.0) { $0 + max(0, min($1.progress.percent, 150)) }
-        return Int((total / Double(activeGoals.count)).rounded())
-    }
-
-    private var bestStreak: Int {
-        app.goals.compactMap { $0.streak?.longest }.max() ?? 0
-    }
-
     private func filterCount(_ option: GoalFilter) -> Int {
         switch option {
         case .all:
@@ -567,57 +505,6 @@ struct HabitsView: View {
     }
 }
 
-// MARK: - Stat card
-
-private struct HabitStatCard: View {
-    let label: String
-    let value: String
-    let sub: String
-    let icon: String
-    let color: Color
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 8) {
-                Text(label.uppercased())
-                    .font(.system(size: 9.5, weight: .bold))
-                    .tracking(1.25)
-                    .foregroundStyle(Theme.textFaint)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                Image(systemName: icon)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(color)
-                    .frame(width: 28, height: 28)
-                    .background(color.opacity(0.13), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            }
-            Text(value)
-                .font(.system(size: 26, weight: .heavy))
-                .tracking(-1)
-                .monospacedDigit()
-                .foregroundStyle(Theme.text)
-            Text(sub)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(Theme.textFaint)
-                .lineLimit(1)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(
-                colors: [Theme.surface, Theme.surfaceAlt.opacity(0.42)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Theme.line, lineWidth: 1)
-        )
-    }
-}
-
 // MARK: - Monthly rhythm grid
 
 private struct MonthlyRhythmLegend: View {
@@ -661,22 +548,34 @@ private struct MonthlyRhythmGrid: View {
     private let rowHeight: CGFloat = 38
     private let monthColumnWidth: CGFloat = 68
 
+    private var scrollTargetKey: String {
+        days.first(where: { $0.isToday })?.key ?? days.first?.key ?? ""
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             labelColumn
             Rectangle()
                 .fill(Theme.line)
                 .frame(width: 1)
-            ScrollView(.horizontal, showsIndicators: true) {
-                VStack(alignment: .leading, spacing: 0) {
-                    dayHeaderRow
-                    ForEach(goals) { goal in
-                        gridRow(for: goal)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: true) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        dayHeaderRow
+                        ForEach(goals) { goal in
+                            gridRow(for: goal)
+                        }
                     }
+                    .padding(.leading, 8)
+                    .padding(.trailing, 12)
+                    .padding(.vertical, 4)
                 }
-                .padding(.leading, 8)
-                .padding(.trailing, 12)
-                .padding(.vertical, 4)
+                .task(id: scrollTargetKey) {
+                    guard !scrollTargetKey.isEmpty else { return }
+                    try? await Task.sleep(for: .milliseconds(60))
+                    guard !Task.isCancelled else { return }
+                    proxy.scrollTo("grid-day-\(scrollTargetKey)", anchor: .center)
+                }
             }
         }
     }
@@ -728,6 +627,7 @@ private struct MonthlyRhythmGrid: View {
             ForEach(days) { day in
                 MonthlyDayHeader(day: day)
                     .frame(width: cellColumnWidth, height: headerHeight)
+                    .id("grid-day-\(day.key)")
             }
             Text("MONTH")
                 .font(.system(size: 9, weight: .bold))

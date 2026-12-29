@@ -14,6 +14,7 @@ final class AppModel: ObservableObject {
         didSet { captureTrackedProject(from: timer) }
     }
     @Published var pendingBillable: Bool?
+    @Published var pendingElapsedSeconds = 0
     @Published var lastTrackedItemId: String? = UserDefaults.standard.string(forKey: "lastTrackedItemId") {
         didSet {
             guard !ProcessInfo.processInfo.arguments.contains("--snapshot") else { return }
@@ -54,6 +55,8 @@ final class AppModel: ObservableObject {
     private var bootstrapInFlight = false
     private var syncTimer: Timer?
     private var timerMutationVersion = 0
+    private var elapsedSaveTask: Task<Void, Never>?
+    private var elapsedAdjustDirty = false
     private var timerRefreshInFlight = false
     private var timerRefreshFailures = 0
     private var reminderTimer: Timer?
@@ -85,6 +88,7 @@ final class AppModel: ObservableObject {
                     ?? OfflineTimerState(baselineTimer: cache.timer, baselineKnown: true)
                 sessions = cache.sessions
                 calendarSessions = cache.calendarSessions ?? cache.sessions
+                pendingElapsedSeconds = cache.timer == nil ? (cache.pendingElapsedSeconds ?? 0) : 0
                 goals = cache.goals ?? []
                 habitsMonth = cache.habitsMonth ?? ""
                 habitDays = cache.habitDays ?? []
@@ -220,6 +224,10 @@ final class AppModel: ObservableObject {
         return timer.elapsedSeconds
     }
 
+    func displayElapsedSeconds(at date: Date = Date()) -> Int {
+        timer == nil ? pendingElapsedSeconds : elapsedSeconds(at: date)
+    }
+
     func bootstrap() async {
         guard let api, !bootstrapInFlight else { return }
         bootstrapInFlight = true
@@ -258,6 +266,9 @@ final class AppModel: ObservableObject {
                 self.timerFetchedAt = Date()
                 self.offlineState.baselineTimer = timerValue.timer
                 self.offlineState.baselineKnown = true
+            }
+            if self.timer != nil {
+                self.pendingElapsedSeconds = 0
             }
             self.refreshTimerReminder()
             self.offline = false
@@ -303,7 +314,7 @@ final class AppModel: ObservableObject {
     }
 
     func refreshTimer() async {
-        guard let api, !timerRefreshInFlight, !reconcilingOffline, !offlineState.pending else { return }
+        guard let api, !elapsedAdjustDirty, !timerRefreshInFlight, !reconcilingOffline, !offlineState.pending else { return }
         timerRefreshInFlight = true
         defer { timerRefreshInFlight = false }
         let version = timerMutationVersion
@@ -317,6 +328,9 @@ final class AppModel: ObservableObject {
             if changed {
                 timer = response.timer
                 timerFetchedAt = Date()
+                if response.timer != nil && pendingElapsedSeconds != 0 {
+                    pendingElapsedSeconds = 0
+                }
                 persistCache()
                 refreshTimerReminder()
             }
@@ -351,12 +365,143 @@ final class AppModel: ObservableObject {
             && a.isBillable == b.isBillable
     }
 
+    func adjustTimerElapsed(by deltaSeconds: Int) {
+        guard !pomodoro.isActive, deltaSeconds != 0 else { return }
+        let now = Date()
+        let current = displayElapsedSeconds(at: now)
+        let target = min(86_400, max(0, current + deltaSeconds))
+        guard target != current else { return }
+
+        guard let currentTimer = timer else {
+            pendingElapsedSeconds = target
+            persistCache()
+            return
+        }
+
+        let timerOffline = offline || offlineState.pending || api == nil
+        if timerOffline {
+            ensureBaselineCaptured()
+        }
+        self.timer = timerByAdjustingElapsed(currentTimer, from: current, to: target, now: now)
+        timerFetchedAt = now
+
+        if timerOffline {
+            if offlineState.pending {
+                persistCache()
+            } else {
+                markOfflineTimerChange(at: now)
+            }
+            return
+        }
+
+        elapsedAdjustDirty = true
+        timerMutationVersion += 1
+        persistCache()
+        scheduleElapsedSave()
+    }
+
+    private func timerByAdjustingElapsed(
+        _ current: TimerDTO,
+        from currentElapsed: Int,
+        to target: Int,
+        now: Date
+    ) -> TimerDTO {
+        let delta = Double(target - currentElapsed)
+        var startedAt = current.startedAt.addingTimeInterval(-delta)
+        var accumulated = current.accumulatedSeconds
+
+        if current.isRunning {
+            if startedAt > now {
+                startedAt = now
+                accumulated = target
+            }
+        } else {
+            accumulated = target
+        }
+
+        return TimerDTO(
+            id: current.id,
+            itemId: current.itemId,
+            itemName: current.itemName,
+            itemColor: current.itemColor,
+            isUnassigned: current.isUnassigned,
+            status: current.status,
+            startedAt: startedAt,
+            accumulatedSeconds: max(0, accumulated),
+            elapsedSeconds: target,
+            description: current.description,
+            source: current.source,
+            billable: current.billable
+        )
+    }
+
+    private func scheduleElapsedSave() {
+        elapsedSaveTask?.cancel()
+        elapsedSaveTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            await self?.saveAdjustedElapsed()
+        }
+    }
+
+    private func saveAdjustedElapsed() async {
+        guard !Task.isCancelled, elapsedAdjustDirty, !offlineState.pending else { return }
+        if offline {
+            elapsedAdjustDirty = false
+            markOfflineTimerChange(at: Date())
+            return
+        }
+        guard let api, let current = timer else { return }
+        let now = Date()
+        let target = min(86_400, max(0, current.isRunning ? elapsedSeconds(at: now) : current.elapsedSeconds))
+        timerMutationVersion += 1
+        let version = timerMutationVersion
+
+        do {
+            let response: TimerResponse = try await api.patch("timer", json: ["elapsedSeconds": target])
+            guard !Task.isCancelled, version == timerMutationVersion else { return }
+            elapsedAdjustDirty = false
+            timer = response.timer ?? timer
+            timerFetchedAt = Date()
+            offline = false
+            lastSynced = Date()
+            message = nil
+            syncBaselineAfterSuccess(timer)
+            persistCache()
+        } catch {
+            if Task.isCancelled { return }
+            if let apiError = error as? APIError, apiError.status == 401 {
+                signOut()
+                return
+            }
+            elapsedAdjustDirty = false
+            if isConnectivityError(error) {
+                markOfflineTimerChange(at: Date())
+            } else {
+                message = (error as? LocalizedError)?.errorDescription ?? "Could not update the timer."
+                await refreshTimer()
+            }
+        }
+    }
+
+    private func flushElapsedAdjustment() async {
+        guard elapsedAdjustDirty else { return }
+        if let task = elapsedSaveTask {
+            task.cancel()
+            elapsedSaveTask = nil
+            await task.value
+        }
+        guard elapsedAdjustDirty else { return }
+        await saveAdjustedElapsed()
+    }
+
     func startTimer(itemId: String?, description: String) async {
         guard !pomodoro.isActive else {
             message = "End the Pomodoro before starting the regular timer."
             return
         }
         guard !reconcilingOffline else { return }
+        await flushElapsedAdjustment()
         if offline || offlineState.pending || api == nil {
             startTimerOffline(itemId: itemId, description: description)
             return
@@ -369,13 +514,18 @@ final class AppModel: ObservableObject {
             timerMutationVersion += 1
         }
         do {
-            let payload: [String: Any] = [
+            let headStart = min(86_400, max(0, pendingElapsedSeconds))
+            var payload: [String: Any] = [
                 "itemId": itemId ?? NSNull(),
                 "description": description,
                 "billable": pendingOrItemBillable(itemId)
             ]
+            if headStart > 0 {
+                payload["elapsedSeconds"] = headStart
+            }
             let response: TimerResponse = try await api.post("timer/start", json: payload)
             self.timer = response.timer
+            pendingElapsedSeconds = 0
             pendingBillable = nil
             self.timerFetchedAt = Date()
             offline = false
@@ -395,6 +545,7 @@ final class AppModel: ObservableObject {
 
     func pauseTimer() async {
         guard !reconcilingOffline else { return }
+        await flushElapsedAdjustment()
         if offline || offlineState.pending || api == nil {
             pauseTimerOffline()
             return
@@ -427,6 +578,7 @@ final class AppModel: ObservableObject {
             return
         }
         guard !reconcilingOffline else { return }
+        await flushElapsedAdjustment()
         if offline || offlineState.pending || api == nil {
             resumeTimerOffline()
             return
@@ -459,6 +611,7 @@ final class AppModel: ObservableObject {
             return
         }
         guard !reconcilingOffline else { return }
+        await flushElapsedAdjustment()
         if offline || offlineState.pending || api == nil {
             stopTimerOffline()
             return
@@ -488,6 +641,7 @@ final class AppModel: ObservableObject {
 
     func changeTimerItem(_ itemId: String?) async {
         guard !reconcilingOffline else { return }
+        await flushElapsedAdjustment()
         if offline || offlineState.pending || api == nil {
             changeTimerItemOffline(itemId)
             return
@@ -526,6 +680,8 @@ final class AppModel: ObservableObject {
 
     func setTimerBillable(_ billable: Bool) async {
         guard let current = timer, !pomodoro.isActive, !reconcilingOffline else { return }
+        await flushElapsedAdjustment()
+        guard let current = timer else { return }
         let updated = TimerDTO(
             id: current.id,
             itemId: current.itemId,
@@ -572,6 +728,8 @@ final class AppModel: ObservableObject {
 
     func updateTimerDescription(_ description: String) async {
         guard timer != nil, !reconcilingOffline else { return }
+        await flushElapsedAdjustment()
+        guard timer != nil else { return }
         if offline || offlineState.pending || api == nil {
             updateTimerDescriptionOffline(description)
             return
@@ -664,6 +822,7 @@ final class AppModel: ObservableObject {
         if timer != nil { stopTimerOffline() }
         ensureBaselineCaptured()
         let now = Date()
+        let headStart = min(86_400, max(0, pendingElapsedSeconds))
         let note = description.trimmingCharacters(in: .whitespacesAndNewlines)
         let billable = pendingOrItemBillable(resolved.isUnassigned ? nil : resolved.id)
         let dto = TimerDTO(
@@ -673,14 +832,15 @@ final class AppModel: ObservableObject {
             itemColor: resolved.color,
             isUnassigned: resolved.isUnassigned,
             status: "RUNNING",
-            startedAt: now,
+            startedAt: now.addingTimeInterval(-Double(headStart)),
             accumulatedSeconds: 0,
-            elapsedSeconds: 0,
+            elapsedSeconds: headStart,
             description: note.isEmpty ? nil : String(note.prefix(280)),
             source: "TIMER",
             billable: billable
         )
         timer = dto
+        pendingElapsedSeconds = 0
         pendingBillable = nil
         timerFetchedAt = now
         offlineState.localStartedAt = now
@@ -1218,6 +1378,10 @@ final class AppModel: ObservableObject {
         me = nil
         items = []
         timer = nil
+        pendingElapsedSeconds = 0
+        elapsedSaveTask?.cancel()
+        elapsedSaveTask = nil
+        elapsedAdjustDirty = false
         lastTrackedItemId = nil
         sessions = []
         goals = []
@@ -1255,6 +1419,7 @@ final class AppModel: ObservableObject {
         timerFetchedAt = cache.timerFetchedAt ?? cache.savedAt
         sessions = cache.sessions
         calendarSessions = cache.calendarSessions ?? cache.sessions
+        pendingElapsedSeconds = cache.timer == nil ? (cache.pendingElapsedSeconds ?? 0) : 0
         goals = cache.goals ?? []
         habitsMonth = cache.habitsMonth ?? ""
         habitDays = cache.habitDays ?? []
@@ -1288,6 +1453,7 @@ final class AppModel: ObservableObject {
             sessions: sessions,
             calendarSessions: calendarSessions,
             goals: goals,
+            pendingElapsedSeconds: pendingElapsedSeconds > 0 ? pendingElapsedSeconds : nil,
             habitsMonth: habitsMonth.isEmpty ? nil : habitsMonth,
             habitDays: habitDays.isEmpty ? nil : habitDays,
             habitsMonthLabel: habitsMonthLabel.isEmpty ? nil : habitsMonthLabel,

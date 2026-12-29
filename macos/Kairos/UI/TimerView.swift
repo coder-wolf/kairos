@@ -41,7 +41,7 @@ struct TimerView: View {
             Spacer(minLength: 26)
 
             TimelineView(.periodic(from: .now, by: 1)) { _ in
-                Text(Theme.clock(app.elapsedSeconds()))
+                Text(Theme.clock(app.displayElapsedSeconds()))
                     .font(Theme.display(94, weight: .semibold))
                     .monospacedDigit()
                     .tracking(-3.4)
@@ -50,6 +50,28 @@ struct TimerView: View {
                     .foregroundStyle(Theme.text)
             }
             .help("Elapsed time")
+
+            HStack(spacing: 6) {
+                ElapsedAdjustButton(
+                    systemName: "minus",
+                    enabled: !app.pomodoro.isActive && app.displayElapsedSeconds() > 0,
+                    help: "Decrease elapsed time by 1 minute"
+                ) {
+                    app.adjustTimerElapsed(by: -60)
+                }
+                Text("Elapsed time · 1 min per tap")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.textFaint)
+                ElapsedAdjustButton(
+                    systemName: "plus",
+                    enabled: !app.pomodoro.isActive && app.displayElapsedSeconds() < 86_400,
+                    help: "Increase elapsed time by 1 minute"
+                ) {
+                    app.adjustTimerElapsed(by: 60)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 10)
 
             TextField("Add a note about this session…", text: $description)
                 .textFieldStyle(.plain)
@@ -187,7 +209,7 @@ struct TimerView: View {
     }
 
     private var cycleProgress: some View {
-        let elapsed = app.elapsedSeconds()
+        let elapsed = app.displayElapsedSeconds()
         let progress = min(1, Double(elapsed % 3600) / 3600)
         let minutes = elapsed % 3600 / 60
         return VStack(alignment: .leading, spacing: 7) {

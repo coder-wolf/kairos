@@ -263,13 +263,36 @@ struct MenuBarView: View {
                 projectMenu
             }
 
-            TimelineView(.periodic(from: .now, by: 1)) { _ in
-                Text(Theme.clock(app.elapsedSeconds()))
-                    .font(Theme.display(38, weight: .semibold))
-                    .monospacedDigit()
-                    .tracking(-1.4)
-                    .foregroundStyle(Theme.text)
-                    .lineLimit(1)
+            HStack(spacing: 8) {
+                ElapsedAdjustButton(
+                    systemName: "minus",
+                    enabled: canDecreaseElapsed,
+                    help: "Decrease elapsed time by 1 minute"
+                ) {
+                    app.adjustTimerElapsed(by: -60)
+                }
+
+                Spacer(minLength: 0)
+
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    Text(Theme.clock(app.displayElapsedSeconds()))
+                        .font(Theme.display(36, weight: .semibold))
+                        .monospacedDigit()
+                        .tracking(-1.3)
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+
+                Spacer(minLength: 0)
+
+                ElapsedAdjustButton(
+                    systemName: "plus",
+                    enabled: canIncreaseElapsed,
+                    help: "Increase elapsed time by 1 minute"
+                ) {
+                    app.adjustTimerElapsed(by: 60)
+                }
             }
 
             if let note = app.timer?.description, !note.isEmpty {
@@ -279,6 +302,14 @@ struct MenuBarView: View {
                     .lineLimit(1)
             }
         }
+    }
+
+    private var canDecreaseElapsed: Bool {
+        app.displayElapsedSeconds() > 0
+    }
+
+    private var canIncreaseElapsed: Bool {
+        app.displayElapsedSeconds() < 86_400
     }
 
     private var controls: some View {
@@ -450,6 +481,34 @@ struct MenuBarView: View {
         if let timer = app.timer {
             selectedItemId = timer.isUnassigned ? "" : timer.itemId
         }
+    }
+}
+
+struct ElapsedAdjustButton: View {
+    let systemName: String
+    let enabled: Bool
+    let help: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(enabled ? Theme.textSecondary : Theme.textFaint.opacity(0.45))
+                .frame(width: 28, height: 28)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Theme.surfaceAlt)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Theme.line, lineWidth: 1)
+                )
+                .opacity(enabled ? 1 : 0.6)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .help(help)
     }
 }
 

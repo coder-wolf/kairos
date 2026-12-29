@@ -25,7 +25,7 @@
 </p>
 
 <p>
-  <img alt="macOS" src="https://img.shields.io/badge/macOS-1.0.9-000?logo=apple&logoColor=white" />
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-1.0.10-000?logo=apple&logoColor=white" />
   <img alt="Windows" src="https://img.shields.io/badge/Windows-1.0.6-0078D4?logo=windows&logoColor=white" />
   <img alt="Android" src="https://img.shields.io/badge/Android-1.4.42-3DDC84?logo=android&logoColor=black" />
 </p>
@@ -104,7 +104,7 @@ into a full window when you need it.
 - **Menu bar popover** — start, pause, resume, stop, project picker and Pomodoro
   controls, with distinct idle / running / paused / offline icons and an optional
   elapsed-time readout.
-- **Native timer** with project hierarchy, debounced description saving, and billable toggling for upcoming, running, and Pomodoro timers. Keyboard-shortcut starts reuse the last tracked project.
+- **Native timer** with project hierarchy, debounced description saving, billable toggling for upcoming, running, and Pomodoro timers, and a ±1 minute elapsed-time stepper in the menu bar and Timer page. Keyboard-shortcut starts reuse the last tracked project.
 - **Pomodoro (Pro)** — focus/short/long phases, configurable durations, native
   notifications, and state that survives relaunch (including a phase that ended
   while the app was closed).
@@ -227,7 +227,7 @@ flowchart LR
 | Platform | Directory | Stack | Status |
 |---|---|---|---|
 | **Web** | `web/` | Next.js 16 · React 19 · Prisma · PostgreSQL | Live — also backend & download site |
-| **macOS** | `macos/` | SwiftUI · XcodeGen | v1.0.9 preview |
+| **macOS** | `macos/` | SwiftUI · XcodeGen | v1.0.10 preview |
 | **Windows** | `windows/` | C# / .NET 10 · Avalonia 12 | v1.0.6 preview |
 | **Android** | `android/` | Kotlin · Jetpack Compose | v1.4.42 preview |
 

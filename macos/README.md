@@ -93,7 +93,7 @@ The web side exposes the API under `/api/desktop/v1`. The connect flow lives at 
   - Start, pause, resume, stop, project picker, Pomodoro controls
   - Optional elapsed-time text
   - Signed-out prompt that opens the main app
-- **Native timer** with display type, project hierarchy picker, description (debounced save), start/pause/resume/stop, billable toggling (including Pomodoro), and keyboard-shortcut starts that reuse the last tracked project
+- **Native timer** with display type, project hierarchy picker, description (debounced save), start/pause/resume/stop, billable toggling (including Pomodoro), ±1 minute elapsed-time adjustment from the menu bar and Timer page (including a pre-start head start), and keyboard-shortcut starts that reuse the last tracked project
 - **Custom shell**: no sidebar; a compact top bar with Timer/Day/Habits tabs, sync state, and account menu
 - **Today panel**: daily total, mini timeline, and most recent sessions
 - **App icon** and brand mark in the asset catalog
@@ -114,8 +114,8 @@ The web side exposes the API under `/api/desktop/v1`. The connect flow lives at 
   - Click a block to edit project, start/end, and details; delete entries
   - Pomodoro focus sessions count toward the day total and logs
 - **Goals & Habits**
-  - Mirrors the web Goals & Habits page: stat cards, filter pills with counts,
-    search, persisted sort, and goal cards with progress and metadata
+  - Mirrors the web Goals & Habits page: filter pills with counts, search,
+    persisted sort, and goal cards with progress and metadata
   - Monthly rhythm grid with per-day tracked minutes and no time / below pace /
     half pace / pace met tones, plus a totals column and month navigation
   - Last 24 weeks 7-row habit heatmap on every goal card

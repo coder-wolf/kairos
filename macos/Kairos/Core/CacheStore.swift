@@ -31,6 +31,7 @@ struct CacheSnapshot: Codable {
     var sessions: [SessionDTO]
     var calendarSessions: [SessionDTO]?
     var goals: [GoalDTO]?
+    var pendingElapsedSeconds: Int?
     var habitsMonth: String?
     var habitDays: [GoalDayDTO]?
     var habitsMonthLabel: String?
