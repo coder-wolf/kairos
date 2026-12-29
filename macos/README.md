@@ -1,6 +1,6 @@
 # Kairos for macOS
 
-A native SwiftUI companion app for Kairos. Timer and Pomodoro first, plus an editable calendar that adapts between 3, 5, and 7 days as the window widens. Everything else lives on the web.
+A native SwiftUI companion app for Kairos. Timer and Pomodoro first, an editable calendar that adapts between 3, 5, and 7 days as the window widens, and Goals & Habits mirrored from the web workspace. Everything else lives on the web.
 
 **Status:** v1 scaffold — builds and runs; core timer, Pomodoro, menu bar, editable 3-day calendar, offline cache, and settings are implemented. The visual system is a custom warm-ink shell using the official Kairos violet mark, a matching app icon, and a first-run split sign-in. Signing, notarization, Sparkle, and custom shortcut editing are next.
 
@@ -94,7 +94,7 @@ The web side exposes the API under `/api/desktop/v1`. The connect flow lives at 
   - Optional elapsed-time text
   - Signed-out prompt that opens the main app
 - **Native timer** with display type, project hierarchy picker, description (debounced save), start/pause/resume/stop, billable toggling (including Pomodoro), and keyboard-shortcut starts that reuse the last tracked project
-- **Custom shell**: no sidebar; a compact top bar with Timer/Day tabs, sync state, and account menu
+- **Custom shell**: no sidebar; a compact top bar with Timer/Day/Habits tabs, sync state, and account menu
 - **Today panel**: daily total, mini timeline, and most recent sessions
 - **App icon** and brand mark in the asset catalog
 - **Pomodoro** (Pro)
@@ -113,6 +113,13 @@ The web side exposes the API under `/api/desktop/v1`. The connect flow lives at 
   - Drag an entry’s bottom edge to resize it
   - Click a block to edit project, start/end, and details; delete entries
   - Pomodoro focus sessions count toward the day total and logs
+- **Goals & Habits**
+  - Mirrors the web Goals & Habits page: stat cards, filter pills with counts,
+    search, persisted sort, and goal cards with progress and metadata
+  - Monthly rhythm grid with per-day tracked minutes and no time / below pace /
+    half pace / pace met tones, plus a totals column and month navigation
+  - Last 24 weeks 7-row habit heatmap on every goal card
+  - Start a timer from a goal or open its full detail view on the web
 - **Offline behavior**
   - JSON cache in Application Support
   - Offline icon + last-synced time, frozen elapsed time
@@ -126,12 +133,12 @@ The web side exposes the API under `/api/desktop/v1`. The connect flow lives at 
   - `⌃⌥Space` start/pause
   - `⌃⌥⇧Space` stop
   - `⌃⌥K` open app
-  - `⌘1` Timer tab, `⌘2` Calendar tab
+  - `⌘1` Timer tab, `⌘2` Calendar tab, `⌘3` Habits tab
 - **Auth**
   - `ASWebAuthenticationSession` + PKCE-style challenge
   - One-time code exchange for a revocable device token in app storage
 - **Dock menu:** Start timer, start Pomodoro, open app
-- **Deep links:** `kairos://timer`, `kairos://calendar`, `kairos://calendar/YYYY-MM-DD`
+- **Deep links:** `kairos://timer`, `kairos://calendar`, `kairos://calendar/YYYY-MM-DD`, `kairos://habits`
 - **Minimum window:** 900 × 800 so no timer or calendar content is clipped by a resize
 
 ## Not yet implemented
@@ -171,6 +178,7 @@ macos/
 │   │   ├── RootView.swift      Shell, top bar, tabs, offline banner
 │   │   ├── TimerView.swift
 │   │   ├── DayCalendarView.swift
+│   │   ├── HabitsView.swift
 │   │   ├── SessionEditor.swift
 │   │   ├── MenuBarView.swift
 │   │   ├── SettingsView.swift
@@ -195,6 +203,7 @@ POST   /timer/pause
 POST   /timer/resume
 POST   /timer/stop
 PATCH  /timer              { itemId?, description? }
+GET    /goals?month=YYYY-MM
 GET    /sessions?from&to
 POST   /sessions           { itemId?, startTime, endTime, description? }
 PATCH  /sessions/:id       { itemId?, startTime?, endTime?, description? }

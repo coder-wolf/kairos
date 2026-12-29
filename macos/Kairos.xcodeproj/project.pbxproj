@@ -21,6 +21,7 @@
 		9835620B256FD6A5479C72DC /* PomodoroEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF40F3661743F2940011580 /* PomodoroEngine.swift */; };
 		AE8A525B2F8E8CCBCBD63E1D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F697F05F95618155A43C5AD4 /* Assets.xcassets */; };
 		AEE3EEDE012B2C3B7E4182BB /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9822F9F230BF8AE7B5BCB101 /* AppModel.swift */; };
+		AF6322CF305B1C774563A42A /* HabitsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 344644627799D7955AF6EC4E /* HabitsView.swift */; };
 		BF1CF59F001B7CAE01621C94 /* KairosApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF341935C3B2CBC215BC7E16 /* KairosApp.swift */; };
 		C4AE18D7DA475FFCD3D373F9 /* DesktopAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 627D6EF205F49EDE0A89DBA9 /* DesktopAuth.swift */; };
 		CA446220F2106E94D0C2C273 /* Notifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EBD8C6845AF532948086C07 /* Notifications.swift */; };
@@ -38,6 +39,7 @@
 		1EBD8C6845AF532948086C07 /* Notifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notifications.swift; sourceTree = "<group>"; };
 		1F69A857897BC1CD9AB5DBC3 /* Kairos.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Kairos.entitlements; sourceTree = "<group>"; };
 		25E9502C9B4ADCE4E6FD56FA /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		344644627799D7955AF6EC4E /* HabitsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitsView.swift; sourceTree = "<group>"; };
 		37F74FB70597173675D2DD21 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		627D6EF205F49EDE0A89DBA9 /* DesktopAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopAuth.swift; sourceTree = "<group>"; };
 		6AF40F3661743F2940011580 /* PomodoroEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PomodoroEngine.swift; sourceTree = "<group>"; };
@@ -80,6 +82,7 @@
 			isa = PBXGroup;
 			children = (
 				F3FDC5D17A693F19A1BF0D6F /* DayCalendarView.swift */,
+				344644627799D7955AF6EC4E /* HabitsView.swift */,
 				11E7F58382EDAE9A551AA4CF /* MenuBarView.swift */,
 				25E9502C9B4ADCE4E6FD56FA /* RootView.swift */,
 				11CEA11E7FEA86CF9CE2FB5F /* SessionEditor.swift */,
@@ -207,6 +210,7 @@
 				24CCAC091E7E522FFE5CE50E /* CacheStore.swift in Sources */,
 				E73574600BB0EBE710C238B4 /* DayCalendarView.swift in Sources */,
 				C4AE18D7DA475FFCD3D373F9 /* DesktopAuth.swift in Sources */,
+				AF6322CF305B1C774563A42A /* HabitsView.swift in Sources */,
 				3572BC70A36DDD47A89EA788 /* HotKeys.swift in Sources */,
 				BF1CF59F001B7CAE01621C94 /* KairosApp.swift in Sources */,
 				6F4787A5E6708CBBAB7730F6 /* LaunchAtLogin.swift in Sources */,
@@ -264,7 +268,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -285,7 +289,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.8;
+				MARKETING_VERSION = 1.0.9;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -353,7 +357,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 15;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -368,7 +372,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0.8;
+				MARKETING_VERSION = 1.0.9;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

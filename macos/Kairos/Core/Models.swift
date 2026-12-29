@@ -175,3 +175,81 @@ struct SimpleOK: Codable {
 struct APIErrorBody: Codable {
     let error: String?
 }
+
+struct GoalsResponse: Codable {
+    let month: String
+    let monthLabel: String
+    let todayKey: String
+    let days: [GoalDayDTO]
+    let goals: [GoalDTO]
+}
+
+struct GoalDayDTO: Codable, Identifiable, Equatable {
+    let key: String
+    let day: Int
+    let weekday: Int
+    let isToday: Bool
+    let isWeekend: Bool
+    let isFuture: Bool
+
+    var id: String { key }
+}
+
+struct GoalDTO: Codable, Identifiable, Equatable {
+    let id: String
+    let name: String
+    let itemId: String
+    let itemName: String
+    let itemPath: String
+    let itemColor: String?
+    let status: String
+    let periodType: String
+    let targetSeconds: Int
+    let daysOfWeek: [Int]
+    let startDate: Date
+    let endDate: Date?
+    let isHabit: Bool
+    let progress: GoalProgressDTO
+    let streak: GoalStreakDTO?
+    let cells: [String: GoalCellDTO]
+    let expectedDailySeconds: Double
+    let monthSeconds: Int
+    let heatmap: [GoalHeatmapDayDTO]
+}
+
+struct GoalProgressDTO: Codable, Equatable {
+    let actualSeconds: Int
+    let targetSeconds: Int
+    let percent: Double
+    let remainingSeconds: Int
+    let status: String
+    let periodLabel: String
+    let pace: Double
+    let timeRemainingSeconds: Double
+}
+
+struct GoalStreakDTO: Codable, Equatable {
+    let current: Int
+    let longest: Int
+    let consistency: Double
+}
+
+struct GoalCellDTO: Codable, Equatable {
+    let seconds: Int
+    let scheduled: Bool
+    let active: Bool
+}
+
+struct GoalHeatmapDayDTO: Codable, Equatable, Identifiable {
+    let key: String
+    let label: String
+    let seconds: Int
+    let percent: Double
+    let level: Int
+    let active: Bool
+    let scheduled: Bool
+    let isFuture: Bool
+    let isToday: Bool
+
+    var id: String { key }
+}

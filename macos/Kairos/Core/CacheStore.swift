@@ -30,6 +30,11 @@ struct CacheSnapshot: Codable {
     var dayKey: String?
     var sessions: [SessionDTO]
     var calendarSessions: [SessionDTO]?
+    var goals: [GoalDTO]?
+    var habitsMonth: String?
+    var habitDays: [GoalDayDTO]?
+    var habitsMonthLabel: String?
+    var habitsTodayKey: String?
     var offlineTimer: OfflineTimerState?
     var savedAt: Date
 }

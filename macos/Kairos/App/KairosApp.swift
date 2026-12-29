@@ -29,6 +29,12 @@ struct KairosApp: App {
                     NSApp.activate(ignoringOtherApps: true)
                 }
                 .keyboardShortcut("2", modifiers: .command)
+
+                Button("Habits") {
+                    AppModel.shared.section = .habits
+                    NSApp.activate(ignoringOtherApps: true)
+                }
+                .keyboardShortcut("3", modifiers: .command)
             }
         }
 

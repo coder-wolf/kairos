@@ -37,6 +37,8 @@ import {
   playSubscriptionToBilling,
 } from "@/lib/google-play";
 import { getPlanForUser } from "@/lib/billing";
+import { desktopGoals } from "@/lib/desktop/goals";
+import { toDateKey } from "@/lib/time";
 import { isBillingEntitled } from "@/lib/plan";
 
 export const dynamic = "force-dynamic";
@@ -80,6 +82,22 @@ export async function GET(request: Request, ctx: Ctx) {
 
   if (path === "timer") {
     return NextResponse.json(await desktopTimer(user.id));
+  }
+
+  if (path === "goals") {
+    const requested = url.searchParams.get("month") ?? "";
+    const month = /^\d{4}-\d{2}$/.test(requested)
+      ? requested
+      : toDateKey(new Date(), user.timezone).slice(0, 7);
+    return NextResponse.json(
+      await desktopGoals({
+        workspaceId: workspace.id,
+        timezone: user.timezone,
+        weekStartsOn: user.weekStartsOn,
+        weekendDays: user.weekendDays,
+        month,
+      }),
+    );
   }
 
   if (path === "sessions") {

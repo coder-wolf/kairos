@@ -26,6 +26,13 @@ final class AppModel: ObservableObject {
     }
     @Published var sessions: [SessionDTO] = []
     @Published var calendarSessions: [SessionDTO] = []
+    @Published var goals: [GoalDTO] = []
+    @Published var habitDays: [GoalDayDTO] = []
+    @Published var habitsMonth = ""
+    @Published var habitsMonthLabel = ""
+    @Published var habitsTodayKey = ""
+    @Published var habitsLoading = false
+    @Published var habitsLoaded = false
     @Published var selectedDate = Date()
     @Published var section: AppSection = .timer
     @Published private(set) var dayChangeTick = 0
@@ -78,6 +85,11 @@ final class AppModel: ObservableObject {
                     ?? OfflineTimerState(baselineTimer: cache.timer, baselineKnown: true)
                 sessions = cache.sessions
                 calendarSessions = cache.calendarSessions ?? cache.sessions
+                goals = cache.goals ?? []
+                habitsMonth = cache.habitsMonth ?? ""
+                habitDays = cache.habitDays ?? []
+                habitsMonthLabel = cache.habitsMonthLabel ?? ""
+                habitsTodayKey = cache.habitsTodayKey ?? ""
             }
             startSync()
             Task { await bootstrap() }
@@ -256,6 +268,7 @@ final class AppModel: ObservableObject {
             self.retryDelay = 5
             self.retryTask?.cancel()
             await loadDay()
+            await loadHabits()
             persistCache()
             Notifications.requestIfNeeded()
         } catch {
@@ -1001,6 +1014,61 @@ final class AppModel: ObservableObject {
         }
     }
 
+    var currentMonthKey: String {
+        let formatter = DateFormatter()
+        formatter.timeZone = timezone
+        formatter.dateFormat = "yyyy-MM"
+        return formatter.string(from: Date())
+    }
+
+    func loadHabits(month: String? = nil) async {
+        guard let api else { return }
+        let target = month ?? (habitsMonth.isEmpty ? currentMonthKey : habitsMonth)
+        habitsLoading = true
+        defer { habitsLoading = false }
+        do {
+            let response: GoalsResponse = try await api.get("goals", query: [
+                URLQueryItem(name: "month", value: target)
+            ])
+            goals = response.goals
+            habitDays = response.days
+            habitsMonth = response.month
+            habitsMonthLabel = response.monthLabel
+            habitsTodayKey = response.todayKey
+            habitsLoaded = true
+            if !offlineState.pending {
+                offline = false
+            }
+            lastSynced = Date()
+            retryDelay = 5
+            retryTask?.cancel()
+            persistCache()
+        } catch {
+            if let apiError = error as? APIError, apiError.status == 401 {
+                signOut()
+                return
+            }
+            offline = true
+            scheduleRetry()
+        }
+    }
+
+    func shiftHabitsMonth(by months: Int) async {
+        let formatter = DateFormatter()
+        formatter.timeZone = timezone
+        formatter.dateFormat = "yyyy-MM"
+        let base = habitsMonth.isEmpty ? currentMonthKey : habitsMonth
+        guard
+            let date = formatter.date(from: base),
+            let shifted = Calendar(identifier: .gregorian).date(byAdding: .month, value: months, to: date)
+        else { return }
+        await loadHabits(month: formatter.string(from: shifted))
+    }
+
+    func goToHabitsCurrentMonth() async {
+        await loadHabits(month: currentMonthKey)
+    }
+
     func loadDay() async {
         await loadCalendar()
     }
@@ -1152,6 +1220,12 @@ final class AppModel: ObservableObject {
         timer = nil
         lastTrackedItemId = nil
         sessions = []
+        goals = []
+        habitDays = []
+        habitsMonth = ""
+        habitsMonthLabel = ""
+        habitsTodayKey = ""
+        habitsLoaded = false
         signedIn = false
         offline = false
         lastSynced = nil
@@ -1181,6 +1255,11 @@ final class AppModel: ObservableObject {
         timerFetchedAt = cache.timerFetchedAt ?? cache.savedAt
         sessions = cache.sessions
         calendarSessions = cache.calendarSessions ?? cache.sessions
+        goals = cache.goals ?? []
+        habitsMonth = cache.habitsMonth ?? ""
+        habitDays = cache.habitDays ?? []
+        habitsMonthLabel = cache.habitsMonthLabel ?? ""
+        habitsTodayKey = cache.habitsTodayKey ?? ""
         offlineState = cache.offlineTimer ?? OfflineTimerState(baselineTimer: cache.timer, baselineKnown: true)
         if offlineState.pending {
             offlineState.baselineKnown = true
@@ -1208,6 +1287,11 @@ final class AppModel: ObservableObject {
             dayKey: selectedDayKey,
             sessions: sessions,
             calendarSessions: calendarSessions,
+            goals: goals,
+            habitsMonth: habitsMonth.isEmpty ? nil : habitsMonth,
+            habitDays: habitDays.isEmpty ? nil : habitDays,
+            habitsMonthLabel: habitsMonthLabel.isEmpty ? nil : habitsMonthLabel,
+            habitsTodayKey: habitsTodayKey.isEmpty ? nil : habitsTodayKey,
             offlineTimer: offlineState,
             savedAt: Date()
         ))

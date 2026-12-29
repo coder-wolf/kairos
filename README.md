@@ -25,7 +25,7 @@
 </p>
 
 <p>
-  <img alt="macOS" src="https://img.shields.io/badge/macOS-1.0.8-000?logo=apple&logoColor=white" />
+  <img alt="macOS" src="https://img.shields.io/badge/macOS-1.0.9-000?logo=apple&logoColor=white" />
   <img alt="Windows" src="https://img.shields.io/badge/Windows-1.0.6-0078D4?logo=windows&logoColor=white" />
   <img alt="Android" src="https://img.shields.io/badge/Android-1.4.42-3DDC84?logo=android&logoColor=black" />
 </p>
@@ -111,11 +111,14 @@ into a full window when you need it.
 - **Adaptive calendar** — 3, 5 or 7 days depending on window width, 24-hour
   timeline, drag to create, drag the bottom edge to resize, click to edit.
   Live timers and Pomodoro blocks render as growing entries.
+- **Goals & Habits** — the web workspace layout on desktop: monthly rhythm
+  spreadsheet, last-24-weeks heatmaps, filters, search, sort, and start-timer
+  from any goal.
 - **Offline mode** — local JSON cache, frozen elapsed time, exponential-backoff
   reconnect (5s → 5min); the server wins on reconnect.
 - **Global shortcuts** — `⌃⌥Space` start/pause, `⌃⌥⇧Space` stop, `⌃⌥K` open,
-  `⌘1` Timer, `⌘2` Calendar.
-- **Deep links** — `kairos://timer`, `kairos://calendar`, `kairos://calendar/YYYY-MM-DD`.
+  `⌘1` Timer, `⌘2` Calendar, `⌘3` Habits.
+- **Deep links** — `kairos://timer`, `kairos://calendar`, `kairos://calendar/YYYY-MM-DD`, `kairos://habits`.
 - Launch at login, native notifications, and a 900 × 800 minimum window.
 
 <sub><b>Requires</b> macOS 14 Sonoma or later · Universal binary (Apple silicon + Intel) · <a href="https://kairos-app.live/download">Download the DMG →</a> · <a href="macos/README.md">Build from source</a></sub>
@@ -224,7 +227,7 @@ flowchart LR
 | Platform | Directory | Stack | Status |
 |---|---|---|---|
 | **Web** | `web/` | Next.js 16 · React 19 · Prisma · PostgreSQL | Live — also backend & download site |
-| **macOS** | `macos/` | SwiftUI · XcodeGen | v1.0.8 preview |
+| **macOS** | `macos/` | SwiftUI · XcodeGen | v1.0.9 preview |
 | **Windows** | `windows/` | C# / .NET 10 · Avalonia 12 | v1.0.6 preview |
 | **Android** | `android/` | Kotlin · Jetpack Compose | v1.4.42 preview |
 

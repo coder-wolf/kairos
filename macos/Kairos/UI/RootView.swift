@@ -4,6 +4,7 @@ import SwiftUI
 enum AppSection: String, CaseIterable, Identifiable {
     case timer
     case calendar
+    case habits
 
     var id: String { rawValue }
 
@@ -11,6 +12,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         switch self {
         case .timer: "Timer"
         case .calendar: "Day"
+        case .habits: "Habits"
         }
     }
 
@@ -18,6 +20,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         switch self {
         case .timer: "timer"
         case .calendar: "calendar"
+        case .habits: "flame"
         }
     }
 }
@@ -40,6 +43,7 @@ struct RootView: View {
             app.handleDeepLink(url)
             if url.host == "calendar" { app.section = .calendar }
             if url.host == "timer" { app.section = .timer }
+            if url.host == "habits" { app.section = .habits }
         }
         .onAppear {
             HotKeyCenter.shared.configure(
@@ -84,6 +88,7 @@ struct ShellView: View {
                     switch section {
                     case .timer: TimerView()
                     case .calendar: DayCalendarView()
+                    case .habits: HabitsView()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
