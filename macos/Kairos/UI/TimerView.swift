@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct TimerView: View {
@@ -5,6 +6,8 @@ struct TimerView: View {
     @State private var selectedItemId = ""
     @State private var description = ""
     @State private var saveTask: Task<Void, Never>?
+    @State private var noteClickMonitor: Any?
+    @FocusState private var noteFocused: Bool
     private let columnsWidth: CGFloat = 300
 
     var body: some View {
@@ -21,9 +24,15 @@ struct TimerView: View {
         .padding(.horizontal, 24)
         .padding(.top, 18)
         .padding(.bottom, 24)
-        .onAppear(perform: syncSelection)
+        .onAppear {
+            syncSelection()
+            installNoteClickMonitor()
+        }
         .onChange(of: app.timer) { _, _ in syncSelection() }
-        .onDisappear { saveTask?.cancel() }
+        .onDisappear {
+            removeNoteClickMonitor()
+            commitDescription()
+        }
     }
 
     private var hero: some View {
@@ -82,6 +91,8 @@ struct TimerView: View {
                 .kairosField()
                 .padding(.top, 20)
                 .disabled(app.pomodoro.isActive)
+                .focused($noteFocused)
+                .onSubmit { endNoteEditing() }
                 .onChange(of: description) { _, value in
                     guard let timer = app.timer, value != (timer.description ?? "") else { return }
                     saveTask?.cancel()
@@ -281,10 +292,51 @@ struct TimerView: View {
     private func syncSelection() {
         if let timer = app.timer {
             selectedItemId = timer.isUnassigned ? "" : timer.itemId
-            description = timer.description ?? ""
-        } else {
+            if !noteFocused {
+                let serverDescription = timer.description ?? ""
+                if description != serverDescription {
+                    description = serverDescription
+                }
+            }
+        } else if !noteFocused {
             description = ""
         }
+    }
+
+    private func installNoteClickMonitor() {
+        guard noteClickMonitor == nil else { return }
+        noteClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { event in
+            guard noteFocused else { return event }
+            if let window = event.window, let editor = window.firstResponder as? NSTextView {
+                let fieldFrame = editor.convert(editor.bounds, to: nil).insetBy(dx: -12, dy: -8)
+                if fieldFrame.contains(event.locationInWindow) {
+                    return event
+                }
+            }
+            endNoteEditing()
+            return event
+        }
+    }
+
+    private func removeNoteClickMonitor() {
+        if let monitor = noteClickMonitor {
+            NSEvent.removeMonitor(monitor)
+            noteClickMonitor = nil
+        }
+    }
+
+    private func endNoteEditing() {
+        noteFocused = false
+        commitDescription()
+    }
+
+    private func commitDescription() {
+        saveTask?.cancel()
+        saveTask = nil
+        guard let timer = app.timer else { return }
+        let value = description
+        guard value != (timer.description ?? "") else { return }
+        Task { await app.updateTimerDescription(value) }
     }
 }
 
