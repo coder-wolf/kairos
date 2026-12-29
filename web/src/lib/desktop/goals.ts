@@ -109,7 +109,7 @@ export async function desktopGoals({
         !day.isFuture &&
         day.key >= goalStartKey &&
         (!goalEndKey || day.key <= goalEndKey);
-      const seconds = active ? (dailyTotals.get(day.key) ?? 0) : 0;
+      const seconds = active ? Math.round(dailyTotals.get(day.key) ?? 0) : 0;
       if (active) monthSeconds += seconds;
       cells[day.key] = { seconds, scheduled, active };
     }
@@ -143,7 +143,7 @@ export async function desktopGoals({
       weekStartsOn,
       now,
       HEATMAP_WEEKS,
-    );
+    ).map((day) => ({ ...day, seconds: Math.round(day.seconds) }));
 
     const path = goalItemIds(goal)
       .map((id) => getAncestorPath(items, id).map((entry) => entry.name).join(" / "))
