@@ -203,7 +203,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val token = auth.token()
         if (!token.isNullOrBlank()) {
             prefillFromCache()
-            RemoteTimerWatch.scheduleStandby(context)
         }
         startTicker()
         startTimerSync()
@@ -492,8 +491,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             persistFocus()
             if (_state.value.timer != null || _state.value.pomodoro.engaged) {
                 updateService()
-            } else {
-                RemoteTimerWatch.scheduleStandby(context)
             }
         } finally {
             bootstrapRunning = false

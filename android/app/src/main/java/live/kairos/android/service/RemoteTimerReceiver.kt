@@ -20,14 +20,12 @@ class RemoteTimerReceiver : BroadcastReceiver() {
                     RemoteTimerWatch.ACTION_CHECK -> {
                         val hasRemoteTimer = RemoteTimerWatch.refreshNotification(appContext)
                         if (hasRemoteTimer) RemoteTimerWatch.scheduleActive(appContext)
-                        else RemoteTimerWatch.scheduleStandby(appContext)
                     }
                     RemoteTimerWatch.ACTION_PAUSE,
                     RemoteTimerWatch.ACTION_RESUME,
                     RemoteTimerWatch.ACTION_STOP -> {
                         val hasRemoteTimer = RemoteTimerWatch.performAction(appContext, action)
                         if (hasRemoteTimer) RemoteTimerWatch.scheduleActive(appContext)
-                        else RemoteTimerWatch.scheduleStandby(appContext)
                     }
                 }
             } finally {

@@ -29,21 +29,16 @@ object RemoteTimerWatch {
     private const val STOP_REQUEST_CODE = 9304
     private const val CHANNEL_ID = "kairos_remote_timer"
     private const val NOTIFICATION_ID = 45
-    // While a remote timer is actually active, refresh slowly so the
-    // serverless database can suspend between checks. When idle, only a
-    // long standby check runs.
+    // Only keep a notification in sync while a remote timer is actually
+    // active. There is no idle/standby polling: while the app is closed the
+    // foreground focus notification is maintained locally without the server.
     private const val ACTIVE_POLL_INTERVAL_MS = 15 * 60_000L
-    private const val STANDBY_POLL_INTERVAL_MS = 12 * 60 * 60_000L
     private const val ACCENT = 0xFF5B8CFF.toInt()
 
     const val ACTION_CHECK = "live.kairos.android.action.REMOTE_TIMER_CHECK"
     const val ACTION_PAUSE = "live.kairos.android.action.REMOTE_TIMER_PAUSE"
     const val ACTION_RESUME = "live.kairos.android.action.REMOTE_TIMER_RESUME"
     const val ACTION_STOP = "live.kairos.android.action.REMOTE_TIMER_STOP"
-
-    fun scheduleStandby(context: Context) {
-        schedule(context, STANDBY_POLL_INTERVAL_MS)
-    }
 
     fun scheduleActive(context: Context) {
         schedule(context, ACTIVE_POLL_INTERVAL_MS)
