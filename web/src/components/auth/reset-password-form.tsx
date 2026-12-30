@@ -78,7 +78,7 @@ export function ResetPasswordForm({ token, email }: { token: string; email: stri
       </form>
 
       <p className="mt-6 text-center text-sm text-muted">
-        <Link
+        <Link prefetch={false}
           href="/login"
           className="font-bold text-text underline decoration-border-strong underline-offset-4 hover:text-primary"
         >

@@ -104,7 +104,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         <div className="relative w-full max-w-[420px]">
           <div className="mb-10 flex items-center justify-between lg:hidden">
             <Brand href="/" />
-            <Link href="/" className="text-xs font-semibold text-muted hover:text-text">
+            <Link prefetch={false} href="/" className="text-xs font-semibold text-muted hover:text-text">
               Back home
             </Link>
           </div>

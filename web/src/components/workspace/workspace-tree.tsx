@@ -603,7 +603,7 @@ export function WorkspaceTree({ items, weekLabel }: { items: WorkspaceItem[]; we
               {node.icon ?? "•"}
             </span>
             <div className="min-w-0 flex-1">
-              <Link
+              <Link prefetch={false}
                 href={`/items/${node.id}`}
                 className="block truncate text-[12px] font-semibold hover:text-primary"
                 title={node.name}

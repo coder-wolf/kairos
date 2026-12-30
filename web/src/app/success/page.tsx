@@ -54,13 +54,13 @@ export default async function CheckoutSuccessPage({
             </p>
           ) : null}
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link
+            <Link prefetch={false}
               href={signedIn ? "/billing" : "/login?next=/billing"}
               className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-contrast transition-colors hover:bg-primary-hover"
             >
               {signedIn ? "View billing" : "Sign in to view billing"} <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
-            <Link
+            <Link prefetch={false}
               href={signedIn ? "/dashboard" : "/"}
               className="inline-flex h-10 items-center rounded-xl border border-border-strong bg-surface px-4 text-sm font-semibold transition-colors hover:bg-surface-2"
             >

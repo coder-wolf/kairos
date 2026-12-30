@@ -53,7 +53,7 @@ export const monolithFaqs = [
 
 function MonoLogo({ href, light = true }: { href: string; light?: boolean }) {
   return (
-    <Link href={href} className="flex items-center gap-2.5" aria-label="Kairos home">
+    <Link prefetch={false} href={href} className="flex items-center gap-2.5" aria-label="Kairos home">
       <Image src="/brand/kairos-mark.png" alt="" width={26} height={26} className="h-[26px] w-[26px] rounded-[7px]" priority />
       <span className={`text-[15px] font-bold uppercase tracking-[0.18em] ${light ? "text-[#f5f5f0]" : "text-[#08090a]"}`}>
         Kairos
@@ -69,24 +69,24 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-5 md:px-8">
           <MonoLogo href="/" />
           <nav aria-label="Main" className="hidden items-center gap-8 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/45 md:flex">
-            <Link href="#system" className="transition-colors hover:text-white">System</Link>
-            <Link href="#themes" className="transition-colors hover:text-white">Themes</Link>
-            <Link href="#product" className="transition-colors hover:text-white">Product</Link>
-            <Link href="#pricing" className="transition-colors hover:text-white">Pricing</Link>
-            <Link href="/download" className="transition-colors hover:text-white">Download</Link>
-            <Link href="#faq" className="transition-colors hover:text-white">FAQ</Link>
+            <Link prefetch={false} href="#system" className="transition-colors hover:text-white">System</Link>
+            <Link prefetch={false} href="#themes" className="transition-colors hover:text-white">Themes</Link>
+            <Link prefetch={false} href="#product" className="transition-colors hover:text-white">Product</Link>
+            <Link prefetch={false} href="#pricing" className="transition-colors hover:text-white">Pricing</Link>
+            <Link prefetch={false} href="/download" className="transition-colors hover:text-white">Download</Link>
+            <Link prefetch={false} href="#faq" className="transition-colors hover:text-white">FAQ</Link>
           </nav>
           <div className="flex items-center gap-3">
             {signedIn ? (
-              <Link href="/dashboard" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#d6ff3f] px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-[#08090a] hover:bg-white">
+              <Link prefetch={false} href="/dashboard" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#d6ff3f] px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-[#08090a] hover:bg-white">
                 Dashboard <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             ) : (
               <>
-                <Link href="/login" className="hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-white/50 hover:text-white sm:inline">
+                <Link prefetch={false} href="/login" className="hidden text-[11px] font-semibold uppercase tracking-[0.12em] text-white/50 hover:text-white sm:inline">
                   Log in
                 </Link>
-                <Link href="/signup" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#f5f5f0] px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-[#08090a] transition-colors hover:bg-[#d6ff3f]">
+                <Link prefetch={false} href="/signup" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#f5f5f0] px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-[#08090a] transition-colors hover:bg-[#d6ff3f]">
                   Start free
                 </Link>
               </>
@@ -119,10 +119,10 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
                 without another noisy dashboard begging for attention.
               </p>
               <div className="flex flex-col gap-3 sm:flex-row md:justify-end">
-                <Link href="/signup" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#d6ff3f] px-7 text-[12px] font-bold uppercase tracking-[0.12em] text-[#08090a] shadow-[0_0_50px_-12px_rgba(214,255,63,0.65)] transition-colors hover:bg-white">
+                <Link prefetch={false} href="/signup" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#d6ff3f] px-7 text-[12px] font-bold uppercase tracking-[0.12em] text-[#08090a] shadow-[0_0_50px_-12px_rgba(214,255,63,0.65)] transition-colors hover:bg-white">
                   Start tracking <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                 </Link>
-                <Link href="#product" className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/15 px-7 text-[12px] font-bold uppercase tracking-[0.12em] text-white/75 transition-colors hover:border-white/40 hover:text-white">
+                <Link prefetch={false} href="#product" className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/15 px-7 text-[12px] font-bold uppercase tracking-[0.12em] text-white/75 transition-colors hover:border-white/40 hover:text-white">
                   <Play className="h-3.5 w-3.5" aria-hidden /> See it move
                 </Link>
               </div>
@@ -194,7 +194,7 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
                   navigation.
                 </p>
                 <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <Link
+                  <Link prefetch={false}
                     href="/download#android"
                     className="inline-flex h-10 items-center gap-2 rounded-full bg-[#d6ff3f] px-5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#08090a] transition-colors hover:bg-white"
                   >
@@ -307,7 +307,7 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
                   Designed to disappear while you work.
                 </h2>
               </div>
-              <Link href="/download" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-white/15 px-5 text-[11px] font-bold uppercase tracking-[0.12em] text-white/70 transition-colors hover:border-[#d6ff3f] hover:text-[#d6ff3f]">
+              <Link prefetch={false} href="/download" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-white/15 px-5 text-[11px] font-bold uppercase tracking-[0.12em] text-white/70 transition-colors hover:border-[#d6ff3f] hover:text-[#d6ff3f]">
                 Get the apps <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </div>
@@ -350,7 +350,7 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
                     <p className="max-w-xl text-[30px] font-black leading-[0.98] tracking-[-0.05em] md:text-[42px]">
                       Track the hour. Reshape the week. Keep the promise.
                     </p>
-                    <Link href="/signup" className="mt-7 inline-flex h-11 items-center gap-2 rounded-full bg-[#08090a] px-6 text-[11px] font-bold uppercase tracking-[0.12em] text-[#f5f5f0] transition-colors hover:bg-white hover:text-[#08090a]">
+                    <Link prefetch={false} href="/signup" className="mt-7 inline-flex h-11 items-center gap-2 rounded-full bg-[#08090a] px-6 text-[11px] font-bold uppercase tracking-[0.12em] text-[#f5f5f0] transition-colors hover:bg-white hover:text-[#08090a]">
                       Start free <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                     </Link>
                   </div>
@@ -381,7 +381,7 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
                   sync. Same workspace, one keystroke away.
                 </p>
                 <div className="mt-5 flex flex-wrap items-center gap-3">
-                  <Link
+                  <Link prefetch={false}
                     href="/download#mac"
                     className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 px-5 text-[11px] font-bold uppercase tracking-[0.12em] text-white/75 transition-colors hover:border-[#d6ff3f] hover:text-[#d6ff3f]"
                   >
@@ -484,7 +484,7 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
                     <li key={item} className="flex items-center gap-2.5"><Check className="h-3.5 w-3.5 text-white/35" aria-hidden />{item}</li>
                   ))}
                 </ul>
-                <Link href="/signup" className="mt-8 inline-flex h-11 items-center justify-center rounded-full border border-white/20 text-[11px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-[#d6ff3f] hover:text-[#d6ff3f]">
+                <Link prefetch={false} href="/signup" className="mt-8 inline-flex h-11 items-center justify-center rounded-full border border-white/20 text-[11px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-[#d6ff3f] hover:text-[#d6ff3f]">
                   Create account
                 </Link>
               </div>
@@ -500,7 +500,7 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
                     <li key={item} className="flex items-center gap-2.5"><Check className="h-3.5 w-3.5" aria-hidden />{item}</li>
                   ))}
                 </ul>
-                <Link href="/signup" className="mt-8 inline-flex h-11 items-center justify-center rounded-full bg-[#08090a] text-[11px] font-bold uppercase tracking-[0.12em] text-[#f5f5f0] transition-colors hover:bg-white hover:text-[#08090a]">
+                <Link prefetch={false} href="/signup" className="mt-8 inline-flex h-11 items-center justify-center rounded-full bg-[#08090a] text-[11px] font-bold uppercase tracking-[0.12em] text-[#f5f5f0] transition-colors hover:bg-white hover:text-[#08090a]">
                   Go Pro
                 </Link>
               </div>
@@ -543,10 +543,10 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
               Start the first timer in the next thirty seconds. See what your week looks like by Friday.
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link href="/signup" className="inline-flex h-12 items-center gap-2 rounded-full bg-[#d6ff3f] px-7 text-[12px] font-bold uppercase tracking-[0.12em] text-[#08090a] transition-colors hover:bg-white">
+              <Link prefetch={false} href="/signup" className="inline-flex h-12 items-center gap-2 rounded-full bg-[#d6ff3f] px-7 text-[12px] font-bold uppercase tracking-[0.12em] text-[#08090a] transition-colors hover:bg-white">
                 Start free <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
-              <Link href="/login" className="inline-flex h-12 items-center rounded-full border border-white/15 px-7 text-[12px] font-bold uppercase tracking-[0.12em] text-white/65 hover:border-white/40 hover:text-white">
+              <Link prefetch={false} href="/login" className="inline-flex h-12 items-center rounded-full border border-white/15 px-7 text-[12px] font-bold uppercase tracking-[0.12em] text-white/65 hover:border-white/40 hover:text-white">
                 Log in
               </Link>
             </div>
@@ -561,12 +561,12 @@ export function MonolithLanding({ signedIn }: { signedIn: boolean }) {
         <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-5 px-5 py-8 md:flex-row md:items-center md:px-8">
           <MonoLogo href="/" />
           <nav className="flex flex-wrap gap-x-7 gap-y-2 font-mono text-[10px] uppercase tracking-[0.16em] text-white/35">
-            <Link href="#system" className="hover:text-white">System</Link>
-            <Link href="#themes" className="hover:text-white">Themes</Link>
-            <Link href="#mac" className="hover:text-white">Mac app</Link>
-            <Link href="/download" className="hover:text-white">Download</Link>
-            <Link href="/terms" className="hover:text-white">Terms</Link>
-            <Link href="/privacy" className="hover:text-white">Privacy</Link>
+            <Link prefetch={false} href="#system" className="hover:text-white">System</Link>
+            <Link prefetch={false} href="#themes" className="hover:text-white">Themes</Link>
+            <Link prefetch={false} href="#mac" className="hover:text-white">Mac app</Link>
+            <Link prefetch={false} href="/download" className="hover:text-white">Download</Link>
+            <Link prefetch={false} href="/terms" className="hover:text-white">Terms</Link>
+            <Link prefetch={false} href="/privacy" className="hover:text-white">Privacy</Link>
           </nav>
           <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/25">© {new Date().getFullYear()} Kairos</p>
         </div>
@@ -591,17 +591,17 @@ export function MonolithDownload({ signedIn, basePath = "" }: { signedIn: boolea
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-5 md:px-8">
           <MonoLogo href={homeHref} />
           <nav className="hidden items-center gap-8 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45 md:flex">
-            <Link href={`${homeHref}#system`} className="hover:text-white">System</Link>
-            <Link href={`${homeHref}#themes`} className="hover:text-white">Themes</Link>
-            <Link href={`${homeHref}#pricing`} className="hover:text-white">Pricing</Link>
+            <Link prefetch={false} href={`${homeHref}#system`} className="hover:text-white">System</Link>
+            <Link prefetch={false} href={`${homeHref}#themes`} className="hover:text-white">Themes</Link>
+            <Link prefetch={false} href={`${homeHref}#pricing`} className="hover:text-white">Pricing</Link>
             <span className="text-[#d6ff3f]">Download</span>
           </nav>
           {signedIn ? (
-            <Link href="/dashboard" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#d6ff3f] px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-[#08090a]">
+            <Link prefetch={false} href="/dashboard" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#d6ff3f] px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-[#08090a]">
               Dashboard <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           ) : (
-            <Link href="/signup" className="inline-flex h-9 items-center rounded-full bg-[#f5f5f0] px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-[#08090a] hover:bg-[#d6ff3f]">
+            <Link prefetch={false} href="/signup" className="inline-flex h-9 items-center rounded-full bg-[#f5f5f0] px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-[#08090a] hover:bg-[#d6ff3f]">
               Start free
             </Link>
           )}
@@ -652,7 +652,7 @@ export function MonolithDownload({ signedIn, basePath = "" }: { signedIn: boolea
               <h2 className="mt-2 text-[26px] font-black tracking-[-0.04em]">{WEB_APP.product}</h2>
               <p className="mt-1 text-[13px] text-white/45">{WEB_APP.detail}</p>
             </div>
-            <Link href="/login" className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 px-6 text-[11px] font-bold uppercase tracking-[0.12em] text-white/70 hover:border-[#d6ff3f] hover:text-[#d6ff3f]">
+            <Link prefetch={false} href="/login" className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 px-6 text-[11px] font-bold uppercase tracking-[0.12em] text-white/70 hover:border-[#d6ff3f] hover:text-[#d6ff3f]">
               {WEB_APP.cta} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </div>
@@ -677,7 +677,7 @@ export function MonolithDownload({ signedIn, basePath = "" }: { signedIn: boolea
 
       <footer className="border-t border-white/10 px-5 py-8 md:px-8">
         <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.14em] text-white/30 sm:flex-row sm:items-center">
-          <Link href={homeHref} className="hover:text-white">← Back to overview</Link>
+          <Link prefetch={false} href={homeHref} className="hover:text-white">← Back to overview</Link>
           <p>© {new Date().getFullYear()} Kairos · own your hours</p>
         </div>
       </footer>

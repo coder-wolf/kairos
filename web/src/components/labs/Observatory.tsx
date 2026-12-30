@@ -87,7 +87,7 @@ export default function Observatory() {
   return (
     <div className="ob">
       <header className="ob-top">
-        <Link href="/labs/observatory" className="ob-brand" style={{ textDecoration: "none" }}>
+        <Link prefetch={false} href="/labs/observatory" className="ob-brand" style={{ textDecoration: "none" }}>
           <img src="/brand/kairos-mark.png" alt="" />
           <div><b>KAIROS</b><span>Observatory · Week 51</span></div>
         </Link>
@@ -102,7 +102,7 @@ export default function Observatory() {
         <aside className="ob-side">
           <nav className="ob-nav">
             {NAV.map((n, i) => (
-              <Link key={n.label} href={n.href} className={i === 0 ? "is-on" : ""}>
+              <Link prefetch={false} key={n.label} href={n.href} className={i === 0 ? "is-on" : ""}>
                 <n.icon size={14} /><span>{n.label}</span>
               </Link>
             ))}
@@ -112,7 +112,7 @@ export default function Observatory() {
             <div className="ob-mini-top"><i />{D.project} <span>{t.clock}</span></div>
             <div className="ob-mini-sub">{D.task}</div>
           </div>
-          <Link href="/labs/observatory/settings" className="ob-setlink"><Settings size={13} /> Settings</Link>
+          <Link prefetch={false} href="/labs/observatory/settings" className="ob-setlink"><Settings size={13} /> Settings</Link>
         </aside>
 
         <div className="ob-content">
@@ -123,7 +123,7 @@ export default function Observatory() {
             </div>
             <div className="ob-head-r">
               <span className="ob-chip"><Compass size={11} /> 42h 45m observed</span>
-              <Link href="/labs/observatory/timer" className="ob-btn is-brass"><Play size={11} /> Start timer</Link>
+              <Link prefetch={false} href="/labs/observatory/timer" className="ob-btn is-brass"><Play size={11} /> Start timer</Link>
             </div>
           </div>
 
@@ -162,7 +162,7 @@ export default function Observatory() {
 
           <section className="ob-lower">
             <article className="ob-card">
-              <div className="ob-card-h"><div className="ob-h3">Fixed stars · where it went</div><Link className="ob-link" href="/labs/observatory/analytics">Analytics →</Link></div>
+              <div className="ob-card-h"><div className="ob-h3">Fixed stars · where it went</div><Link prefetch={false} className="ob-link" href="/labs/observatory/analytics">Analytics →</Link></div>
               <div style={{ marginTop: 10 }}>
                 {D.projects.map((p, i) => (
                   <div className="ob-proj-row" key={p.name}>
@@ -176,7 +176,7 @@ export default function Observatory() {
             </article>
 
             <article className="ob-card">
-              <div className="ob-card-h"><div className="ob-h3">Habits &amp; streaks</div><Link className="ob-link" href="/labs/observatory/goals">Goals →</Link></div>
+              <div className="ob-card-h"><div className="ob-h3">Habits &amp; streaks</div><Link prefetch={false} className="ob-link" href="/labs/observatory/goals">Goals →</Link></div>
               <div style={{ marginTop: 10 }}>
                 {D.habits.slice(0, 4).map((h) => (
                   <div className="ob-habit-row" key={h.name}>
@@ -192,7 +192,7 @@ export default function Observatory() {
             </article>
 
             <article className="ob-card">
-              <div className="ob-card-h"><div className="ob-h3">Today, in order</div><Link className="ob-link" href="/labs/observatory/calendar">Calendar →</Link></div>
+              <div className="ob-card-h"><div className="ob-h3">Today, in order</div><Link prefetch={false} className="ob-link" href="/labs/observatory/calendar">Calendar →</Link></div>
               <div style={{ marginTop: 10 }}>
                 {D.schedule.slice(1, 5).map((s) => (
                   <div className="ob-day-row" key={s.start + s.name}>
@@ -204,7 +204,7 @@ export default function Observatory() {
                 ))}
               </div>
               <div className="ob-newproject">
-                <Link href="/labs/observatory/projects" className="ob-btn"><Plus size={12} /> New project</Link>
+                <Link prefetch={false} href="/labs/observatory/projects" className="ob-btn"><Plus size={12} /> New project</Link>
                 <span className="ob-cap">49m today · ↑ 73%</span>
               </div>
             </article>

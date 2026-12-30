@@ -15,13 +15,13 @@ export default function NotFound() {
           The item may have been moved, archived, or deleted — or the link was never quite right.
         </p>
         <div className="mt-6 flex justify-center gap-2">
-          <Link
+          <Link prefetch={false}
             href="/dashboard"
             className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-contrast transition-colors hover:bg-primary-hover"
           >
             Back to Home
           </Link>
-          <Link
+          <Link prefetch={false}
             href="/workspace"
             className="inline-flex h-10 items-center rounded-xl border border-border-strong bg-surface px-4 text-sm font-semibold transition-colors hover:bg-surface-2"
           >

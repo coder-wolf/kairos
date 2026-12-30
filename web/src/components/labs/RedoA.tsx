@@ -15,9 +15,9 @@ export function Noir2() {
   return (
     <div className="xno">
       <header className="xno-top">
-        <Link href={base} className="xno-brand"><img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b><span>Case File №51</span></Link>
+        <Link prefetch={false} href={base} className="xno-brand"><img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b><span>Case File №51</span></Link>
         <nav className="xno-nav">
-          {NAV.map((n, i) => <Link key={n} href={`${base}/${n.toLowerCase()}`} className={i === 0 ? "is-on" : ""}>{n}</Link>)}
+          {NAV.map((n, i) => <Link prefetch={false} key={n} href={`${base}/${n.toLowerCase()}`} className={i === 0 ? "is-on" : ""}>{n}</Link>)}
         </nav>
         <span className="xno-stamp">CONFIDENTIAL</span>
       </header>
@@ -73,7 +73,7 @@ export function Noir2() {
             ))}
             <div className="xno-tr-foot">
               <span>Recorded <b>{D.today}</b> today</span>
-              <Link href={`${base}/history`}>Open the archive →</Link>
+              <Link prefetch={false} href={`${base}/history`}>Open the archive →</Link>
             </div>
           </aside>
         </div>

@@ -42,7 +42,7 @@ export function LoginForm({
         <div className="mb-5 rounded-xl border border-danger/20 bg-danger-soft px-4 py-3 text-[13px] font-medium text-danger">
           {state.message}
           {state.unverified && state.email ? (
-            <Link
+            <Link prefetch={false}
               href={`/verify-email?email=${encodeURIComponent(state.email)}`}
               className="mt-2 block font-bold underline underline-offset-4"
             >
@@ -127,7 +127,7 @@ export function LoginForm({
             <input type="checkbox" defaultChecked className="size-3.5 accent-[var(--primary)]" />
             Keep me signed in
           </label>
-          <Link href="/forgot-password" className="text-[12px] font-semibold text-muted hover:text-primary">
+          <Link prefetch={false} href="/forgot-password" className="text-[12px] font-semibold text-muted hover:text-primary">
             Forgot password?
           </Link>
         </div>
@@ -152,7 +152,7 @@ export function LoginForm({
 
       <p className="mt-8 text-center text-sm text-muted">
         New here?{" "}
-        <Link href="/signup" className="font-bold text-text underline decoration-border-strong underline-offset-4 hover:text-primary">
+        <Link prefetch={false} href="/signup" className="font-bold text-text underline decoration-border-strong underline-offset-4 hover:text-primary">
           Create your workspace
         </Link>
       </p>

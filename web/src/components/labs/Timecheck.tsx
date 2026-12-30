@@ -72,7 +72,7 @@ export default function Timecheck() {
     <div className="tc">
       <div className="tc-frame">
         <aside className="tc-side">
-          <Link href={BASE} className="tc-brand">
+          <Link prefetch={false} href={BASE} className="tc-brand">
             <span className="tc-logo"><Sparkles size={16} /></span>
             <b>Kairos</b>
           </Link>
@@ -81,7 +81,7 @@ export default function Timecheck() {
             <div className="tc-side-head"><span>General</span><MoreVertical size={13} /></div>
             <nav className="tc-nav">
               {GENERAL_NAV.map(({ label, href, icon: Icon, active }) => (
-                <Link key={label} href={href} className={active ? "is-on" : ""}>
+                <Link prefetch={false} key={label} href={href} className={active ? "is-on" : ""}>
                   <Icon size={15} /> <span>{label}</span>
                 </Link>
               ))}
@@ -90,7 +90,7 @@ export default function Timecheck() {
             <div className="tc-side-head tc-side-head--second"><span>Project</span><MoreVertical size={13} /></div>
             <nav className="tc-nav">
               {PROJECT_NAV.map((p) => (
-                <Link key={p.label} href={p.href}>
+                <Link prefetch={false} key={p.label} href={p.href}>
                   <span className="tc-proj-ic" style={{ background: `${p.color}1f`, color: p.color }}>
                     <span style={{ background: p.color }} />
                   </span>
@@ -101,9 +101,9 @@ export default function Timecheck() {
           </div>
 
           <div className="tc-side-foot">
-            <Link href={`${BASE}/settings`} className="tc-foot-link"><Settings size={15} /> <span>Help Center</span></Link>
-            <Link href={`${BASE}/settings`} className="tc-foot-link"><Settings size={15} /> <span>Settings</span></Link>
-            <Link href={`${BASE}/settings`} className="tc-team-card">
+            <Link prefetch={false} href={`${BASE}/settings`} className="tc-foot-link"><Settings size={15} /> <span>Help Center</span></Link>
+            <Link prefetch={false} href={`${BASE}/settings`} className="tc-foot-link"><Settings size={15} /> <span>Settings</span></Link>
+            <Link prefetch={false} href={`${BASE}/settings`} className="tc-team-card">
               <span className="tc-team-ic"><Sparkles size={14} /></span>
               <span className="tc-team-txt"><em>TEAM</em><b>Design Studio</b></span>
               <ChevronDown size={12} />
@@ -240,7 +240,7 @@ export default function Timecheck() {
               <div className="tc-panel tc-activity">
                 <div className="tc-panel-head">
                   <b>Recent Activity</b>
-                  <Link href={`${BASE}/history`}>See All</Link>
+                  <Link prefetch={false} href={`${BASE}/history`}>See All</Link>
                 </div>
                 <div className="tc-actlist">
                   {ACTIVITY.map((a) => (
@@ -249,7 +249,7 @@ export default function Timecheck() {
                       <span className={`tc-tag tc-tag--${a.tag.toLowerCase()}`}>{a.tag}</span>
                       <span className="tc-actdate">{a.date}</span>
                       <span className="tc-actdur"><Clock3 size={11} />{a.duration}</span>
-                      <Link href={`${BASE}/timer`} className="tc-actplay" aria-label={`Open timer for ${a.title}`}><Play size={10} /></Link>
+                      <Link prefetch={false} href={`${BASE}/timer`} className="tc-actplay" aria-label={`Open timer for ${a.title}`}><Play size={10} /></Link>
                       <button type="button" className="tc-kebab" aria-label="More actions"><MoreVertical size={13} /></button>
                     </div>
                   ))}
@@ -266,11 +266,11 @@ export default function Timecheck() {
                   <em>2 ACTIVE</em>
                 </div>
                 <div className="tc-pinned">
-                  <Link href={`${BASE}/projects`} className="tc-pin is-violet">
+                  <Link prefetch={false} href={`${BASE}/projects`} className="tc-pin is-violet">
                     <span className="tc-pin-ic"><Zap size={14} /></span>
                     <span><b>Visionary Task</b><em>2 Tasks Remaining</em></span>
                   </Link>
-                  <Link href={`${BASE}/projects`} className="tc-pin is-green">
+                  <Link prefetch={false} href={`${BASE}/projects`} className="tc-pin is-green">
                     <span className="tc-pin-ic"><Square size={12} /></span>
                     <span><b>Paynance Project</b><em>4 Tasks Remaining</em></span>
                   </Link>

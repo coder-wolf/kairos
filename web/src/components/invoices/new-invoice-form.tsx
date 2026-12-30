@@ -234,7 +234,7 @@ export function NewInvoiceForm({
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
+        <Link prefetch={false}
           href="/billable"
           className="inline-flex h-10 items-center rounded-xl px-3 text-[12px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
         >

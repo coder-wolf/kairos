@@ -305,20 +305,20 @@ export default function PixelQuest() {
   return (
     <div className="pq">
       <header className="pq-top">
-        <Link href={BASE} className="pq-brand">
+        <Link prefetch={false} href={BASE} className="pq-brand">
           <span className="pq-crest" aria-hidden><i /><i /><i /><i /><i /></span>
           <b>KAIROS<span>QUEST</span></b>
         </Link>
         <nav className="pq-nav">
           {NAV.map(([label, suffix], i) => (
-            <Link key={label} href={`${BASE}${suffix}`} className={i === 0 ? "is-on" : ""}>{label}</Link>
+            <Link prefetch={false} key={label} href={`${BASE}${suffix}`} className={i === 0 ? "is-on" : ""}>{label}</Link>
           ))}
         </nav>
         <div className="pq-hud">
           <span className="pq-hud-chip"><i className="pq-coin" />1,240</span>
           <span className="pq-hud-chip">LV 12</span>
           <span className="pq-hud-chip pq-hud-hearts" aria-label="Three hearts">♥♥♥</span>
-          <Link href={`${BASE}/settings`} className="pq-avatar">AR</Link>
+          <Link prefetch={false} href={`${BASE}/settings`} className="pq-avatar">AR</Link>
         </div>
       </header>
 
@@ -465,7 +465,7 @@ export default function PixelQuest() {
             <section className="pq-panel pq-log">
               <div className="pq-panel-h">
                 <b><i className="pq-pip is-teal" />TODAY&apos;S QUEST LOG</b>
-                <Link href={`${BASE}/calendar`}>MAP →</Link>
+                <Link prefetch={false} href={`${BASE}/calendar`}>MAP →</Link>
               </div>
               <div className="pq-log-list">
                 {schedule.map((s) => (
@@ -529,7 +529,7 @@ export default function PixelQuest() {
                 const today = i === 6;
                 const peak = i === 3;
                 return (
-                  <Link key={D.days[i]} href={`${BASE}/analytics`} className={`pq-day ${today ? "is-today" : ""} ${peak ? "is-peak" : ""}`}>
+                  <Link prefetch={false} key={D.days[i]} href={`${BASE}/analytics`} className={`pq-day ${today ? "is-today" : ""} ${peak ? "is-peak" : ""}`}>
                     <span className="pq-day-name">{D.days[i]}</span>
                     <span className="pq-day-icon" aria-hidden><i /><i /><i /></span>
                     <b>{v}h</b>
@@ -549,7 +549,7 @@ export default function PixelQuest() {
           <section className="pq-panel pq-inventory">
             <div className="pq-panel-h">
               <b><i className="pq-pip is-orange" />INVENTORY · PROJECTS</b>
-              <Link href={`${BASE}/projects`}>BAG →</Link>
+              <Link prefetch={false} href={`${BASE}/projects`}>BAG →</Link>
             </div>
             <div className="pq-inv-list">
               {D.projects.map((p, i) => (
@@ -568,7 +568,7 @@ export default function PixelQuest() {
           <section className="pq-panel pq-quests">
             <div className="pq-panel-h">
               <b><i className="pq-pip is-green" />SIDE QUESTS · HABITS</b>
-              <Link href={`${BASE}/goals`}>LOG →</Link>
+              <Link prefetch={false} href={`${BASE}/goals`}>LOG →</Link>
             </div>
             <div className="pq-quest-list">
               {D.habits.slice(0, 5).map((h) => (
@@ -588,7 +588,7 @@ export default function PixelQuest() {
           <section className="pq-panel pq-achievements">
             <div className="pq-panel-h">
               <b><i className="pq-pip is-gold" />TROPHIES · 4/12</b>
-              <Link href={`${BASE}/analytics`}>ALL →</Link>
+              <Link prefetch={false} href={`${BASE}/analytics`}>ALL →</Link>
             </div>
             <div className="pq-trophies">
               {[

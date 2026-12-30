@@ -173,13 +173,13 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
   return (
     <div className="space-y-6 animate-fade-in">
       <nav className="flex flex-wrap items-center gap-1 text-[11px] font-medium text-muted">
-        <Link href="/workspace" className="hover:text-primary">
+        <Link prefetch={false} href="/workspace" className="hover:text-primary">
           Projects
         </Link>
         {ancestors.map((ancestor) => (
           <span key={ancestor.id} className="flex items-center gap-1">
             <ChevronRight className="h-3 w-3 text-muted-2" />
-            <Link href={`/items/${ancestor.id}`} className="hover:text-primary">
+            <Link prefetch={false} href={`/items/${ancestor.id}`} className="hover:text-primary">
               {ancestor.name}
             </Link>
           </span>
@@ -315,7 +315,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                 <h2 className="text-sm font-bold tracking-tight">Recent sessions</h2>
                 <p className="text-[11px] text-muted">Across this item and everything inside it.</p>
               </div>
-              <Link href="/history" className="inline-flex items-center gap-1 text-[11px] font-bold text-muted hover:text-primary">
+              <Link prefetch={false} href="/history" className="inline-flex items-center gap-1 text-[11px] font-bold text-muted hover:text-primary">
                 All history <ChevronRight className="h-3 w-3" />
               </Link>
             </div>
@@ -392,7 +392,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
               </div>
             </div>
             <div className="border-t border-border p-3">
-              <Link
+              <Link prefetch={false}
                 href={`/billable?item=${item.id}`}
                 className="flex items-center justify-between rounded-xl bg-surface-2 px-3 py-2.5 text-[11px] font-semibold transition-colors hover:bg-surface-3"
               >
@@ -421,7 +421,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                     <div key={entry.name} className="flex items-center gap-2">
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: entry.color }} />
                       {entry.href ? (
-                        <Link href={entry.href} className="min-w-0 flex-1 truncate text-[11px] font-semibold hover:text-primary">
+                        <Link prefetch={false} href={entry.href} className="min-w-0 flex-1 truncate text-[11px] font-semibold hover:text-primary">
                           {entry.name}
                         </Link>
                       ) : (
@@ -450,7 +450,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                 {inheritedWithProgress.map(({ goal, progress }) => (
                   <div key={goal.id}>
                     <div className="flex items-center justify-between gap-2">
-                      <Link href={`/items/${goal.itemId}`} className="truncate text-[12px] font-semibold hover:text-primary">
+                      <Link prefetch={false} href={`/items/${goal.itemId}`} className="truncate text-[12px] font-semibold hover:text-primary">
                         {goal.name}
                       </Link>
                       <span className="text-[11px] font-bold tabular-nums">{Math.round(progress.percent)}%</span>
@@ -480,7 +480,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
                 <dt className="text-muted">Parent</dt>
                 <dd className="font-semibold">
                   {item.parentId ? (
-                    <Link href={`/items/${item.parentId}`} className="hover:text-primary">
+                    <Link prefetch={false} href={`/items/${item.parentId}`} className="hover:text-primary">
                       {ancestors[ancestors.length - 1]?.name ?? "Parent"}
                     </Link>
                   ) : (
@@ -512,7 +512,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
               </div>
             </dl>
             <div className="border-t border-border p-4">
-              <Link
+              <Link prefetch={false}
                 href={`/analytics?item=${item.id}`}
                 className="flex items-center justify-between rounded-xl bg-surface-2 px-3 py-2.5 text-[12px] font-semibold transition-colors hover:bg-surface-3"
               >

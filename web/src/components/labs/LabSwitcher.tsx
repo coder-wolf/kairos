@@ -29,18 +29,18 @@ export function LabSwitcher({ tone = "dark" }: { tone?: "dark" | "light" }) {
 
   return (
     <div className={`lab-switcher lab-switcher--${tone}`} role="navigation" aria-label="Dashboard lab switcher">
-      <Link href="/labs" className="ls-all" title="All dashboards">
+      <Link prefetch={false} href="/labs" className="ls-all" title="All dashboards">
         <LayoutGrid size={13} />
         <span>Labs</span>
       </Link>
       <span className="ls-sep" />
-      <Link href={`/labs/${prev.slug}`} className="ls-arrow" aria-label={`Previous: ${prev.name}`} title={`${prev.name} · [`}>
+      <Link prefetch={false} href={`/labs/${prev.slug}`} className="ls-arrow" aria-label={`Previous: ${prev.name}`} title={`${prev.name} · [`}>
         <ChevronLeft size={14} />
       </Link>
       <span className="ls-meta">
         <b>{lab.index}</b> / {LABS.length} <span className="ls-name">{lab.name}</span>
       </span>
-      <Link href={`/labs/${next.slug}`} className="ls-arrow" aria-label={`Next: ${next.name}`} title={`${next.name} · ]`}>
+      <Link prefetch={false} href={`/labs/${next.slug}`} className="ls-arrow" aria-label={`Next: ${next.name}`} title={`${next.name} · ]`}>
         <ChevronRight size={14} />
       </Link>
     </div>

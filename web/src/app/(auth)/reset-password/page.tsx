@@ -31,14 +31,14 @@ export default async function ResetPasswordPage({
           <p className="mt-2 text-sm leading-6 text-muted">
             Password reset links expire after one hour. Request a new one and we&apos;ll send another email.
           </p>
-          <Link
+          <Link prefetch={false}
             href="/forgot-password"
             className="mt-6 inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-contrast transition-colors hover:bg-primary-hover"
           >
             Request a new link
           </Link>
           <p className="mt-6 text-center text-sm text-muted">
-            <Link
+            <Link prefetch={false}
               href="/login"
               className="font-bold text-text underline decoration-border-strong underline-offset-4 hover:text-primary"
             >

@@ -183,7 +183,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <Link href="/goals" className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted hover:text-text">
+      <Link prefetch={false} href="/goals" className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted hover:text-text">
         <ArrowLeft className="h-3.5 w-3.5" /> All goals
       </Link>
 
@@ -384,7 +384,7 @@ export default async function GoalDetailPage({ params }: { params: Promise<{ id:
               <h2 className="text-sm font-bold tracking-tight">Recent sessions</h2>
               <p className="mt-0.5 text-[11px] text-muted">Latest entries that count toward this goal</p>
             </div>
-            <Link href={`/items/${goal.itemId}`} className="text-[11px] font-bold text-muted hover:text-primary">
+            <Link prefetch={false} href={`/items/${goal.itemId}`} className="text-[11px] font-bold text-muted hover:text-primary">
               Open project
             </Link>
           </div>

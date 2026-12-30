@@ -203,7 +203,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val token = auth.token()
         if (!token.isNullOrBlank()) {
             prefillFromCache()
-            RemoteTimerWatch.schedule(context, 5_000L)
+            RemoteTimerWatch.scheduleStandby(context)
         }
         startTicker()
         startTimerSync()
@@ -222,10 +222,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private fun startTimerSync() {
         timerSyncJob = viewModelScope.launch {
             while (isActive) {
-                delay(3_000)
-                syncTimerFromServer()
+                delay(30_000)
+                if ((getApplication<Application>() as KairosApplication).isForeground) {
+                    syncTimerFromServer()
+                }
             }
         }
+    }
+
+    fun onAppForeground() {
+        if (_state.value.loading || api == null) return
+        syncTimer()
     }
 
     private suspend fun syncTimerFromServer() {
@@ -486,7 +493,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             if (_state.value.timer != null || _state.value.pomodoro.engaged) {
                 updateService()
             } else {
-                RemoteTimerWatch.schedule(context, 5_000L)
+                RemoteTimerWatch.scheduleStandby(context)
             }
         } finally {
             bootstrapRunning = false

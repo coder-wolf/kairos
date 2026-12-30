@@ -95,6 +95,9 @@ struct ShellView: View {
             }
         }
         .ignoresSafeArea(.container, edges: .top)
+        .onChange(of: section) { _, _ in
+            Task { await app.refreshOnActivation() }
+        }
     }
 }
 

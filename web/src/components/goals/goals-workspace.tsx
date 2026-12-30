@@ -438,7 +438,7 @@ export function GoalsWorkspace({
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <Link
+                            <Link prefetch={false}
                               href={`/goals/${row.goal.id}`}
                               className="truncate text-[15px] font-bold tracking-[-0.02em] hover:text-primary"
                             >
@@ -549,7 +549,7 @@ export function GoalsWorkspace({
                             <Play className="h-3.5 w-3.5" /> Start timer
                           </Button>
                         )}
-                        <Link
+                        <Link prefetch={false}
                           href={`/goals/${row.goal.id}`}
                           className="ml-auto inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[12px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
                         >

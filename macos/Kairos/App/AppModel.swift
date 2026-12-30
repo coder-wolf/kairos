@@ -279,7 +279,9 @@ final class AppModel: ObservableObject {
             self.retryDelay = 5
             self.retryTask?.cancel()
             await loadDay()
-            await loadHabits()
+            if section == .habits {
+                await loadHabits()
+            }
             persistCache()
             Notifications.requestIfNeeded()
         } catch {
@@ -311,6 +313,15 @@ final class AppModel: ObservableObject {
             workspace: me.workspace,
             plan: me.plan
         )
+    }
+
+    func refreshOnActivation() async {
+        guard signedIn, !loading, !bootstrapInFlight else { return }
+        if offlineState.pending {
+            await bootstrap()
+            return
+        }
+        await refreshTimer()
     }
 
     func refreshTimer() async {
@@ -1510,15 +1521,11 @@ final class AppModel: ObservableObject {
 
     private func startSync() {
         syncTimer?.invalidate()
-        let timer = Timer(timeInterval: 3, repeats: true) { [weak self] _ in
+        // Server sync is event-driven (activation, window/popover open, actions,
+        // offline retry) so an idle Mac never keeps the database compute awake.
+        let timer = Timer(timeInterval: 30, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.signedIn else { return }
-                self.checkDayChange()
-                if self.offline || self.offlineState.pending {
-                    await self.bootstrap()
-                } else {
-                    await self.refreshTimer()
-                }
+                self?.checkDayChange()
             }
         }
         RunLoop.main.add(timer, forMode: .common)

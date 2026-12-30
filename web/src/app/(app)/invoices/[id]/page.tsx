@@ -57,7 +57,7 @@ export default async function InvoiceDetailPage({
       <div className="grid gap-5 xl:grid-cols-[300px_minmax(0,1fr)] xl:items-start 2xl:grid-cols-[330px_minmax(0,1fr)]">
         <aside className="no-print space-y-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:pr-1">
           <section className="card p-4">
-            <Link
+            <Link prefetch={false}
               href="/invoices"
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-primary"
             >
@@ -75,7 +75,7 @@ export default async function InvoiceDetailPage({
               <br />
               Due {invoiceDate(invoice.dueDate)}
             </p>
-            <Link
+            <Link prefetch={false}
               href={`/invoices/${invoice.id}/edit`}
               className="mt-4 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 text-[12px] font-bold text-primary-contrast transition-colors hover:bg-primary-hover"
             >

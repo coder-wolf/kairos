@@ -107,7 +107,7 @@ export function SessionTable({
                         <Timer className="h-3 w-3" />
                       </span>
                       <div className="min-w-0">
-                        <Link href={`/items/${session.itemId}`} className="block max-w-[210px] truncate font-semibold hover:text-primary">
+                        <Link prefetch={false} href={`/items/${session.itemId}`} className="block max-w-[210px] truncate font-semibold hover:text-primary">
                           {session.itemName}
                         </Link>
                         <span className="block max-w-[240px] truncate text-[9px] text-muted-2">
@@ -152,7 +152,7 @@ export function SessionTable({
                             {formatMoney(session.billableAmountCents, currency)}
                           </span>
                           {session.invoiceId ? (
-                            <Link
+                            <Link prefetch={false}
                               href={`/invoices/${session.invoiceId}`}
                               className="mt-0.5 block text-[9px] font-semibold text-primary hover:underline"
                             >

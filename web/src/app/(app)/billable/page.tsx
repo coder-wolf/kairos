@@ -259,13 +259,13 @@ export default async function BillablePage({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link
+          <Link prefetch={false}
             href="/history?billable=1"
             className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-[11px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
           >
             Open in history <ChevronRight className="h-3.5 w-3.5" />
           </Link>
-          <Link
+          <Link prefetch={false}
             href={invoiceCreateUrl}
             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-[11px] font-bold text-primary-contrast transition-colors hover:bg-primary-hover"
           >
@@ -292,7 +292,7 @@ export default async function BillablePage({
               Mark a project billable in its Edit details dialog, or set the default hourly rate in the Pricing card below.
             </p>
           </div>
-          <Link
+          <Link prefetch={false}
             href="/workspace"
             className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft px-3 text-[11px] font-bold text-primary transition-colors hover:bg-primary/15"
           >
@@ -371,7 +371,7 @@ export default async function BillablePage({
                               {row.icon}
                             </span>
                             <div className="min-w-0">
-                              <Link
+                              <Link prefetch={false}
                                 href={`/items/${row.id}`}
                                 className="block max-w-[260px] truncate font-semibold hover:text-primary"
                               >
@@ -448,7 +448,7 @@ export default async function BillablePage({
                 Each entry keeps its own rate snapshot, so changing a price later never rewrites past billable
                 amounts.
               </p>
-              <Link
+              <Link prefetch={false}
                 href="/workspace"
                 className="mt-3 flex h-9 items-center justify-between rounded-xl bg-surface-2 px-3 text-[11px] font-semibold transition-colors hover:bg-surface-3"
               >
@@ -485,14 +485,14 @@ export default async function BillablePage({
             <p className="text-[11px] text-muted">{entrySubtitle}</p>
           </div>
           {entryStatus !== "all" ? (
-            <Link
+            <Link prefetch={false}
               href={buildUrl({ status: "all", page: undefined })}
               className="text-[11px] font-bold text-muted hover:text-primary"
             >
               Show all entries
             </Link>
           ) : (
-            <Link
+            <Link prefetch={false}
               href={buildUrl({ status: "billable", page: undefined })}
               className="text-[11px] font-bold text-muted hover:text-primary"
             >
@@ -515,7 +515,7 @@ export default async function BillablePage({
               Try another period or project filter, or add a time entry.
             </p>
             {entryStatus !== "all" ? (
-              <Link
+              <Link prefetch={false}
                 href={buildUrl({ status: "all", page: undefined })}
                 className="mt-4 inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-surface px-3 text-[11px] font-semibold hover:bg-surface-2"
               >
@@ -540,7 +540,7 @@ export default async function BillablePage({
               Page {safePage} of {totalPages}
             </p>
             <div className="flex items-center gap-2">
-              <Link
+              <Link prefetch={false}
                 href={buildUrl({ page: String(Math.max(1, safePage - 1)) })}
                 className={`inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-[11px] font-semibold ${
                   safePage === 1 ? "pointer-events-none opacity-40" : "hover:bg-surface-2"
@@ -548,7 +548,7 @@ export default async function BillablePage({
               >
                 <ChevronLeft className="h-3.5 w-3.5" /> Previous
               </Link>
-              <Link
+              <Link prefetch={false}
                 href={buildUrl({ page: String(Math.min(totalPages, safePage + 1)) })}
                 className={`inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-[11px] font-semibold ${
                   safePage === totalPages ? "pointer-events-none opacity-40" : "hover:bg-surface-2"

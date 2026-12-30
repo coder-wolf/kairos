@@ -289,7 +289,7 @@ export function PomodoroPanel({ items }: { items: ItemOption[] }) {
             {timer && isFocus ? (
               <div className="mx-auto mt-5 max-w-md rounded-xl border border-warning/20 bg-warning-soft px-3.5 py-2.5 text-center text-[11px] font-medium text-warning">
                 A regular timer is running on{" "}
-                <Link href={`/items/${timer.itemId}`} className="underline underline-offset-2">
+                <Link prefetch={false} href={`/items/${timer.itemId}`} className="underline underline-offset-2">
                   {timer.itemName}
                 </Link>
                 . Stop it before starting a focus block so time isn&apos;t counted twice.

@@ -70,25 +70,25 @@ export function ThemeShell({
     return (
       <div className="ap ap-sub">
         <aside className="ap-rail">
-          <Link href="/labs/aperture" className="ap-logo"><img src="/brand/kairos-mark.png" alt="Kairos" /></Link>
+          <Link prefetch={false} href="/labs/aperture" className="ap-logo"><img src="/brand/kairos-mark.png" alt="Kairos" /></Link>
           {nav.slice(0, 7).map((item) => (
-            <Link key={item.label} href={item.href} className={`ap-rail-btn ${item.active ? "is-on" : ""}`} title={item.label} aria-label={item.label}>
+            <Link prefetch={false} key={item.label} href={item.href} className={`ap-rail-btn ${item.active ? "is-on" : ""}`} title={item.label} aria-label={item.label}>
               <item.icon size={17} />
             </Link>
           ))}
           <span className="ap-rail-sp" />
-          <Link href="/labs/aperture/settings" className={`ap-rail-btn ${section === "settings" ? "is-on" : ""}`} title="Settings"><Settings size={17} /></Link>
+          <Link prefetch={false} href="/labs/aperture/settings" className={`ap-rail-btn ${section === "settings" ? "is-on" : ""}`} title="Settings"><Settings size={17} /></Link>
           <span className="ap-avatar">{D.user.initials}</span>
         </aside>
         <main className="ap-main ap-sub-main">
           <div className="ap-sub-top">
             <div className="ap-kicker">{D.date} · {D.weekLabel} · Aperture workspace</div>
             <div className="ap-head-r">
-              <Link href="/labs/aperture/settings" className="ap-search" style={{ textDecoration: "none", minWidth: 180 }}>
+              <Link prefetch={false} href="/labs/aperture/settings" className="ap-search" style={{ textDecoration: "none", minWidth: 180 }}>
                 <Search size={14} /> Search anything <kbd>⌘K</kbd>
               </Link>
-              <Link href={`/labs/aperture/${section === "timer" ? "timer" : "timer"}`} className="ap-icon-btn" title="Timer"><Play size={14} /></Link>
-              <Link href="/labs/aperture/projects" className="ap-icon-btn" title="New project"><Plus size={15} /></Link>
+              <Link prefetch={false} href={`/labs/aperture/${section === "timer" ? "timer" : "timer"}`} className="ap-icon-btn" title="Timer"><Play size={14} /></Link>
+              <Link prefetch={false} href="/labs/aperture/projects" className="ap-icon-btn" title="New project"><Plus size={15} /></Link>
             </div>
           </div>
           <div className="tfp-wrap">{content}</div>
@@ -103,7 +103,7 @@ export function ThemeShell({
       <div className="mn mn-sub">
         <div className="mn-shell">
           <aside className="mn-side">
-            <Link href="/labs/monolith" className="mn-side-top" style={{ textDecoration: "none" }}>
+            <Link prefetch={false} href="/labs/monolith" className="mn-side-top" style={{ textDecoration: "none" }}>
               <span className="mn-mark"><img src="/brand/kairos-mark.png" alt="" /></span>
               <b style={{ color: "#f3f4f6" }}>KAIROS</b>
               <kbd>V2</kbd>
@@ -114,15 +114,15 @@ export function ThemeShell({
             </div>
             <div className="mn-ngl">Workspace</div>
             {nav.slice(0, 3).map((item) => (
-              <Link key={item.label} href={item.href} className={`mn-ni ${item.active ? "is-on" : ""}`}><item.icon size={15} />{item.label}</Link>
+              <Link prefetch={false} key={item.label} href={item.href} className={`mn-ni ${item.active ? "is-on" : ""}`}><item.icon size={15} />{item.label}</Link>
             ))}
             <div className="mn-ngl">Plan</div>
             {nav.slice(3, 5).map((item) => (
-              <Link key={item.label} href={item.href} className={`mn-ni ${item.active ? "is-on" : ""}`}><item.icon size={15} />{item.label}</Link>
+              <Link prefetch={false} key={item.label} href={item.href} className={`mn-ni ${item.active ? "is-on" : ""}`}><item.icon size={15} />{item.label}</Link>
             ))}
             <div className="mn-ngl">Insights</div>
             {nav.slice(5, 7).map((item) => (
-              <Link key={item.label} href={item.href} className={`mn-ni ${item.active ? "is-on" : ""}`}><item.icon size={15} />{item.label}</Link>
+              <Link prefetch={false} key={item.label} href={item.href} className={`mn-ni ${item.active ? "is-on" : ""}`}><item.icon size={15} />{item.label}</Link>
             ))}
             <div className="mn-side-sp" />
             <div className="mn-mini">
@@ -137,16 +137,16 @@ export function ThemeShell({
             <div className="mn-user">
               <span className="mn-av">{D.user.initials}</span>
               <div style={{ minWidth: 0 }}><b>{D.user.name}</b><span>{D.user.email}</span></div>
-              <Link href="/labs/monolith/settings" style={{ marginLeft: "auto", color: "#5f6670" }}><Settings size={14} /></Link>
+              <Link prefetch={false} href="/labs/monolith/settings" style={{ marginLeft: "auto", color: "#5f6670" }}><Settings size={14} /></Link>
             </div>
           </aside>
           <div className="mn-main">
             <header className="mn-top">
-              <div className="mn-crumb">Workspace <span>/</span> <Link href="/labs/monolith" style={{ color: "inherit", textDecoration: "none" }}>Home</Link> <span>/</span> <b>{title}</b></div>
+              <div className="mn-crumb">Workspace <span>/</span> <Link prefetch={false} href="/labs/monolith" style={{ color: "inherit", textDecoration: "none" }}>Home</Link> <span>/</span> <b>{title}</b></div>
               <div className="mn-top-r">
                 <span className="mn-card-s" style={{ marginRight: 6 }}>{D.date}</span>
-                <Link href="/labs/monolith/timer" className="mn-tbtn" style={{ textDecoration: "none" }}><Clock3 size={12} /> Open timer</Link>
-                <Link href="/labs/monolith/projects" className="mn-tbtn is-accent" style={{ textDecoration: "none" }}><Plus size={12} /> New project</Link>
+                <Link prefetch={false} href="/labs/monolith/timer" className="mn-tbtn" style={{ textDecoration: "none" }}><Clock3 size={12} /> Open timer</Link>
+                <Link prefetch={false} href="/labs/monolith/projects" className="mn-tbtn is-accent" style={{ textDecoration: "none" }}><Plus size={12} /> New project</Link>
               </div>
             </header>
             <div className="mn-content mn-content--sub"><div className="tfp-wrap">{content}</div></div>
@@ -161,7 +161,7 @@ export function ThemeShell({
     return (
       <div className="lg lg-sub">
         <aside className="lg-side">
-          <Link href="/labs/ledger" className="lg-brand" style={{ textDecoration: "none" }}>
+          <Link prefetch={false} href="/labs/ledger" className="lg-brand" style={{ textDecoration: "none" }}>
             <img src="/brand/kairos-mark.png" alt="" />
             <div><b style={{ color: "#f5efe2" }}>KAIROS</b><span>Time well spent</span></div>
           </Link>
@@ -170,15 +170,15 @@ export function ThemeShell({
             <div style={{ minWidth: 0, flex: 1 }}><b>Startup Work</b><span>Personal workspace</span></div>
           </div>
           {nav.slice(0, 3).map((item) => (
-            <Link key={item.label} href={item.href} className={`lg-ni ${item.active ? "is-on" : ""}`}><item.icon size={15} />{item.label}</Link>
+            <Link prefetch={false} key={item.label} href={item.href} className={`lg-ni ${item.active ? "is-on" : ""}`}><item.icon size={15} />{item.label}</Link>
           ))}
           <div className="lg-ngl">Plan</div>
           {nav.slice(3, 5).map((item) => (
-            <Link key={item.label} href={item.href} className={`lg-ni ${item.active ? "is-on" : ""}`}><item.icon size={15} />{item.label}</Link>
+            <Link prefetch={false} key={item.label} href={item.href} className={`lg-ni ${item.active ? "is-on" : ""}`}><item.icon size={15} />{item.label}</Link>
           ))}
           <div className="lg-ngl">Insights</div>
           {nav.slice(5, 7).map((item) => (
-            <Link key={item.label} href={item.href} className={`lg-ni ${item.active ? "is-on" : ""}`}><item.icon size={15} />{item.label}</Link>
+            <Link prefetch={false} key={item.label} href={item.href} className={`lg-ni ${item.active ? "is-on" : ""}`}><item.icon size={15} />{item.label}</Link>
           ))}
           <div className="lg-sp" />
           <div className="lg-mini">
@@ -192,7 +192,7 @@ export function ThemeShell({
           <div className="lg-user">
             <span className="lg-av">{D.user.initials}</span>
             <div style={{ minWidth: 0 }}><b>{D.user.name}</b><span>{D.user.email}</span></div>
-            <Link href="/labs/ledger/settings" style={{ marginLeft: "auto", color: "rgba(245,239,226,.4)" }}><Settings size={13} /></Link>
+            <Link prefetch={false} href="/labs/ledger/settings" style={{ marginLeft: "auto", color: "rgba(245,239,226,.4)" }}><Settings size={13} /></Link>
           </div>
         </aside>
         <div className="lg-main">
@@ -202,9 +202,9 @@ export function ThemeShell({
               <h1>{title}.</h1>
             </div>
             <div className="lg-top-r">
-              <Link href="/labs/ledger/timer" className="lg-tbtn" style={{ textDecoration: "none" }}><Clock3 size={12} /> Add time</Link>
-              <Link href="/labs/ledger/projects" className="lg-tbtn" style={{ textDecoration: "none" }}><Plus size={12} /> New project</Link>
-              <Link href="/labs/ledger/timer" className="lg-tbtn is-o" style={{ textDecoration: "none" }}><Play size={11} /> Start timer</Link>
+              <Link prefetch={false} href="/labs/ledger/timer" className="lg-tbtn" style={{ textDecoration: "none" }}><Clock3 size={12} /> Add time</Link>
+              <Link prefetch={false} href="/labs/ledger/projects" className="lg-tbtn" style={{ textDecoration: "none" }}><Plus size={12} /> New project</Link>
+              <Link prefetch={false} href="/labs/ledger/timer" className="lg-tbtn is-o" style={{ textDecoration: "none" }}><Play size={11} /> Start timer</Link>
             </div>
           </header>
           <section className="lg-sheet lg-sheet--sub"><div className="tfp-wrap">{content}</div></section>
@@ -218,16 +218,16 @@ export function ThemeShell({
     return (
       <div className="pr pr-sub">
         <header className="pr-top">
-          <Link href="/labs/prism" className="pr-brand" style={{ textDecoration: "none", color: "inherit" }}>
+          <Link prefetch={false} href="/labs/prism" className="pr-brand" style={{ textDecoration: "none", color: "inherit" }}>
             <img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b>
           </Link>
           <nav className="pr-nav">
             {nav.map((item) => (
-              <Link key={item.label} href={item.href} className={item.active ? "is-on" : ""} style={{ color: "inherit", textDecoration: "none" }}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label}</Link>
+              <Link prefetch={false} key={item.label} href={item.href} className={item.active ? "is-on" : ""} style={{ color: "inherit", textDecoration: "none" }}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label}</Link>
             ))}
           </nav>
           <div className="pr-top-r">
-            <Link href="/labs/prism/timer" className="pr-live" style={{ textDecoration: "none" }}>
+            <Link prefetch={false} href="/labs/prism/timer" className="pr-live" style={{ textDecoration: "none" }}>
               <i /> {t.clock} · {D.project}
             </Link>
             <span className="pr-av">{D.user.initials}</span>
@@ -243,7 +243,7 @@ export function ThemeShell({
     return (
       <div className="fg fg-sub">
         <header className="fg-top">
-          <Link href="/labs/forge" className="fg-brand" style={{ textDecoration: "none" }}>
+          <Link prefetch={false} href="/labs/forge" className="fg-brand" style={{ textDecoration: "none" }}>
             <img src="/brand/kairos-mark.png" alt="" />
             <div><b>KAIROS</b><span>Operations console</span></div>
           </Link>
@@ -255,10 +255,10 @@ export function ThemeShell({
         <div className="fg-shell">
           <aside className="fg-rail">
             {nav.slice(0, 7).map((item) => (
-              <Link key={item.label} href={item.href} className={`fg-rbtn ${item.active ? "is-on" : ""}`} title={item.label}><item.icon size={16} /></Link>
+              <Link prefetch={false} key={item.label} href={item.href} className={`fg-rbtn ${item.active ? "is-on" : ""}`} title={item.label}><item.icon size={16} /></Link>
             ))}
             <div className="fg-rsp" />
-            <Link href="/labs/forge/settings" className={`fg-rbtn ${section === "settings" ? "is-on" : ""}`} title="Settings"><Settings size={16} /></Link>
+            <Link prefetch={false} href="/labs/forge/settings" className={`fg-rbtn ${section === "settings" ? "is-on" : ""}`} title="Settings"><Settings size={16} /></Link>
             <span className="fg-av">{D.user.initials}</span>
           </aside>
           <main className="fg-main">
@@ -268,8 +268,8 @@ export function ThemeShell({
                 <h1>{title.toUpperCase()}<span>_</span></h1>
               </div>
               <div className="fg-head-r">
-                <Link href="/labs/forge/history" className="fg-btn" style={{ textDecoration: "none" }}><History size={12} /> History</Link>
-                <Link href="/labs/forge/timer" className="fg-btn is-amber" style={{ textDecoration: "none" }}><Play size={11} /> Start timer</Link>
+                <Link prefetch={false} href="/labs/forge/history" className="fg-btn" style={{ textDecoration: "none" }}><History size={12} /> History</Link>
+                <Link prefetch={false} href="/labs/forge/timer" className="fg-btn is-amber" style={{ textDecoration: "none" }}><Play size={11} /> Start timer</Link>
               </div>
             </div>
             <div className="fg-sub-body"><div className="tfp-wrap">{content}</div></div>
@@ -284,12 +284,12 @@ export function ThemeShell({
     return (
       <div className="pl pl-sub">
         <header className="pl-top">
-          <Link href="/labs/pulse" className="pl-brand" style={{ textDecoration: "none", color: "inherit" }}>
+          <Link prefetch={false} href="/labs/pulse" className="pl-brand" style={{ textDecoration: "none", color: "inherit" }}>
             <img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b>
           </Link>
           <nav className="pl-subnav">
             {nav.map((item) => (
-              <Link key={item.label} href={item.href} className={item.active ? "is-on" : ""}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label}</Link>
+              <Link prefetch={false} key={item.label} href={item.href} className={item.active ? "is-on" : ""}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label}</Link>
             ))}
           </nav>
           <div className="pl-top-r"><span className="pl-av">{D.user.initials}</span></div>
@@ -304,14 +304,14 @@ export function ThemeShell({
     return (
       <div className="md md-sub">
         <aside className="md-side">
-          <Link href="/labs/meridian" className="md-brand" style={{ textDecoration: "none" }}>
+          <Link prefetch={false} href="/labs/meridian" className="md-brand" style={{ textDecoration: "none" }}>
             <img src="/brand/kairos-mark.png" alt="" />
             <div><b>KAIROS</b><span>Private ledger</span></div>
           </Link>
           <div className="md-nav-label">Navigation</div>
           <nav className="md-nav">
             {nav.map((item) => (
-              <Link key={item.label} href={item.href} className={item.active ? "is-on" : ""}><item.icon size={15} /><span>{item.label}</span></Link>
+              <Link prefetch={false} key={item.label} href={item.href} className={item.active ? "is-on" : ""}><item.icon size={15} /><span>{item.label}</span></Link>
             ))}
           </nav>
           <div className="md-side-sp" />
@@ -323,7 +323,7 @@ export function ThemeShell({
         </aside>
         <div className="md-main">
           <header className="md-top">
-            <div className="md-top-crumb"><Link href="/labs/meridian">Overview</Link><span>/</span><b>{title}</b></div>
+            <div className="md-top-crumb"><Link prefetch={false} href="/labs/meridian">Overview</Link><span>/</span><b>{title}</b></div>
             <div className="md-top-r"><span>{D.date}</span><b>Week 51</b></div>
           </header>
           <div className="md-content"><div className="tfp-wrap">{content}</div></div>
@@ -337,13 +337,13 @@ export function ThemeShell({
     return (
       <div className="hl hl-sub">
         <header className="hl-top">
-          <Link href="/labs/halide" className="hl-brand" style={{ textDecoration: "none" }}>
+          <Link prefetch={false} href="/labs/halide" className="hl-brand" style={{ textDecoration: "none" }}>
             <span className="hl-mark"><img src="/brand/kairos-mark.png" alt="" /></span>
             <b>KAIROS</b><em>HALIDE / 06</em>
           </Link>
           <nav className="hl-nav">
             {nav.map((item) => (
-              <Link key={item.label} href={item.href} className={item.active ? "is-on" : ""}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label}</Link>
+              <Link prefetch={false} key={item.label} href={item.href} className={item.active ? "is-on" : ""}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label}</Link>
             ))}
           </nav>
           <div className="hl-top-r"><span className="hl-status"><i />{t.clock}</span><span className="hl-av">{D.user.initials}</span></div>
@@ -359,13 +359,13 @@ export function ThemeShell({
       <div className="cb cb-sub">
         <div className="cb-under" aria-hidden />
         <aside className="cb-side">
-          <Link href="/labs/carbon" className="cb-brand" style={{ textDecoration: "none" }}>
+          <Link prefetch={false} href="/labs/carbon" className="cb-brand" style={{ textDecoration: "none" }}>
             <img src="/brand/kairos-mark.png" alt="" />
             <div><b>KAIROS</b><span>Carbon copy · Form 51-A</span></div>
           </Link>
           <nav className="cb-nav">
             {nav.map((item) => (
-              <Link key={item.label} href={item.href} className={item.active ? "is-on" : ""}><item.icon size={14} /><span>{item.label}</span></Link>
+              <Link prefetch={false} key={item.label} href={item.href} className={item.active ? "is-on" : ""}><item.icon size={14} /><span>{item.label}</span></Link>
             ))}
           </nav>
           <div className="cb-side-foot">
@@ -405,7 +405,7 @@ export function ThemeShell({
         <nav className="gz-bar">
           <div className="gz-nav">
             {nav.map((item) => (
-              <Link key={item.label} href={item.href} className={item.active ? "is-on" : ""}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label === "Home" ? "Front page" : item.label}</Link>
+              <Link prefetch={false} key={item.label} href={item.href} className={item.active ? "is-on" : ""}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label === "Home" ? "Front page" : item.label}</Link>
             ))}
           </div>
           <div className="gz-bar-r"><span className="gz-live"><i />{t.clock} · {D.project}</span></div>
@@ -421,12 +421,12 @@ export function ThemeShell({
       <div className="ne ne-sub">
         <div className="ne-horizon" aria-hidden />
         <header className="ne-top">
-          <Link href="/labs/neon" className="ne-brand" style={{ textDecoration: "none" }}>
+          <Link prefetch={false} href="/labs/neon" className="ne-brand" style={{ textDecoration: "none" }}>
             <img src="/brand/kairos-mark.png" alt="" /><b>KAIROS<span>_DISTRICT</span></b>
           </Link>
           <nav className="ne-nav">
             {nav.map((item) => (
-              <Link key={item.label} href={item.href} className={item.active ? "is-on" : ""}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label}</Link>
+              <Link prefetch={false} key={item.label} href={item.href} className={item.active ? "is-on" : ""}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label}</Link>
             ))}
           </nav>
           <div className="ne-top-r"><span className="ne-live"><i />{t.clock}</span><span className="ne-av">{D.user.initials}</span></div>
@@ -444,15 +444,15 @@ export function ThemeShell({
     return (
       <div className={`gn gn-${slug}`}>
         <header className="gn-top">
-          <Link href={`/labs/${slug}`} className="gn-brand" style={{ textDecoration: "none" }}>
+          <Link prefetch={false} href={`/labs/${slug}`} className="gn-brand" style={{ textDecoration: "none" }}>
             <img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b><span>{names[slug]}</span>
           </Link>
           <nav className="gn-nav">
             {nav.map((item) => (
-              <Link key={item.label} href={item.href} className={item.active ? "is-on" : ""}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label === "Home" ? "Overview" : item.label}</Link>
+              <Link prefetch={false} key={item.label} href={item.href} className={item.active ? "is-on" : ""}>{item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label === "Home" ? "Overview" : item.label}</Link>
             ))}
           </nav>
-          <Link href={`/labs/${slug}/timer`} className="gn-live" style={{ textDecoration: "none" }}><i />{t.clock} · {D.project}</Link>
+          <Link prefetch={false} href={`/labs/${slug}/timer`} className="gn-live" style={{ textDecoration: "none" }}><i />{t.clock} · {D.project}</Link>
         </header>
         <main className="gn-main"><div className="tfp-wrap">{content}</div></main>
         <LabSwitcher />
@@ -485,17 +485,17 @@ export function ThemeShell({
     return (
       <div className={`gn vl-sub vl-m-${variation.motif} vl-f-${variation.font}`} style={vstyle}>
         <header className="gn-top">
-          <Link href={`/labs/${slug}`} className="gn-brand" style={{ textDecoration: "none" }}>
+          <Link prefetch={false} href={`/labs/${slug}`} className="gn-brand" style={{ textDecoration: "none" }}>
             <img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b><span>{variation.name}</span>
           </Link>
           <nav className="gn-nav">
             {nav.map((item) => (
-              <Link key={item.label} href={item.href} className={item.active ? "is-on" : ""}>
+              <Link prefetch={false} key={item.label} href={item.href} className={item.active ? "is-on" : ""}>
                 {item.label === "Goals & habits" ? "Goals" : item.label === "Time history" ? "History" : item.label === "Home" ? "Overview" : item.label}
               </Link>
             ))}
           </nav>
-          <Link href={`/labs/${slug}/timer`} className="gn-live" style={{ textDecoration: "none" }}><i />{t.clock} · {D.project}</Link>
+          <Link prefetch={false} href={`/labs/${slug}/timer`} className="gn-live" style={{ textDecoration: "none" }}><i />{t.clock} · {D.project}</Link>
         </header>
         <main className="gn-main"><div className="tfp-wrap">{content}</div></main>
         <LabSwitcher />
@@ -507,7 +507,7 @@ export function ThemeShell({
   return (
     <div className="ob ob-sub">
       <header className="ob-top">
-        <Link href="/labs/observatory" className="ob-brand" style={{ textDecoration: "none" }}>
+        <Link prefetch={false} href="/labs/observatory" className="ob-brand" style={{ textDecoration: "none" }}>
           <img src="/brand/kairos-mark.png" alt="" />
           <div><b>KAIROS</b><span>Observatory · {title}</span></div>
         </Link>
@@ -518,7 +518,7 @@ export function ThemeShell({
         <aside className="ob-side">
           <nav className="ob-nav">
             {nav.map((item) => (
-              <Link key={item.label} href={item.href} className={item.active ? "is-on" : ""}><item.icon size={14} /><span>{item.label}</span></Link>
+              <Link prefetch={false} key={item.label} href={item.href} className={item.active ? "is-on" : ""}><item.icon size={14} /><span>{item.label}</span></Link>
             ))}
           </nav>
           <div className="ob-side-sp" />

@@ -44,7 +44,7 @@ export default async function NewInvoicePage({
   return (
     <div className="mx-auto max-w-4xl space-y-6 animate-fade-in">
       <header>
-        <Link
+        <Link prefetch={false}
           href="/invoices"
           className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-primary"
         >

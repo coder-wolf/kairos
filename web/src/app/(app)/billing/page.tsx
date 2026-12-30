@@ -279,7 +279,7 @@ export default async function BillingPage({
               Polar is confirming your subscription. This usually takes a few seconds.
             </p>
           </div>
-          <Link href="/billing" className="shrink-0 text-[11px] font-bold text-success hover:underline">
+          <Link prefetch={false} href="/billing" className="shrink-0 text-[11px] font-bold text-success hover:underline">
             Refresh
           </Link>
         </div>

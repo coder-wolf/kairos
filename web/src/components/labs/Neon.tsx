@@ -24,11 +24,11 @@ export default function Neon() {
       <div className="ne-horizon" aria-hidden />
       <div className="ne-scan" aria-hidden />
       <header className="ne-top">
-        <Link href="/labs/neon" className="ne-brand"><img src="/brand/kairos-mark.png" alt="" /><b>KAIROS<span>_DISTRICT</span></b></Link>
-        <nav className="ne-nav">{NAV.slice(0, 7).map((n, i) => <Link key={n.label} href={n.href} className={i === 0 ? "is-on" : ""}>{n.label}</Link>)}</nav>
+        <Link prefetch={false} href="/labs/neon" className="ne-brand"><img src="/brand/kairos-mark.png" alt="" /><b>KAIROS<span>_DISTRICT</span></b></Link>
+        <nav className="ne-nav">{NAV.slice(0, 7).map((n, i) => <Link prefetch={false} key={n.label} href={n.href} className={i === 0 ? "is-on" : ""}>{n.label}</Link>)}</nav>
         <div className="ne-top-r">
           <span className="ne-live"><i />{t.clock} · {D.project}</span>
-          <Link href="/labs/neon/settings" className="ne-iconbtn" title="Settings"><span style={{ fontSize: 13 }}>⚙</span></Link>
+          <Link prefetch={false} href="/labs/neon/settings" className="ne-iconbtn" title="Settings"><span style={{ fontSize: 13 }}>⚙</span></Link>
           <span className="ne-av">{D.user.initials}</span>
         </div>
       </header>
@@ -40,8 +40,8 @@ export default function Neon() {
             <h1>Your week, <span>lit up.</span></h1>
           </div>
           <div className="ne-head-r">
-            <Link href="/labs/neon/projects" className="ne-btn"><Plus size={12} /> New project</Link>
-            <Link href="/labs/neon/timer" className="ne-btn is-magenta"><Play size={11} /> Start timer</Link>
+            <Link prefetch={false} href="/labs/neon/projects" className="ne-btn"><Plus size={12} /> New project</Link>
+            <Link prefetch={false} href="/labs/neon/timer" className="ne-btn is-magenta"><Play size={11} /> Start timer</Link>
           </div>
         </div>
 
@@ -58,7 +58,7 @@ export default function Neon() {
               ))}
             </div>
             <div className="ne-panel ne2-panel ne2-habits">
-              <div className="ne-panel-h"><div className="ne-h3">02 // Habits</div><Link href="/labs/neon/goals" className="ne-link">Goals →</Link></div>
+              <div className="ne-panel-h"><div className="ne-h3">02 // Habits</div><Link prefetch={false} href="/labs/neon/goals" className="ne-link">Goals →</Link></div>
               {D.habits.slice(0, 4).map((h) => (
                 <div className="ne-habit-row" key={h.name}>
                   <span className="ne-habit-n">{h.name}</span>
@@ -115,7 +115,7 @@ export default function Neon() {
 
           <div className="ne2-col">
             <div className="ne-panel ne2-panel">
-              <div className="ne-panel-h"><div><span className="ne-cap">03 // Where it went</span><div className="ne-h3" style={{ marginTop: 4 }}>Projects, ranked</div></div><Link href="/labs/neon/analytics" className="ne-link">Analytics →</Link></div>
+              <div className="ne-panel-h"><div><span className="ne-cap">03 // Where it went</span><div className="ne-h3" style={{ marginTop: 4 }}>Projects, ranked</div></div><Link prefetch={false} href="/labs/neon/analytics" className="ne-link">Analytics →</Link></div>
               {D.projects.map((p, i) => (
                 <div className="ne-proj-row" key={p.name}>
                   <span className="ne-proj-no">0{i + 1}</span>
@@ -126,7 +126,7 @@ export default function Neon() {
               ))}
             </div>
             <div className="ne-panel ne2-panel ne2-queue">
-              <div className="ne-panel-h"><div className="ne-h3">04 // Today queue</div><Link href="/labs/neon/calendar" className="ne-link">Calendar →</Link></div>
+              <div className="ne-panel-h"><div className="ne-h3">04 // Today queue</div><Link prefetch={false} href="/labs/neon/calendar" className="ne-link">Calendar →</Link></div>
               {D.schedule.slice(1, 5).map((s) => (
                 <div className="ne-day-row" key={s.start + s.name}>
                   <span className="ne-day-t">{s.start}</span>

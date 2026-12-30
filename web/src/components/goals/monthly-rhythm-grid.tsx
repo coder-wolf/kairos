@@ -235,7 +235,7 @@ export function MonthlyRhythmGrid({
                         style={{ background: row.color ?? "var(--primary)" }}
                       />
                       <div>
-                        <Link
+                        <Link prefetch={false}
                           href={row.href}
                           className="block whitespace-nowrap text-[12px] font-bold tracking-[-0.01em] hover:text-primary"
                         >
@@ -315,7 +315,7 @@ export function MonthlyRhythmGrid({
                     style={{ background: row.color ?? "var(--primary)" }}
                   />
                   <div className="min-w-0">
-                    <Link
+                    <Link prefetch={false}
                       href={row.href}
                       className="block truncate text-[12px] font-bold tracking-[-0.01em] hover:text-primary"
                     >

@@ -53,7 +53,7 @@ export function ItemChildren({ itemId, rows }: { itemId: string; rows: ChildRow[
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <Link href={`/items/${row.id}`} className="truncate text-[13px] font-semibold hover:text-primary">
+              <Link prefetch={false} href={`/items/${row.id}`} className="truncate text-[13px] font-semibold hover:text-primary">
                 {row.name}
               </Link>
               <span className="shrink-0 text-[12px] font-semibold tabular-nums">
@@ -95,7 +95,7 @@ export function ItemChildren({ itemId, rows }: { itemId: string; rows: ChildRow[
               <Play className="h-3.5 w-3.5" />
             </button>
           )}
-          <Link
+          <Link prefetch={false}
             href={`/items/${row.id}`}
             className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-2 transition-colors hover:bg-surface-2 hover:text-text"
             aria-label={`Open ${row.name}`}

@@ -2,7 +2,7 @@
 
 A native desktop companion for Kairos, built with **Avalonia 12 / C# / .NET 10**. It mirrors the Mac app’s core surfaces: tray access, timer, Today panel, Pomodoro, workspace projects, and a calendar view.
 
-**Status:** feature-complete preview 1.0.6. Timer, Pomodoro, tray flyout, editable 3 / 5 / 7-day calendar, session editor, global shortcuts, notifications, settings, launch at login, and single-instance activation are implemented. Signing, auto-updates, and native toast actions remain before a public release.
+**Status:** feature-complete preview 1.0.7. Timer, Pomodoro, tray flyout, editable 3 / 5 / 7-day calendar, session editor, global shortcuts, notifications, settings, launch at login, and single-instance activation are implemented. Signing, auto-updates, and native toast actions remain before a public release.
 
 ## Why Avalonia instead of WinUI 3
 

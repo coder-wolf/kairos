@@ -22,8 +22,8 @@ export default function Halide() {
   return (
     <div className="hl hl2">
       <header className="hl-top">
-        <Link href="/labs/halide" className="hl-brand"><span className="hl-mark"><img src="/brand/kairos-mark.png" alt="" /></span><b>KAIROS</b><em>HALIDE / 06</em></Link>
-        <nav className="hl-nav">{NAV.map((n, i) => <Link key={n.label} href={n.href} className={i === 0 ? "is-on" : ""}>{n.label}</Link>)}</nav>
+        <Link prefetch={false} href="/labs/halide" className="hl-brand"><span className="hl-mark"><img src="/brand/kairos-mark.png" alt="" /></span><b>KAIROS</b><em>HALIDE / 06</em></Link>
+        <nav className="hl-nav">{NAV.map((n, i) => <Link prefetch={false} key={n.label} href={n.href} className={i === 0 ? "is-on" : ""}>{n.label}</Link>)}</nav>
         <div className="hl-top-r"><span className="hl-status"><i />{t.clock}</span><span className="hl-av">{D.user.initials}</span></div>
       </header>
 
@@ -60,7 +60,7 @@ export default function Halide() {
             <div className="hl2-headmeta">
               <span>Good morning, Alex</span>
               <b>42h 45m accounted</b>
-              <Link href="/labs/halide/projects" className="hl-btn is-fill" style={{ marginTop: 8 }}><Plus size={12} /> New project</Link>
+              <Link prefetch={false} href="/labs/halide/projects" className="hl-btn is-fill" style={{ marginTop: 8 }}><Plus size={12} /> New project</Link>
             </div>
           </div>
 
@@ -82,7 +82,7 @@ export default function Halide() {
 
           <div className="hl2-bottom">
             <section className="hl2-panel">
-              <div className="hl2-panel-h"><span><b>WHERE IT WENT</b> / ALL-TIME</span><Link href="/labs/halide/analytics">ANALYTICS →</Link></div>
+              <div className="hl2-panel-h"><span><b>WHERE IT WENT</b> / ALL-TIME</span><Link prefetch={false} href="/labs/halide/analytics">ANALYTICS →</Link></div>
               {D.projects.map((p) => (
                 <div className="hl2-prow" key={p.name}>
                   <span className="hl2-pn"><i style={{ background: p.color }} />{p.name}</span>
@@ -92,7 +92,7 @@ export default function Halide() {
               ))}
             </section>
             <section className="hl2-panel">
-              <div className="hl2-panel-h"><span><b>TODAY, IN ORDER</b> / {D.today}</span><Link href="/labs/halide/calendar">CALENDAR →</Link></div>
+              <div className="hl2-panel-h"><span><b>TODAY, IN ORDER</b> / {D.today}</span><Link prefetch={false} href="/labs/halide/calendar">CALENDAR →</Link></div>
               {D.schedule.slice(1, 5).map((s) => (
                 <div className="hl2-drow" key={s.start + s.name}>
                   <span className="hl2-dt">{s.start}</span>

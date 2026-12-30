@@ -499,7 +499,7 @@ export function WeekCalendar({
     <section className="card flex h-full min-h-0 flex-col overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-strong/60 bg-gradient-to-b from-surface-2/70 to-surface px-4 py-3">
         <div className="flex items-center gap-1.5">
-          <Link
+          <Link prefetch={false}
             href={prevHref}
             className="grid h-9 w-9 place-items-center rounded-full border border-border-strong/60 bg-surface text-text transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
             aria-label="Previous week"
@@ -510,14 +510,14 @@ export function WeekCalendar({
             <p className="text-[17px] font-extrabold tracking-[-0.025em]">{weekLabel}</p>
             <p className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.13em] text-muted">{weekOfLabel}</p>
           </div>
-          <Link
+          <Link prefetch={false}
             href={nextHref}
             className="grid h-9 w-9 place-items-center rounded-full border border-border-strong/60 bg-surface text-text transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary"
             aria-label="Next week"
           >
             <ChevronRight className="h-4 w-4" />
           </Link>
-          <Link
+          <Link prefetch={false}
             href={todayHref}
             className={cn(
               "ml-1 inline-flex h-9 items-center rounded-full border px-3.5 text-[11.5px] font-bold transition-colors",

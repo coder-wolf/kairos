@@ -427,7 +427,7 @@ export function InvoiceEditor({
     <form onSubmit={submit} className="space-y-4">
       <header className="no-print sticky top-16 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface/95 px-4 py-3 shadow-(--shadow-card) backdrop-blur-xl">
         <div className="flex min-w-0 items-center gap-3">
-          <Link
+          <Link prefetch={false}
             href={`/invoices/${invoice.id}`}
             onClick={guardLeave}
             aria-label="Back to invoice"
@@ -456,7 +456,7 @@ export function InvoiceEditor({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Link
+          <Link prefetch={false}
             href={`/invoices/${invoice.id}`}
             onClick={guardLeave}
             className="inline-flex h-9 items-center rounded-xl px-3 text-[12px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
@@ -842,7 +842,7 @@ export function InvoiceEditor({
       </div>
 
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <Link
+        <Link prefetch={false}
           href={`/invoices/${invoice.id}`}
           onClick={guardLeave}
           className="inline-flex h-10 items-center rounded-xl px-3 text-[12px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
@@ -850,7 +850,7 @@ export function InvoiceEditor({
           Cancel
         </Link>
         <div className="flex items-center gap-2">
-          <Link
+          <Link prefetch={false}
             href={`/invoices/${invoice.id}`}
             target="_blank"
             rel="noreferrer"

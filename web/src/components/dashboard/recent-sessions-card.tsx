@@ -26,7 +26,7 @@ export function RecentSessionsCard({
     <section className="card overflow-hidden">
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <h2 className="text-sm font-bold tracking-tight">Recent sessions</h2>
-        <Link
+        <Link prefetch={false}
           href="/history"
           className="inline-flex items-center gap-1 text-[11px] font-bold text-muted hover:text-primary"
         >

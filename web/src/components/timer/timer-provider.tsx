@@ -48,7 +48,12 @@ export function useTimer() {
   return context;
 }
 
-const TIMER_SYNC_INTERVAL_MS = 3_000;
+// Only sync while the user is actively using the app. Polling forever keeps
+// serverless databases like Neon awake around the clock; event-driven sync on
+// focus/visibility plus a slow active-session heartbeat keeps cross-device
+// updates without burning compute while idle.
+const TIMER_SYNC_INTERVAL_MS = 30_000;
+const TIMER_IDLE_AFTER_MS = 90_000;
 
 function sameTimerState(a: TimerSnapshot | null, b: TimerSnapshot | null) {
   if (a === b) return true;
@@ -147,8 +152,18 @@ export function TimerProvider({
   React.useEffect(() => {
     let cancelled = false;
     let inFlight = false;
-    const poll = async () => {
-      if (inFlight || document.visibilityState === "hidden") return;
+    let lastActivityAt = Date.now();
+    const markActive = () => {
+      lastActivityAt = Date.now();
+    };
+    const isActive = () =>
+      document.visibilityState === "visible" &&
+      document.hasFocus() &&
+      Date.now() - lastActivityAt < TIMER_IDLE_AFTER_MS;
+    const poll = async (force = false) => {
+      if (inFlight || cancelled) return;
+      if (document.visibilityState === "hidden") return;
+      if (!force && !isActive()) return;
       inFlight = true;
       const version = localActionVersion.current;
       try {
@@ -167,18 +182,37 @@ export function TimerProvider({
         inFlight = false;
       }
     };
-    const interval = window.setInterval(() => void poll(), TIMER_SYNC_INTERVAL_MS);
-    const onFocus = () => void poll();
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") void poll();
+    const onFocus = () => {
+      markActive();
+      void poll(true);
     };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        markActive();
+        void poll(true);
+      }
+    };
+    const onActivity = () => markActive();
+    const interval = window.setInterval(() => {
+      if (isActive()) void poll();
+    }, TIMER_SYNC_INTERVAL_MS);
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pointerdown", onActivity, { passive: true });
+    window.addEventListener("keydown", onActivity);
+    window.addEventListener("wheel", onActivity, { passive: true });
+    window.addEventListener("touchstart", onActivity, { passive: true });
+    document.addEventListener("scroll", onActivity, true);
     return () => {
       cancelled = true;
       window.clearInterval(interval);
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pointerdown", onActivity);
+      window.removeEventListener("keydown", onActivity);
+      window.removeEventListener("wheel", onActivity);
+      window.removeEventListener("touchstart", onActivity);
+      document.removeEventListener("scroll", onActivity, true);
     };
   }, [router]);
 

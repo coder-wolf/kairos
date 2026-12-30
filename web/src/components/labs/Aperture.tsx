@@ -25,12 +25,12 @@ export default function Aperture() {
   return (
     <div className="ap ap2">
       <aside className="ap-rail">
-        <Link href="/labs/aperture" className="ap-logo"><img src="/brand/kairos-mark.png" alt="Kairos" /></Link>
+        <Link prefetch={false} href="/labs/aperture" className="ap-logo"><img src="/brand/kairos-mark.png" alt="Kairos" /></Link>
         {NAV.map((n, i) => (
-          <Link key={n.label} href={n.href} className={`ap-rail-btn ${i === 0 ? "is-on" : ""}`} title={n.label}><span style={{ fontSize: 16, lineHeight: 1 }}>{n.icon}</span></Link>
+          <Link prefetch={false} key={n.label} href={n.href} className={`ap-rail-btn ${i === 0 ? "is-on" : ""}`} title={n.label}><span style={{ fontSize: 16, lineHeight: 1 }}>{n.icon}</span></Link>
         ))}
         <span className="ap-rail-sp" />
-        <Link href="/labs/aperture/settings" className="ap-rail-btn" title="Settings"><span style={{ fontSize: 15 }}>⚙</span></Link>
+        <Link prefetch={false} href="/labs/aperture/settings" className="ap-rail-btn" title="Settings"><span style={{ fontSize: 15 }}>⚙</span></Link>
         <span className="ap-avatar">{D.user.initials}</span>
       </aside>
 
@@ -44,7 +44,7 @@ export default function Aperture() {
             <div className="ap2-seg">
               {(["Week", "Month"] as const).map((r) => <button key={r} type="button" className={range === r ? "is-on" : ""} onClick={() => setRange(r)}>{r}</button>)}
             </div>
-            <Link href="/labs/aperture/projects" className="ap-btn" style={{ background: "#1b1a15", color: "#f8f4ea", height: 38, borderRadius: 999, textDecoration: "none", padding: "0 14px" }}><Plus size={14} /> New project</Link>
+            <Link prefetch={false} href="/labs/aperture/projects" className="ap-btn" style={{ background: "#1b1a15", color: "#f8f4ea", height: 38, borderRadius: 999, textDecoration: "none", padding: "0 14px" }}><Plus size={14} /> New project</Link>
           </div>
         </header>
 
@@ -89,7 +89,7 @@ export default function Aperture() {
             </section>
 
             <section className="ap2-nowcard">
-              <div className="ap2-card-h"><span className="ap-cap">Today, in order</span><Link href="/labs/aperture/calendar" className="ap2-link">Full day →</Link></div>
+              <div className="ap2-card-h"><span className="ap-cap">Today, in order</span><Link prefetch={false} href="/labs/aperture/calendar" className="ap2-link">Full day →</Link></div>
               {D.schedule.slice(1, 5).map((s) => (
                 <div className="ap2-nowrow" key={s.start + s.name}>
                   <span className="ap2-nowtime">{s.start}</span>
@@ -103,7 +103,7 @@ export default function Aperture() {
         </section>
 
         <section className="ap2-band">
-          <div className="ap2-band-h"><span className="ap-cap">Where it went</span><Link href="/labs/aperture/analytics" className="ap2-link">Open analytics →</Link></div>
+          <div className="ap2-band-h"><span className="ap-cap">Where it went</span><Link prefetch={false} href="/labs/aperture/analytics" className="ap2-link">Open analytics →</Link></div>
           <div className="ap2-projects">
             {D.projects.map((p) => (
               <div className="ap2-proj" key={p.name}>

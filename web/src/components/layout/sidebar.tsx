@@ -62,7 +62,7 @@ function SidebarNavLink({
 }) {
   const active = pathname === href || pathname.startsWith(`${href}/`);
   return (
-    <Link
+    <Link prefetch={false}
       href={href}
       onClick={onNavigate}
       className={cn(
@@ -128,7 +128,7 @@ export function SidebarContent({
       </div>
 
       <div className="px-3">
-        <Link
+        <Link prefetch={false}
           href="/settings"
           onClick={onNavigate}
           className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5 transition-colors hover:bg-surface-2"
@@ -297,18 +297,18 @@ export function SidebarContent({
           <DropdownMenuContent align="start" side="top" className="w-[230px]">
             <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
             <DropdownMenuItem asChild>
-              <Link href="/billing">
+              <Link prefetch={false} href="/billing">
                 {user.isPro ? <CreditCard className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
                 {user.isPro ? "Billing" : "Upgrade to Pro"}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link href="/settings">
+              <Link prefetch={false} href="/settings">
                 <Settings className="h-4 w-4" /> Settings
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link href="/download">
+              <Link prefetch={false} href="/download">
                 <Laptop className="h-4 w-4" /> Desktop apps
               </Link>
             </DropdownMenuItem>

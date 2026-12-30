@@ -26,9 +26,14 @@ export async function requireDevice(request: Request) {
   });
   if (!record || record.revokedAt || !record.user.workspace) return null;
 
-  void db.desktopToken
-    .update({ where: { id: record.id }, data: { lastUsedAt: new Date() } })
-    .catch(() => {});
+  // Polling clients hit this on every request; only persist last-used time
+  // occasionally so reads stay read-only and Neon can scale to zero.
+  const lastUsedWriteEveryMs = 6 * 60 * 60 * 1000;
+  if (!record.lastUsedAt || Date.now() - record.lastUsedAt.getTime() > lastUsedWriteEveryMs) {
+    void db.desktopToken
+      .update({ where: { id: record.id }, data: { lastUsedAt: new Date() } })
+      .catch(() => {});
+  }
 
   return { record, user: record.user, workspace: record.user.workspace };
 }

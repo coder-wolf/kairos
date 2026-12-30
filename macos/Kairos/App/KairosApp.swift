@@ -162,6 +162,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         refreshStatusItem()
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        Task { @MainActor in
+            await AppModel.shared.refreshOnActivation()
+        }
+    }
+
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
         let start = NSMenuItem(title: "Start Timer", action: #selector(startTimerFromDock), keyEquivalent: "")
@@ -218,6 +224,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
+        Task { @MainActor in
+            await AppModel.shared.refreshOnActivation()
+        }
         return true
     }
 
@@ -251,6 +260,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         NSApp.activate(ignoringOtherApps: true)
         installPopoverMonitors()
+        Task { @MainActor in
+            await AppModel.shared.refreshOnActivation()
+        }
     }
 
     private func closePopoverIfShown() {

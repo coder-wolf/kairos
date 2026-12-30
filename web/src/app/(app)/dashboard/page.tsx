@@ -339,7 +339,7 @@ export default async function DashboardPage() {
                     <Flame className="h-4 w-4 text-warning" />
                     <h2 className="text-sm font-bold tracking-tight">Habit streaks</h2>
                   </div>
-                  <Link href="/goals" className="text-[11px] font-bold text-muted hover:text-primary">
+                  <Link prefetch={false} href="/goals" className="text-[11px] font-bold text-muted hover:text-primary">
                     Review
                   </Link>
                 </div>

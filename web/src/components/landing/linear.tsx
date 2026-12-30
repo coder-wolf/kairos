@@ -214,7 +214,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
       {/* Header */}
       <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.06] bg-[#08090b]/75 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 md:px-8">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="Kairos home">
+          <Link prefetch={false} href="/" className="flex items-center gap-2.5" aria-label="Kairos home">
             <Image
               src="/brand/kairos-mark.png"
               alt=""
@@ -230,15 +230,15 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
             aria-label="Main navigation"
             className="hidden items-center gap-7 text-[13px] font-medium text-white/55 md:flex"
           >
-            <Link href="#features" className="transition-colors hover:text-white">Features</Link>
-            <Link href="#how-it-works" className="transition-colors hover:text-white">How it works</Link>
-            <Link href="#pricing" className="transition-colors hover:text-white">Pricing</Link>
-            <Link href="/download" className="transition-colors hover:text-white">Download</Link>
-            <Link href="#faq" className="transition-colors hover:text-white">FAQ</Link>
+            <Link prefetch={false} href="#features" className="transition-colors hover:text-white">Features</Link>
+            <Link prefetch={false} href="#how-it-works" className="transition-colors hover:text-white">How it works</Link>
+            <Link prefetch={false} href="#pricing" className="transition-colors hover:text-white">Pricing</Link>
+            <Link prefetch={false} href="/download" className="transition-colors hover:text-white">Download</Link>
+            <Link prefetch={false} href="#faq" className="transition-colors hover:text-white">FAQ</Link>
           </nav>
 
           <div className="flex items-center gap-2">
-            <Link
+            <Link prefetch={false}
               href="/download"
               aria-label="Download Kairos"
               className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white md:hidden"
@@ -246,7 +246,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
               <Download className="h-4 w-4" />
             </Link>
             {isSignedIn ? (
-              <Link
+              <Link prefetch={false}
                 href="/dashboard"
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-4 text-[12.5px] font-semibold text-[#08090b] transition-colors hover:bg-white/90"
               >
@@ -254,13 +254,13 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
               </Link>
             ) : (
               <>
-                <Link
+                <Link prefetch={false}
                   href="/login"
                   className="hidden h-9 items-center rounded-lg px-3 text-[12.5px] font-medium text-white/60 transition-colors hover:text-white sm:inline-flex"
                 >
                   Log in
                 </Link>
-                <Link
+                <Link prefetch={false}
                   href="/signup"
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-4 text-[12.5px] font-semibold text-[#08090b] transition-colors hover:bg-white/90"
                 >
@@ -282,14 +282,14 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
           />
 
           <div className="relative mx-auto max-w-6xl px-5 pt-20 text-center md:px-8 md:pt-28">
-            <Link
+            <Link prefetch={false}
               href="/download"
               className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-white/60 backdrop-blur transition-colors hover:border-white/20 hover:text-white"
             >
               <span className="rounded-full bg-[#8b7cf6]/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#c1b7ff]">
                 New
               </span>
-              Android 1.4.42 · ringing Pomodoro alarm
+              Android 1.4.43 · smarter background sync
               <ArrowRight className="h-3 w-3" aria-hidden />
             </Link>
 
@@ -306,14 +306,14 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
             </p>
 
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
+              <Link prefetch={false}
                 href="/signup"
                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-white px-5 text-[13.5px] font-semibold text-[#08090b] shadow-[0_12px_30px_-10px_rgba(255,255,255,0.35)] transition-colors hover:bg-white/90 sm:w-auto"
               >
                 Start tracking free
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
-              <Link
+              <Link prefetch={false}
                 href="/download"
                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-white/[0.12] bg-white/[0.03] px-5 text-[13.5px] font-semibold text-white/80 backdrop-blur transition-colors hover:border-white/25 hover:bg-white/[0.06] hover:text-white sm:w-auto"
               >
@@ -503,7 +503,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
             </div>
 
             <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:mt-12 sm:flex-row sm:gap-8">
-              <Link
+              <Link prefetch={false}
                 href="/download#android"
                 className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-5 text-[12px] font-semibold text-white/80 backdrop-blur transition-colors hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
               >
@@ -834,7 +834,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
                   </li>
                 ))}
               </ul>
-              <Link
+              <Link prefetch={false}
                 href="/signup"
                 className="mt-7 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#b3a7ff] transition-colors hover:text-white"
               >
@@ -906,7 +906,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
                   </li>
                 ))}
               </ul>
-              <Link
+              <Link prefetch={false}
                 href="/signup"
                 className="mt-7 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#b3a7ff] transition-colors hover:text-white"
               >
@@ -952,7 +952,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
               </div>
 
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Link
+                <Link prefetch={false}
                   href="/download"
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white px-5 text-[13.5px] font-semibold text-[#08090b] transition-colors hover:bg-white/90"
                 >
@@ -1018,7 +1018,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
                 <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/40">Free</p>
                 <p className="mt-4 text-[44px] font-semibold tracking-[-0.05em]">$0</p>
                 <p className="mt-1 text-[12.5px] text-white/45">Forever. No card, no expiry.</p>
-                <Link
+                <Link prefetch={false}
                   href="/signup"
                   className="mt-6 inline-flex h-11 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.04] text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/[0.08]"
                 >
@@ -1053,7 +1053,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
                 <p className="mt-1 text-[12.5px] text-white/45">
                   or {yearlyPrice} billed yearly — cancel anytime.
                 </p>
-                <Link
+                <Link prefetch={false}
                   href="/signup"
                   className="mt-6 inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white text-[13px] font-semibold text-[#08090b] transition-colors hover:bg-white/90"
                 >
@@ -1134,14 +1134,14 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
               Start a timer in the next thirty seconds and see what your week actually looks like.
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
+              <Link prefetch={false}
                 href="/signup"
                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-white px-5 text-[13.5px] font-semibold text-[#08090b] shadow-[0_12px_30px_-10px_rgba(255,255,255,0.35)] transition-colors hover:bg-white/90 sm:w-auto"
               >
                 Create your free workspace
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
-              <Link
+              <Link prefetch={false}
                 href="/login"
                 className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-white/[0.12] bg-white/[0.03] px-5 text-[13.5px] font-semibold text-white/80 transition-colors hover:border-white/25 hover:text-white sm:w-auto"
               >
@@ -1161,7 +1161,7 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
         <div className="mx-auto max-w-6xl px-5 py-14 md:px-8">
           <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div>
-              <Link href="/" className="flex items-center gap-2.5" aria-label="Kairos home">
+              <Link prefetch={false} href="/" className="flex items-center gap-2.5" aria-label="Kairos home">
                 <Image
                   src="/brand/kairos-mark.png"
                   alt=""
@@ -1184,22 +1184,22 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
             <nav aria-label="Product">
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/30">Product</p>
               <ul className="mt-3 space-y-2 text-[12px] font-medium text-white/50">
-                <li><Link href="#features" className="transition-colors hover:text-white">Features</Link></li>
-                <li><Link href="#pricing" className="transition-colors hover:text-white">Pricing</Link></li>
-                <li><Link href="#themes" className="transition-colors hover:text-white">Themes</Link></li>
-                <li><Link href="#faq" className="transition-colors hover:text-white">FAQ</Link></li>
-                <li><Link href="/download" className="transition-colors hover:text-white">Desktop apps</Link></li>
-                <li><Link href="/download#android" className="transition-colors hover:text-white">Android</Link></li>
+                <li><Link prefetch={false} href="#features" className="transition-colors hover:text-white">Features</Link></li>
+                <li><Link prefetch={false} href="#pricing" className="transition-colors hover:text-white">Pricing</Link></li>
+                <li><Link prefetch={false} href="#themes" className="transition-colors hover:text-white">Themes</Link></li>
+                <li><Link prefetch={false} href="#faq" className="transition-colors hover:text-white">FAQ</Link></li>
+                <li><Link prefetch={false} href="/download" className="transition-colors hover:text-white">Desktop apps</Link></li>
+                <li><Link prefetch={false} href="/download#android" className="transition-colors hover:text-white">Android</Link></li>
               </ul>
             </nav>
 
             <nav aria-label="Account">
               <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/30">Account</p>
               <ul className="mt-3 space-y-2 text-[12px] font-medium text-white/50">
-                <li><Link href="/login" className="transition-colors hover:text-white">Log in</Link></li>
-                <li><Link href="/signup" className="transition-colors hover:text-white">Create account</Link></li>
-                <li><Link href="/forgot-password" className="transition-colors hover:text-white">Reset password</Link></li>
-                <li><Link href="/billing" className="transition-colors hover:text-white">Billing</Link></li>
+                <li><Link prefetch={false} href="/login" className="transition-colors hover:text-white">Log in</Link></li>
+                <li><Link prefetch={false} href="/signup" className="transition-colors hover:text-white">Create account</Link></li>
+                <li><Link prefetch={false} href="/forgot-password" className="transition-colors hover:text-white">Reset password</Link></li>
+                <li><Link prefetch={false} href="/billing" className="transition-colors hover:text-white">Billing</Link></li>
               </ul>
             </nav>
 
@@ -1233,9 +1233,9 @@ export function LinearLanding({ signedIn }: { signedIn: boolean }) {
           <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-white/[0.06] pt-6 text-[11px] text-white/30 sm:flex-row sm:items-center">
             <p>© {new Date().getFullYear()} Kairos. Time well spent.</p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-medium">
-              <Link href="/terms" className="transition-colors hover:text-white/60">Terms</Link>
-              <Link href="/privacy" className="transition-colors hover:text-white/60">Privacy</Link>
-              <Link href="/refund" className="transition-colors hover:text-white/60">Refund Policy</Link>
+              <Link prefetch={false} href="/terms" className="transition-colors hover:text-white/60">Terms</Link>
+              <Link prefetch={false} href="/privacy" className="transition-colors hover:text-white/60">Privacy</Link>
+              <Link prefetch={false} href="/refund" className="transition-colors hover:text-white/60">Refund Policy</Link>
               <p className="inline-flex items-center gap-1.5 font-normal">
                 <Check className="h-3 w-3 text-[#3ecf8e]" aria-hidden />
                 Free forever plan · Pro from {monthlyPrice}
@@ -1271,27 +1271,27 @@ export function LinearDownload({
 
       <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.06] bg-[#08090b]/75 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 md:px-8">
-          <Link href={homeHref} className="flex items-center gap-2.5" aria-label="Kairos home">
+          <Link prefetch={false} href={homeHref} className="flex items-center gap-2.5" aria-label="Kairos home">
             <Image src="/brand/kairos-mark.png" alt="" width={28} height={28} className="h-7 w-7 rounded-[8px]" priority />
             <span className="text-[16px] font-bold tracking-[-0.03em] text-white">kairos</span>
           </Link>
           <nav aria-label="Download navigation" className="hidden items-center gap-7 text-[13px] font-medium text-white/55 md:flex">
-            <Link href={`${homeHref}#features`} className="transition-colors hover:text-white">Features</Link>
-            <Link href={`${homeHref}#pricing`} className="transition-colors hover:text-white">Pricing</Link>
-            <Link href={downloadHref} className="text-white">Download</Link>
-            <Link href={`${homeHref}#faq`} className="transition-colors hover:text-white">FAQ</Link>
+            <Link prefetch={false} href={`${homeHref}#features`} className="transition-colors hover:text-white">Features</Link>
+            <Link prefetch={false} href={`${homeHref}#pricing`} className="transition-colors hover:text-white">Pricing</Link>
+            <Link prefetch={false} href={downloadHref} className="text-white">Download</Link>
+            <Link prefetch={false} href={`${homeHref}#faq`} className="transition-colors hover:text-white">FAQ</Link>
           </nav>
           <div className="flex items-center gap-2">
             {isSignedIn ? (
-              <Link href="/dashboard" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-4 text-[12.5px] font-semibold text-[#08090b] transition-colors hover:bg-white/90">
+              <Link prefetch={false} href="/dashboard" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-4 text-[12.5px] font-semibold text-[#08090b] transition-colors hover:bg-white/90">
                 Dashboard <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             ) : (
               <>
-                <Link href="/login" className="hidden h-9 items-center rounded-lg px-3 text-[12.5px] font-medium text-white/60 transition-colors hover:text-white sm:inline-flex">
+                <Link prefetch={false} href="/login" className="hidden h-9 items-center rounded-lg px-3 text-[12.5px] font-medium text-white/60 transition-colors hover:text-white sm:inline-flex">
                   Log in
                 </Link>
-                <Link href="/signup" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-4 text-[12.5px] font-semibold text-[#08090b] transition-colors hover:bg-white/90">
+                <Link prefetch={false} href="/signup" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-4 text-[12.5px] font-semibold text-[#08090b] transition-colors hover:bg-white/90">
                   Start free
                 </Link>
               </>
@@ -1319,10 +1319,10 @@ export function LinearDownload({
               phone. Everything syncs to the same calm workspace.
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link href="/signup" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white px-5 text-[13.5px] font-semibold text-[#08090b] transition-colors hover:bg-white/90">
+              <Link prefetch={false} href="/signup" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white px-5 text-[13.5px] font-semibold text-[#08090b] transition-colors hover:bg-white/90">
                 Create free account <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
-              <Link href={homeHref} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/[0.12] bg-white/[0.03] px-5 text-[13.5px] font-semibold text-white/80 transition-colors hover:border-white/25 hover:text-white">
+              <Link prefetch={false} href={homeHref} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/[0.12] bg-white/[0.03] px-5 text-[13.5px] font-semibold text-white/80 transition-colors hover:border-white/25 hover:text-white">
                 Back to overview
               </Link>
             </div>
@@ -1398,7 +1398,7 @@ export function LinearDownload({
                   <p className="mt-0.5 text-[11.5px] text-white/40">Nothing to install — {WEB_APP.detail.toLowerCase()}.</p>
                 </div>
               </div>
-              <Link href={WEB_APP.url} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-white/[0.12] bg-white/[0.04] px-4 text-[12.5px] font-semibold text-white/85 transition-colors hover:bg-white/[0.08] sm:w-auto">
+              <Link prefetch={false} href={WEB_APP.url} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-white/[0.12] bg-white/[0.04] px-4 text-[12.5px] font-semibold text-white/85 transition-colors hover:bg-white/[0.08] sm:w-auto">
                 {WEB_APP.cta} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </div>
@@ -1458,10 +1458,10 @@ export function LinearDownload({
               places you work.
             </p>
             <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link href="/signup" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white px-5 text-[13.5px] font-semibold text-[#08090b] transition-colors hover:bg-white/90">
+              <Link prefetch={false} href="/signup" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white px-5 text-[13.5px] font-semibold text-[#08090b] transition-colors hover:bg-white/90">
                 Create your free workspace <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
-              <Link href={downloadHref} className="inline-flex h-11 items-center justify-center rounded-lg border border-white/[0.12] bg-white/[0.03] px-5 text-[13.5px] font-semibold text-white/80 transition-colors hover:border-white/25 hover:text-white">
+              <Link prefetch={false} href={downloadHref} className="inline-flex h-11 items-center justify-center rounded-lg border border-white/[0.12] bg-white/[0.03] px-5 text-[13.5px] font-semibold text-white/80 transition-colors hover:border-white/25 hover:text-white">
                 Back to top
               </Link>
             </div>
@@ -1477,11 +1477,11 @@ export function LinearDownload({
             <span>© {new Date().getFullYear()} Kairos. Time well spent.</span>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2 font-medium">
-            <Link href={homeHref} className="transition-colors hover:text-white/60">Overview</Link>
-            <Link href={`${homeHref}#pricing`} className="transition-colors hover:text-white/60">Pricing</Link>
-            <Link href="/terms" className="transition-colors hover:text-white/60">Terms</Link>
-            <Link href="/privacy" className="transition-colors hover:text-white/60">Privacy</Link>
-            <Link href="/refund" className="transition-colors hover:text-white/60">Refund Policy</Link>
+            <Link prefetch={false} href={homeHref} className="transition-colors hover:text-white/60">Overview</Link>
+            <Link prefetch={false} href={`${homeHref}#pricing`} className="transition-colors hover:text-white/60">Pricing</Link>
+            <Link prefetch={false} href="/terms" className="transition-colors hover:text-white/60">Terms</Link>
+            <Link prefetch={false} href="/privacy" className="transition-colors hover:text-white/60">Privacy</Link>
+            <Link prefetch={false} href="/refund" className="transition-colors hover:text-white/60">Refund Policy</Link>
           </nav>
         </div>
       </footer>

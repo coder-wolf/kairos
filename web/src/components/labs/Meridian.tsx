@@ -21,11 +21,11 @@ export default function Meridian() {
   return (
     <div className="md md2">
       <aside className="md-side">
-        <Link href="/labs/meridian" className="md-brand"><img src="/brand/kairos-mark.png" alt="" /><div><b>KAIROS</b><span>Private ledger</span></div></Link>
+        <Link prefetch={false} href="/labs/meridian" className="md-brand"><img src="/brand/kairos-mark.png" alt="" /><div><b>KAIROS</b><span>Private ledger</span></div></Link>
         <div className="md-nav-label">Navigation</div>
         <nav className="md-nav">
           {NAV.map((item, i) => (
-            <Link key={item.label} href={item.href} className={i === 0 ? "is-on" : ""}>
+            <Link prefetch={false} key={item.label} href={item.href} className={i === 0 ? "is-on" : ""}>
               <span style={{ width: 15, textAlign: "center", fontSize: 13 }}>{item.icon}</span><span>{item.label}</span>
             </Link>
           ))}
@@ -97,7 +97,7 @@ export default function Meridian() {
 
             <div className="md2-card md2-right">
               <div className="md2-right-block">
-                <div className="md2-card-cap"><span>Today, in order</span><Link href="/labs/meridian/calendar">Calendar →</Link></div>
+                <div className="md2-card-cap"><span>Today, in order</span><Link prefetch={false} href="/labs/meridian/calendar">Calendar →</Link></div>
                 {D.schedule.slice(1, 5).map((s) => (
                   <div className="md2-drow" key={s.start + s.name}>
                     <span className="md2-dt">{s.start}</span>
@@ -108,7 +108,7 @@ export default function Meridian() {
                 ))}
               </div>
               <div className="md2-right-block md2-right-block--bottom">
-                <div className="md2-card-cap"><span>Habits &amp; streaks</span><Link href="/labs/meridian/goals">Goals →</Link></div>
+                <div className="md2-card-cap"><span>Habits &amp; streaks</span><Link prefetch={false} href="/labs/meridian/goals">Goals →</Link></div>
                 {D.habits.slice(0, 4).map((h) => (
                   <div className="md2-hrow" key={h.name}>
                     <span className="md2-hn">{h.name}</span>

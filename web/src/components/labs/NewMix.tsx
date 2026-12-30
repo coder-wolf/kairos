@@ -61,11 +61,11 @@ export function Fieldnotes() {
   return (
     <div className="fn">
       <header className="fn-top">
-        <Link href={base} className="fn-brand"><img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b><span>Field Notes</span></Link>
+        <Link prefetch={false} href={base} className="fn-brand"><img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b><span>Field Notes</span></Link>
         <nav className="fn-nav">
-          <Link href={base} className="is-on">Overview</Link>
+          <Link prefetch={false} href={base} className="is-on">Overview</Link>
           {["Timer", "Calendar", "Projects", "Goals", "Analytics", "History", "Settings"].map((n) => (
-            <Link key={n} href={`${base}/${n.toLowerCase()}`}>{n}</Link>
+            <Link prefetch={false} key={n} href={`${base}/${n.toLowerCase()}`}>{n}</Link>
           ))}
         </nav>
         <div className="fn-top-r">
@@ -82,7 +82,7 @@ export function Fieldnotes() {
           </div>
           <div className="fn-head-r">
             <div className="fn-coords"><span>LAT 51° 28′ N</span><span>LON 000° 00′ W</span></div>
-            <Link href={`${base}/projects`} className="fn-btn"><Plus size={12} /> New route</Link>
+            <Link prefetch={false} href={`${base}/projects`} className="fn-btn"><Plus size={12} /> New route</Link>
           </div>
         </div>
 
@@ -143,7 +143,7 @@ export function Fieldnotes() {
             </section>
 
             <section className="fn-log">
-              <div className="fn-card-h"><span className="fn-cap">Field log · today</span><Link href={`${base}/calendar`}>Full route →</Link></div>
+              <div className="fn-card-h"><span className="fn-cap">Field log · today</span><Link prefetch={false} href={`${base}/calendar`}>Full route →</Link></div>
               <div className="fn-trail">
                 {D.schedule.slice(1, 5).map((s) => (
                   <div className="fn-trow" key={s.start + s.name}>
@@ -161,7 +161,7 @@ export function Fieldnotes() {
 
         <section className="fn-lower">
           <div className="fn-panel">
-            <div className="fn-card-h"><span className="fn-cap">Map legend · where it went</span><Link href={`${base}/analytics`}>Analytics →</Link></div>
+            <div className="fn-card-h"><span className="fn-cap">Map legend · where it went</span><Link prefetch={false} href={`${base}/analytics`}>Analytics →</Link></div>
             {D.projects.slice(0, 4).map((p) => (
               <div className="fn-prow" key={p.name}>
                 <span className="fn-pn"><i style={{ background: p.color }} />{p.name}</span>
@@ -171,7 +171,7 @@ export function Fieldnotes() {
             ))}
           </div>
           <div className="fn-panel">
-            <div className="fn-card-h"><span className="fn-cap">Waypoints · habits</span><Link href={`${base}/goals`}>Goals →</Link></div>
+            <div className="fn-card-h"><span className="fn-cap">Waypoints · habits</span><Link prefetch={false} href={`${base}/goals`}>Goals →</Link></div>
             {D.habits.slice(0, 4).map((h) => (
               <div className="fn-hrow" key={h.name}>
                 <span className="fn-hn">{h.name}</span>
@@ -207,13 +207,13 @@ export function Dayline() {
   return (
     <div className="dl">
       <aside className="dl-side">
-        <Link href={base} className="dl-brand"><img src="/brand/kairos-mark.png" alt="" /><div><b>KAIROS</b><span>Dayline</span></div></Link>
+        <Link prefetch={false} href={base} className="dl-brand"><img src="/brand/kairos-mark.png" alt="" /><div><b>KAIROS</b><span>Dayline</span></div></Link>
         <div className="dl-ws"><span className="dl-ws-ic">◐</span><div><b>Startup Work</b><span>Personal</span></div></div>
         <nav className="dl-nav">
           {nav.map((n, i) => (
-            <Link key={n} href={i === 0 ? base : `${base}/${n.toLowerCase()}`} className={i === 0 ? "is-on" : ""}>{n}</Link>
+            <Link prefetch={false} key={n} href={i === 0 ? base : `${base}/${n.toLowerCase()}`} className={i === 0 ? "is-on" : ""}>{n}</Link>
           ))}
-          <Link href={`${base}/settings`}>Settings</Link>
+          <Link prefetch={false} href={`${base}/settings`}>Settings</Link>
         </nav>
         <div className="dl-side-foot">
           <div className="dl-side-note">
@@ -231,7 +231,7 @@ export function Dayline() {
             <div className="dl-kicker">Week 51 · Sunday, December 20</div>
             <h1>Good morning, <em>Alex.</em></h1>
           </div>
-          <Link href={`${base}/projects`} className="dl-new"><Plus size={13} /> New project</Link>
+          <Link prefetch={false} href={`${base}/projects`} className="dl-new"><Plus size={13} /> New project</Link>
         </header>
 
         <section className="dl-day">
@@ -271,7 +271,7 @@ export function Dayline() {
         </section>
 
         <section className="dl-weekcard">
-          <div className="dl-card-h"><span className="dl-cap">This week</span><Link href={`${base}/analytics`}>Analytics →</Link></div>
+          <div className="dl-card-h"><span className="dl-cap">This week</span><Link prefetch={false} href={`${base}/analytics`}>Analytics →</Link></div>
           <div className="dl-week-total">42h 45m</div>
           <div className="dl-week-sub">↑ 202% vs last week · 6h 06m avg</div>
           <div className="dl-bars">
@@ -285,7 +285,7 @@ export function Dayline() {
         </section>
 
         <section className="dl-habits">
-          <div className="dl-card-h"><span className="dl-cap">Habits</span><Link href={`${base}/goals`}>Goals →</Link></div>
+          <div className="dl-card-h"><span className="dl-cap">Habits</span><Link prefetch={false} href={`${base}/goals`}>Goals →</Link></div>
           {D.habits.slice(0, 4).map((h) => (
             <div className="dl-hrow" key={h.name}>
               <span className="dl-hn">{h.name}</span>
@@ -312,8 +312,8 @@ export function Werkstatt() {
   return (
     <div className="wk">
       <header className="wk-top">
-        <Link href={base} className="wk-brand"><img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b></Link>
-        <nav className="wk-nav"><Link href={base} className="is-on">Overview</Link>{nav.map((n) => <Link key={n} href={`${base}/${n.toLowerCase()}`}>{n}</Link>)}</nav>
+        <Link prefetch={false} href={base} className="wk-brand"><img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b></Link>
+        <nav className="wk-nav"><Link prefetch={false} href={base} className="is-on">Overview</Link>{nav.map((n) => <Link prefetch={false} key={n} href={`${base}/${n.toLowerCase()}`}>{n}</Link>)}</nav>
         <div className="wk-top-r"><span className="wk-live">{t.running ? "● LIVE" : "○ HELD"} {t.clock}</span><span className="wk-av">{D.user.initials}</span></div>
       </header>
 
@@ -409,7 +409,7 @@ export function Planner() {
   return (
     <div className="pln">
       <header className="pln-top">
-        <Link href={base} className="pln-brand"><img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b><span>Planner</span></Link>
+        <Link prefetch={false} href={base} className="pln-brand"><img src="/brand/kairos-mark.png" alt="" /><b>KAIROS</b><span>Planner</span></Link>
         <div className="pln-weeknav">
           <button type="button" aria-label="Previous week" onClick={() => setWeek((w) => (w === 0 ? 1 : 0))}><ChevronLeft size={14} /></button>
           <b>{weekLabel}</b>
@@ -417,9 +417,9 @@ export function Planner() {
           <button type="button" className="pln-today-btn" onClick={() => setWeek(0)}>Today</button>
         </div>
         <nav className="pln-nav">
-          <Link href={base} className="is-on">Overview</Link>
+          <Link prefetch={false} href={base} className="is-on">Overview</Link>
           {["Timer", "Calendar", "Projects", "Goals", "Analytics", "History", "Settings"].map((n) => (
-            <Link key={n} href={`${base}/${n.toLowerCase()}`}>{n}</Link>
+            <Link prefetch={false} key={n} href={`${base}/${n.toLowerCase()}`}>{n}</Link>
           ))}
         </nav>
         <div className="pln-top-r">

@@ -16,7 +16,7 @@ export function StartPomodoroButton({
 
   if (!isPro) {
     return (
-      <Link
+      <Link prefetch={false}
         href="/billing"
         className={cn(
           "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-danger/15 bg-danger-soft px-4 text-sm font-semibold text-danger transition-colors hover:bg-danger/10",

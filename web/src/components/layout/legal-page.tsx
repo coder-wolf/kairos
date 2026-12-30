@@ -98,7 +98,7 @@ export function LegalPage({
                     const Icon = page.icon;
                     const isCurrent = page.slug === current;
                     return (
-                      <Link
+                      <Link prefetch={false}
                         key={page.slug}
                         href={page.href}
                         aria-current={isCurrent ? "page" : undefined}
@@ -143,7 +143,7 @@ export function LegalPage({
                   <ul className="mt-3 list-none space-y-2 !pl-0">
                     {related.map((page) => (
                       <li key={page.slug} className="!pl-0">
-                        <Link
+                        <Link prefetch={false}
                           href={page.href}
                           className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-primary hover:underline"
                         >

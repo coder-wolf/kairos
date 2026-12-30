@@ -173,7 +173,7 @@ export function DashboardAreas({ nodes }: { nodes: AreaNode[] }) {
           >
             {node.icon ?? "•"}
           </span>
-          <Link href={`/items/${node.id}`} className="min-w-0 flex-1 text-left">
+          <Link prefetch={false} href={`/items/${node.id}`} className="min-w-0 flex-1 text-left">
             <span className="flex items-center justify-between gap-2">
               <span className="truncate text-[12px] font-semibold">{node.name}</span>
               <span className="shrink-0 text-[11px] font-semibold tabular-nums">
@@ -217,7 +217,7 @@ export function DashboardAreas({ nodes }: { nodes: AreaNode[] }) {
               Track
             </button>
           )}
-          <Link
+          <Link prefetch={false}
             href={`/items/${node.id}`}
             className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-2 transition-colors hover:bg-surface-2 hover:text-text"
             aria-label={`Open ${node.name}`}

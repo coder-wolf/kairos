@@ -49,7 +49,7 @@ export function ForgotPasswordForm() {
 
       <p className="mt-6 text-center text-sm text-muted">
         Remembered it?{" "}
-        <Link
+        <Link prefetch={false}
           href="/login"
           className="font-bold text-text underline decoration-border-strong underline-offset-4 hover:text-primary"
         >

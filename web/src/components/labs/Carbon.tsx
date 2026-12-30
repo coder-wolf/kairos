@@ -36,7 +36,7 @@ export default function Carbon() {
     <div className="cb">
       <div className="cb-under" aria-hidden />
       <aside className="cb-side">
-        <Link href="/labs/carbon" className="cb-brand" style={{ textDecoration: "none" }}>
+        <Link prefetch={false} href="/labs/carbon" className="cb-brand" style={{ textDecoration: "none" }}>
           <img src="/brand/kairos-mark.png" alt="" />
           <div>
             <b>KAIROS</b>
@@ -45,7 +45,7 @@ export default function Carbon() {
         </Link>
         <nav className="cb-nav">
           {NAV.map((n, i) => (
-            <Link key={n.label} href={n.href} className={i === 0 ? "is-on" : ""}>
+            <Link prefetch={false} key={n.label} href={n.href} className={i === 0 ? "is-on" : ""}>
               <n.icon size={14} />
               <span>{n.label}</span>
             </Link>
@@ -60,7 +60,7 @@ export default function Carbon() {
               <button type="button" onClick={t.stop}><Square size={9} /> Stop</button>
             </div>
           </div>
-          <Link href="/labs/carbon/settings" className="cb-setlink"><Settings size={13} /> Settings</Link>
+          <Link prefetch={false} href="/labs/carbon/settings" className="cb-setlink"><Settings size={13} /> Settings</Link>
           <div className="cb-user">
             <span>{D.user.initials}</span>
             <div><b>{D.user.name}</b><em>{D.user.email}</em></div>
@@ -76,8 +76,8 @@ export default function Carbon() {
           </div>
           <div className="cb-top-r">
             <span className="cb-dateline">{D.date} · In triplicate</span>
-            <Link href="/labs/carbon/projects" className="cb-btn"><Plus size={12} /> New project</Link>
-            <Link href="/labs/carbon/timer" className="cb-btn is-red"><Play size={11} /> Start timer</Link>
+            <Link prefetch={false} href="/labs/carbon/projects" className="cb-btn"><Plus size={12} /> New project</Link>
+            <Link prefetch={false} href="/labs/carbon/timer" className="cb-btn is-red"><Play size={11} /> Start timer</Link>
           </div>
         </header>
 

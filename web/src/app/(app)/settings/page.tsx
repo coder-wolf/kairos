@@ -238,7 +238,7 @@ export default async function SettingsPage() {
                 ? "You're on Kairos Pro. Unlimited projects, goals, Pomodoro, and advanced analytics are unlocked."
                 : "You're on the free plan with up to 5 active projects, 3 goals, and core time tracking."}
             </p>
-            <Link
+            <Link prefetch={false}
               href="/billing"
               className="mt-4 flex h-9 items-center justify-center gap-1.5 rounded-xl border border-border bg-surface text-[12px] font-semibold transition-colors hover:bg-surface-2"
             >
@@ -266,7 +266,7 @@ export default async function SettingsPage() {
               v{MAC_DOWNLOAD.version} · {MAC_DOWNLOAD.size} · macOS 14+ · Universal
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <Link href="/download" className="inline-flex text-[10px] font-semibold text-primary hover:underline">
+              <Link prefetch={false} href="/download" className="inline-flex text-[10px] font-semibold text-primary hover:underline">
                 What&apos;s included
               </Link>
               <a href={WINDOWS_DOWNLOAD.url} download className="inline-flex text-[10px] font-semibold text-primary hover:underline">

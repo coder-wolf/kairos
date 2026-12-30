@@ -222,8 +222,11 @@ public partial class MainViewModel : ObservableObject
         _uiTimer.Tick += (_, _) => UiTick();
         _uiTimer.Start();
 
-        _syncTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-        _syncTimer.Tick += (_, _) => _ = SyncTickAsync();
+        // Only retries offline work in the background. Normal timer sync is
+        // event-driven (window/tray open, activation, actions) so an idle client
+        // does not keep the serverless database compute awake.
+        _syncTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        _syncTimer.Tick += (_, _) => _ = RetryOfflineTickAsync();
         _syncTimer.Start();
 
         _messageTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
@@ -1510,6 +1513,32 @@ public partial class MainViewModel : ObservableObject
             && a.Description == b.Description
             && a.Source == b.Source
             && a.Billable == b.Billable;
+    }
+
+    public async Task RefreshOnOpenAsync()
+    {
+        if (_api is null || !SignedIn || _syncInFlight)
+        {
+            return;
+        }
+        await SyncTickAsync();
+    }
+
+    private async Task RetryOfflineTickAsync()
+    {
+        if (_api is null || !SignedIn || _syncInFlight)
+        {
+            return;
+        }
+        if (!(Offline || _offlineState.Pending))
+        {
+            return;
+        }
+        if (_retryAt is not null && DateTimeOffset.Now < _retryAt)
+        {
+            return;
+        }
+        await BootstrapAsync();
     }
 
     private async Task SyncTickAsync()

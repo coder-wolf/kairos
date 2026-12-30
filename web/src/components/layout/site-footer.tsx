@@ -15,19 +15,19 @@ export function SiteFooter({ signedIn }: { signedIn: boolean }) {
 
         <div className="flex flex-col gap-3 md:items-end">
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold text-muted">
-            <Link href="/" className="hover:text-text">Home</Link>
-            <Link href="/#features" className="hover:text-text">Features</Link>
-            <Link href="/#pricing" className="hover:text-text">Pricing</Link>
-            <Link href="/download" className="hover:text-text">Download</Link>
-            <Link href={signedIn ? "/dashboard" : "/login"} className="hover:text-text">
+            <Link prefetch={false} href="/" className="hover:text-text">Home</Link>
+            <Link prefetch={false} href="/#features" className="hover:text-text">Features</Link>
+            <Link prefetch={false} href="/#pricing" className="hover:text-text">Pricing</Link>
+            <Link prefetch={false} href="/download" className="hover:text-text">Download</Link>
+            <Link prefetch={false} href={signedIn ? "/dashboard" : "/login"} className="hover:text-text">
               {signedIn ? "Dashboard" : "Log in"}
             </Link>
             <a href="https://github.com/coder-wolf/kairos" className="hover:text-text" rel="noreferrer" target="_blank">GitHub</a>
           </nav>
           <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold">
-            <Link href="/terms" className="hover:text-text">Terms</Link>
-            <Link href="/privacy" className="hover:text-text">Privacy</Link>
-            <Link href="/refund" className="hover:text-text">Refund Policy</Link>
+            <Link prefetch={false} href="/terms" className="hover:text-text">Terms</Link>
+            <Link prefetch={false} href="/privacy" className="hover:text-text">Privacy</Link>
+            <Link prefetch={false} href="/refund" className="hover:text-text">Refund Policy</Link>
           </nav>
         </div>
       </div>

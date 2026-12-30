@@ -98,7 +98,7 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
 
       <p className="mt-5 text-center text-sm text-muted">
         Already have a workspace?{" "}
-        <Link href="/login" className="font-bold text-text underline decoration-border-strong underline-offset-4 hover:text-primary">
+        <Link prefetch={false} href="/login" className="font-bold text-text underline decoration-border-strong underline-offset-4 hover:text-primary">
           Log in
         </Link>
       </p>

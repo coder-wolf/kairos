@@ -32,11 +32,11 @@ export default function DeleteAccountPage() {
       <h2>Delete your account on the web</h2>
       <ol>
         <li>
-          <Link href="/login">Log in</Link> at kairos-app.live (create an account first if you have forgotten
+          <Link prefetch={false} href="/login">Log in</Link> at kairos-app.live (create an account first if you have forgotten
           your password — use “Forgot password” to regain access).
         </li>
         <li>
-          Open <Link href="/settings">Settings</Link> and scroll to the <strong>Danger zone</strong>.
+          Open <Link prefetch={false} href="/settings">Settings</Link> and scroll to the <strong>Danger zone</strong>.
         </li>
         <li>
           Enter your current password, type <strong>DELETE</strong> to confirm, and choose{" "}
@@ -73,7 +73,7 @@ export default function DeleteAccountPage() {
         (Payments &amp; subscriptions → Subscriptions); deleting your Kairos account does not cancel it. Polar,
         as the merchant of record, independently retains billing and tax records as required by law; those
         records are held by Polar, not in your Kairos account. See our{" "}
-        <Link href="/refund">Refund Policy</Link> for billing help.
+        <Link prefetch={false} href="/refund">Refund Policy</Link> for billing help.
       </p>
 
       <h2>What is not deleted by signing out</h2>

@@ -25,7 +25,7 @@ export default function LabsIndexPage() {
 
       <div className="labs-index-grid">
         {LABS.map((lab) => (
-          <Link key={lab.slug} href={`/labs/${lab.slug}`} className="labs-card">
+          <Link prefetch={false} key={lab.slug} href={`/labs/${lab.slug}`} className="labs-card">
             <div className="labs-card-shot">
               <img src={`/labs/${lab.slug}.png`} alt={`${lab.name} dashboard`} />
             </div>

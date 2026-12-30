@@ -248,7 +248,7 @@ export default async function HistoryPage({
               {day ? (
                 <div className="flex items-center gap-2">
                   <Badge tone="primary">{dayLabel(day, tz)}</Badge>
-                  <Link
+                  <Link prefetch={false}
                     href={buildUrl({ day: undefined, page: undefined })}
                     className="text-[11px] font-semibold text-muted hover:text-primary"
                   >
@@ -278,7 +278,7 @@ export default async function HistoryPage({
                   const isToday = key === todayKey;
                   const isSelected = key === day;
                   return (
-                    <Link
+                    <Link prefetch={false}
                       key={key}
                       href={buildUrl({ day: key, page: undefined })}
                       className={`group relative flex h-[62px] flex-col justify-between rounded-lg border p-1.5 transition-all hover:ring-2 hover:ring-primary/40 sm:h-[88px] sm:p-2 lg:h-[96px] ${
@@ -320,7 +320,7 @@ export default async function HistoryPage({
                     {pluralize((daySessions.get(day) ?? []).length, "session")}
                   </p>
                 </div>
-                <Link
+                <Link prefetch={false}
                   href={buildUrl({ view: "list", day, page: undefined })}
                   className="text-[11px] font-bold text-muted hover:text-primary"
                 >
@@ -354,14 +354,14 @@ export default async function HistoryPage({
               </p>
             </div>
             {day ? (
-              <Link
+              <Link prefetch={false}
                 href={buildUrl({ day: undefined, page: undefined })}
                 className="text-[11px] font-bold text-muted hover:text-primary"
               >
                 Clear day filter
               </Link>
             ) : (
-              <Link href={buildUrl({ view: "calendar", page: undefined })} className="inline-flex items-center gap-1 text-[11px] font-bold text-muted hover:text-primary">
+              <Link prefetch={false} href={buildUrl({ view: "calendar", page: undefined })} className="inline-flex items-center gap-1 text-[11px] font-bold text-muted hover:text-primary">
                 <CalendarDays className="h-3 w-3" /> Calendar view
               </Link>
             )}
@@ -383,7 +383,7 @@ export default async function HistoryPage({
                 Page {safePage} of {totalPages}
               </p>
               <div className="flex items-center gap-2">
-                <Link
+                <Link prefetch={false}
                   href={buildUrl({ page: String(Math.max(1, safePage - 1)) })}
                   className={`inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-[11px] font-semibold ${
                     safePage === 1 ? "pointer-events-none opacity-40" : "hover:bg-surface-2"
@@ -391,7 +391,7 @@ export default async function HistoryPage({
                 >
                   <ChevronLeft className="h-3.5 w-3.5" /> Previous
                 </Link>
-                <Link
+                <Link prefetch={false}
                   href={buildUrl({ page: String(Math.min(totalPages, safePage + 1)) })}
                   className={`inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2.5 text-[11px] font-semibold ${
                     safePage === totalPages ? "pointer-events-none opacity-40" : "hover:bg-surface-2"

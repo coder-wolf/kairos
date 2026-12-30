@@ -155,7 +155,7 @@ function ChartWidget({ variant = "bars", area, slug }: SlotProps & { slug?: stri
     <Card widget="chart" variant={variant} area={area}>
       <div className="vl-card-top">
         <span className="vl-cap">The week · hours</span>
-        {slug ? <Link href={`/labs/${slug}/analytics`} className="vl-cap-link">Analytics →</Link> : <span className="vl-cap-note">↑ 202%</span>}
+        {slug ? <Link prefetch={false} href={`/labs/${slug}/analytics`} className="vl-cap-link">Analytics →</Link> : <span className="vl-cap-note">↑ 202%</span>}
       </div>
       {variant === "line" && (
         <div className="vl-linewrap">
@@ -240,7 +240,7 @@ function ScheduleWidget({ variant = "list", area, slug }: SlotProps & { slug?: s
       {slug && (
         <div className="vl-card-foot">
           <span>49m tracked today</span>
-          <Link href={`/labs/${slug}/calendar`}>Calendar →</Link>
+          <Link prefetch={false} href={`/labs/${slug}/calendar`}>Calendar →</Link>
         </div>
       )}
     </Card>
@@ -265,7 +265,7 @@ function ProjectsWidget({ variant = "bars", area, slug }: SlotProps & { slug?: s
       {slug && (
         <div className="vl-card-foot">
           <span>5 active projects</span>
-          <Link href={`/labs/${slug}/projects`}>Projects →</Link>
+          <Link prefetch={false} href={`/labs/${slug}/projects`}>Projects →</Link>
         </div>
       )}
     </Card>
@@ -294,7 +294,7 @@ function HabitsWidget({ variant = "dots", area, slug }: SlotProps & { slug?: str
       {slug && (
         <div className="vl-card-foot">
           <span>Best streak 9d</span>
-          <Link href={`/labs/${slug}/goals`}>Goals →</Link>
+          <Link prefetch={false} href={`/labs/${slug}/goals`}>Goals →</Link>
         </div>
       )}
     </Card>
@@ -385,18 +385,18 @@ export function VariationDashboard({ spec }: { spec: VSpec }) {
   return (
     <div className={`vl vl-${spec.slug} vl-m-${spec.motif} vl-f-${spec.font}`} style={vars}>
       <header className="vl-top">
-        <Link href={base} className="vl-brand">
+        <Link prefetch={false} href={base} className="vl-brand">
           <img src="/brand/kairos-mark.png" alt="" />
           <b>KAIROS</b><em>{spec.name}</em>
         </Link>
         <nav className="vl-nav">
           {NAV.map(([label, suffix], i) => (
-            <Link key={label} href={`${base}${suffix}`} className={i === 0 ? "is-on" : ""}>{label}</Link>
+            <Link prefetch={false} key={label} href={`${base}${suffix}`} className={i === 0 ? "is-on" : ""}>{label}</Link>
           ))}
         </nav>
         <div className="vl-top-r">
           <span className="vl-live"><i />{t.clock}<span>· {D.project}</span></span>
-          <Link href={`${base}/settings`} className="vl-avatar">{D.user.initials}</Link>
+          <Link prefetch={false} href={`${base}/settings`} className="vl-avatar">{D.user.initials}</Link>
         </div>
       </header>
 

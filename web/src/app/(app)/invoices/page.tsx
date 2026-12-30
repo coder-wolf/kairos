@@ -119,13 +119,13 @@ export default async function InvoicesPage({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link
+          <Link prefetch={false}
             href="/billable"
             className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 text-[12px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
           >
             Billable hours
           </Link>
-          <Link
+          <Link prefetch={false}
             href="/invoices/new"
             className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-[12px] font-bold text-primary-contrast transition-colors hover:bg-primary-hover"
           >
@@ -156,7 +156,7 @@ export default async function InvoicesPage({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
           <div className="flex flex-wrap gap-1">
             {filters.map((entry) => (
-              <Link
+              <Link prefetch={false}
                 key={entry.value}
                 href={entry.value === "all" ? "/invoices" : `/invoices?status=${entry.value}`}
                 className={cn(
@@ -188,13 +188,13 @@ export default async function InvoicesPage({
             </p>
             {invoices.length === 0 ? (
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                <Link
+                <Link prefetch={false}
                   href="/billable"
                   className="inline-flex h-9 items-center rounded-xl border border-border bg-surface px-3.5 text-[11px] font-semibold hover:bg-surface-2"
                 >
                   View billable hours
                 </Link>
-                <Link
+                <Link prefetch={false}
                   href="/invoices/new"
                   className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-[11px] font-bold text-primary-contrast hover:bg-primary-hover"
                 >
@@ -228,7 +228,7 @@ export default async function InvoicesPage({
                       className="group border-b border-border/70 last:border-b-0 hover:bg-surface-2/40"
                     >
                       <td className="px-4 py-3">
-                        <Link href={`/invoices/${invoice.id}`} className="font-bold hover:text-primary">
+                        <Link prefetch={false} href={`/invoices/${invoice.id}`} className="font-bold hover:text-primary">
                           {invoice.number}
                         </Link>
                         <span className="block text-[9px] text-muted-2">
@@ -236,7 +236,7 @@ export default async function InvoicesPage({
                         </span>
                       </td>
                       <td className="px-3 py-3">
-                        <Link href={`/invoices/${invoice.id}`} className="font-semibold hover:text-primary">
+                        <Link prefetch={false} href={`/invoices/${invoice.id}`} className="font-semibold hover:text-primary">
                           {invoice.clientName}
                         </Link>
                       </td>
@@ -258,7 +258,7 @@ export default async function InvoicesPage({
                         {formatMoney(invoice.totalCents, invoice.currency)}
                       </td>
                       <td className="px-2 py-2 text-right">
-                        <Link
+                        <Link prefetch={false}
                           href={`/invoices/${invoice.id}`}
                           aria-label={`Open invoice ${invoice.number}`}
                           className="inline-grid h-7 w-7 place-items-center rounded-md text-muted-2 hover:bg-surface-2 hover:text-text"

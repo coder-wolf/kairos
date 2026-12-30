@@ -91,7 +91,7 @@ export default function TermsPage() {
           period you have already paid for, after which your account returns to the free plan.
         </p>
         <p>
-          Refunds are governed by our <Link href="/refund">Refund Policy</Link>. If you have a billing question,
+          Refunds are governed by our <Link prefetch={false} href="/refund">Refund Policy</Link>. If you have a billing question,
           contact us at <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
         </p>
       </section>

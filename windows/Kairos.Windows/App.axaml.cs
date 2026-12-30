@@ -183,6 +183,7 @@ public partial class App : Application
         DebugLog("window constructed");
 #endif
         _window.Closed += (_, _) => _window = null;
+        _window.Activated += (_, _) => _ = ViewModel.RefreshOnOpenAsync();
 #if DEBUG
         DebugLog("showing window");
 #endif
@@ -266,6 +267,7 @@ public partial class App : Application
         PositionTrayWindow(_trayWindow);
         _trayWindow.Show();
         _trayWindow.Activate();
+        _ = ViewModel.RefreshOnOpenAsync();
     }
 
     private void PositionTrayWindow(TrayWindow window)

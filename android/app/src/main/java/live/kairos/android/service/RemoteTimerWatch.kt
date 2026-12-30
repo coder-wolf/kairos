@@ -29,7 +29,11 @@ object RemoteTimerWatch {
     private const val STOP_REQUEST_CODE = 9304
     private const val CHANNEL_ID = "kairos_remote_timer"
     private const val NOTIFICATION_ID = 45
-    private const val POLL_INTERVAL_MS = 60_000L
+    // While a remote timer is actually active, refresh slowly so the
+    // serverless database can suspend between checks. When idle, only a
+    // long standby check runs.
+    private const val ACTIVE_POLL_INTERVAL_MS = 15 * 60_000L
+    private const val STANDBY_POLL_INTERVAL_MS = 12 * 60 * 60_000L
     private const val ACCENT = 0xFF5B8CFF.toInt()
 
     const val ACTION_CHECK = "live.kairos.android.action.REMOTE_TIMER_CHECK"
@@ -37,7 +41,15 @@ object RemoteTimerWatch {
     const val ACTION_RESUME = "live.kairos.android.action.REMOTE_TIMER_RESUME"
     const val ACTION_STOP = "live.kairos.android.action.REMOTE_TIMER_STOP"
 
-    fun schedule(context: Context, delayMs: Long = POLL_INTERVAL_MS) {
+    fun scheduleStandby(context: Context) {
+        schedule(context, STANDBY_POLL_INTERVAL_MS)
+    }
+
+    fun scheduleActive(context: Context) {
+        schedule(context, ACTIVE_POLL_INTERVAL_MS)
+    }
+
+    private fun schedule(context: Context, delayMs: Long) {
         val appContext = context.applicationContext
         val token = SecureStore(appContext).get(SecureStore.TOKEN)
         if (token.isNullOrBlank()) {
@@ -74,30 +86,35 @@ object RemoteTimerWatch {
         return false
     }
 
-    suspend fun refreshNotification(context: Context) {
+    suspend fun refreshNotification(context: Context): Boolean {
         val appContext = context.applicationContext
         val token = SecureStore(appContext).get(SecureStore.TOKEN)
         if (token.isNullOrBlank() || hasLocalFocus(appContext)) {
             cancelNotification(appContext)
-            return
+            return false
         }
         val timer = try {
             ApiClient(token).timer().timer
         } catch (error: ApiException) {
             if (error.status == 401) cancelNotification(appContext)
-            return
+            return false
         } catch (_: Exception) {
-            return
+            return false
         }
-        if (timer == null) cancelNotification(appContext) else postNotification(appContext, timer)
+        if (timer == null) {
+            cancelNotification(appContext)
+            return false
+        }
+        postNotification(appContext, timer)
+        return timer.isRunning
     }
 
-    suspend fun performAction(context: Context, action: String) {
+    suspend fun performAction(context: Context, action: String): Boolean {
         val appContext = context.applicationContext
         val token = SecureStore(appContext).get(SecureStore.TOKEN)
         if (token.isNullOrBlank()) {
             cancelNotification(appContext)
-            return
+            return false
         }
         val client = ApiClient(token)
         val timer = try {
@@ -108,15 +125,20 @@ object RemoteTimerWatch {
                     client.stopTimer()
                     null
                 }
-                else -> return
+                else -> return false
             }
         } catch (error: ApiException) {
             if (error.status == 401) cancelNotification(appContext)
-            return
+            return false
         } catch (_: Exception) {
-            return
+            return false
         }
-        if (timer == null) cancelNotification(appContext) else postNotification(appContext, timer)
+        if (timer == null) {
+            cancelNotification(appContext)
+            return false
+        }
+        postNotification(appContext, timer)
+        return timer.isRunning
     }
 
     private fun postNotification(context: Context, timer: TimerDto) {

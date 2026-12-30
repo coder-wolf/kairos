@@ -945,8 +945,8 @@ class FocusService : Service() {
                 cancel(REMINDER_NOTIFICATION_ID)
                 cancel(LIVE_NOTIFICATION_ID)
             }
-            RemoteTimerWatch.cancelNotification(context)
-            RemoteTimerWatch.schedule(context, 10_000L)
+            RemoteTimerWatch.cancel(context)
+            RemoteTimerWatch.scheduleStandby(context)
         }
     }
 }

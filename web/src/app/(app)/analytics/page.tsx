@@ -317,7 +317,7 @@ export default async function AnalyticsPage({
           </p>
         </div>
         {selectedItem ? (
-          <Link
+          <Link prefetch={false}
             href="/analytics"
             className="inline-flex items-center gap-1.5 self-start rounded-lg border border-border bg-surface px-3 py-2 text-[11px] font-semibold text-muted hover:bg-surface-2 hover:text-text"
           >
@@ -490,7 +490,7 @@ export default async function AnalyticsPage({
                   { value: "month", label: "Monthly" },
                 ] as const
               ).map((option) => (
-                <Link
+                <Link prefetch={false}
                   key={option.value}
                   href={trendUrl(option.value)}
                   className={cn(
@@ -540,7 +540,7 @@ export default async function AnalyticsPage({
                   <div key={entry.id ?? entry.name} className="flex items-center gap-2">
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: entry.color }} />
                     {entry.id ? (
-                      <Link
+                      <Link prefetch={false}
                         href={`/analytics?range=${preset}&item=${entry.id}`}
                         className="min-w-0 flex-1 truncate text-[11px] font-semibold hover:text-primary"
                       >
@@ -643,7 +643,7 @@ export default async function AnalyticsPage({
               </div>
               <p className="text-[11px] text-muted">All-time completion across every active goal.</p>
             </div>
-            <Link href="/goals" className="text-[11px] font-bold text-muted hover:text-primary">
+            <Link prefetch={false} href="/goals" className="text-[11px] font-bold text-muted hover:text-primary">
               Open goals
             </Link>
           </div>
@@ -684,7 +684,7 @@ export default async function AnalyticsPage({
                 {goalsNeedingAttention.map((goal) => (
                   <div key={goal.id}>
                     <div className="flex items-center justify-between gap-2">
-                      <Link href={`/items/${goal.itemId}`} className="truncate text-[11px] font-semibold hover:text-primary">
+                      <Link prefetch={false} href={`/items/${goal.itemId}`} className="truncate text-[11px] font-semibold hover:text-primary">
                         {goal.name}
                       </Link>
                       <span className="text-[10px] font-semibold text-muted">
@@ -719,7 +719,7 @@ export default async function AnalyticsPage({
                     <Flame className="h-3.5 w-3.5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <Link href={`/items/${goal.itemId}`} className="block truncate text-[12px] font-semibold hover:text-primary">
+                    <Link prefetch={false} href={`/items/${goal.itemId}`} className="block truncate text-[12px] font-semibold hover:text-primary">
                       {goal.name}
                     </Link>
                     <div className="mt-1 flex items-center gap-2">
@@ -746,7 +746,7 @@ export default async function AnalyticsPage({
             <h2 className="text-sm font-bold tracking-tight">Where the time went</h2>
             <p className="text-[11px] text-muted">Drill into any area, then compare children.</p>
           </div>
-          <Link href="/history" className="inline-flex items-center gap-1 text-[11px] font-bold text-muted hover:text-primary">
+          <Link prefetch={false} href="/history" className="inline-flex items-center gap-1 text-[11px] font-bold text-muted hover:text-primary">
             Session history <ChevronRight className="h-3 w-3" />
           </Link>
         </div>
@@ -764,7 +764,7 @@ export default async function AnalyticsPage({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     {entry.id ? (
-                      <Link href={`/analytics?range=${preset}&item=${entry.id}`} className="truncate text-[12px] font-semibold hover:text-primary">
+                      <Link prefetch={false} href={`/analytics?range=${preset}&item=${entry.id}`} className="truncate text-[12px] font-semibold hover:text-primary">
                         {entry.name}
                       </Link>
                     ) : (
@@ -786,7 +786,7 @@ export default async function AnalyticsPage({
                   {Math.round((entry.value / distributionTotal) * 100)}%
                 </span>
                 {entry.id ? (
-                  <Link
+                  <Link prefetch={false}
                     href={`/analytics?range=${preset}&item=${entry.id}`}
                     className="grid h-7 w-7 place-items-center rounded-md text-muted-2 hover:bg-surface-2 hover:text-text"
                     aria-label={`Drill into ${entry.name}`}

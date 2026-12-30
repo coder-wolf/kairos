@@ -52,7 +52,7 @@ export default function Gazette() {
 
       <nav className="gz-bar">
         <div className="gz-nav">
-          {NAV.map((n, i) => <Link key={n.label} href={n.href} className={i === 0 ? "is-on" : ""}>{n.label}</Link>)}
+          {NAV.map((n, i) => <Link prefetch={false} key={n.label} href={n.href} className={i === 0 ? "is-on" : ""}>{n.label}</Link>)}
         </div>
         <div className="gz-bar-r">
           <span className="gz-live"><i />{t.clock} · {D.project}</span>
@@ -158,8 +158,8 @@ export default function Gazette() {
               <div className="gz-verdict-big">No stray hours.</div>
               <p>Every tracked hour went toward an active goal — 42h 45m directed, 100% goal-directed.</p>
               <div className="gz-verdict-links">
-                <Link href="/labs/gazette/analytics">Read the analytics →</Link>
-                <Link href="/labs/gazette/history">Open the archive →</Link>
+                <Link prefetch={false} href="/labs/gazette/analytics">Read the analytics →</Link>
+                <Link prefetch={false} href="/labs/gazette/history">Open the archive →</Link>
               </div>
             </div>
 
@@ -167,7 +167,7 @@ export default function Gazette() {
               <div className="gz-boxcap"><span>Notice</span><span>Free forever</span></div>
               <div className="gz-ad-t">Kairos is free forever.<br />No ads. No nonsense.</div>
               <div className="gz-ad-s">Start tracking free at kairos-app.live — one click starts the receipt.</div>
-              <Link href="/labs/gazette/timer" className="gz-ad-btn">Start tracking free →</Link>
+              <Link prefetch={false} href="/labs/gazette/timer" className="gz-ad-btn">Start tracking free →</Link>
             </div>
           </aside>
         </div>

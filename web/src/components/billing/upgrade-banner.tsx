@@ -10,7 +10,7 @@ export function UpgradeBanner({ message }: { message: string }) {
         </span>
         <p className="text-[12px] font-medium leading-5 text-muted">{message}</p>
       </div>
-      <Link
+      <Link prefetch={false}
         href="/billing"
         className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-primary hover:underline"
       >

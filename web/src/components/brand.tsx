@@ -36,7 +36,7 @@ export function Brand({
   href?: string;
 }) {
   return (
-    <Link href={href} className={cn("group flex items-center gap-2.5", className)}>
+    <Link prefetch={false} href={href} className={cn("group flex items-center gap-2.5", className)}>
       <BrandMark size={compact ? 28 : 32} className="transition-transform duration-300 group-hover:-rotate-6" />
       {!compact ? (
         <span className="text-[17px] font-extrabold tracking-[-0.03em]">

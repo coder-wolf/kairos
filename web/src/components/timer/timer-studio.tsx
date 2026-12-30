@@ -317,7 +317,7 @@ function TimerContent({
             </Button>
           </>
         )}
-        <Link
+        <Link prefetch={false}
           href="/workspace"
           className="hidden h-12 items-center gap-1 rounded-xl px-3 text-[12px] font-bold text-muted transition-colors hover:bg-surface-2 hover:text-text sm:inline-flex"
         >
